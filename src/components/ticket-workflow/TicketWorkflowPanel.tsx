@@ -1,0 +1,597 @@
+import { getAdminUsers } from '@/api/adminApi';
+import {
+    executeTicketCommand,
+    getTicketReopens,
+} from '@/api/ticketWorkflowApi';
+import { useAuth } from '@/auth/AuthContext';
+import AttachmentPicker from '@/components/student-requests/AttachmentPicker';
+import type { TicketAttachment } from '@/types/ticket';
+import type { TicketAction, TicketWorkflowState } from '@/types/ticketWorkflow';
+import { workflowCommand } from '@/utils/ticket-command';
+import {
+    allowsTicket,
+    prepareTicketCommand,
+    type TicketCommand,
+} from '@/utils/ticket-workflow';
+import { ticketTime } from '@/utils/student-tickets';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { useRef, useState } from 'react';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { toast } from 'sonner-native';
+
+const labels: Partial<Record<TicketAction, string>> = {
+    CLAIM: 'Claim ticket',
+    START: 'Start work',
+    RESOLVE: 'Submit resolution',
+    REJECT: 'Reject ticket',
+    CONFIRM: 'Confirm completed work',
+    REQUEST_REWORK: 'Request rework',
+    ADMIN_CLOSE: 'Close after review',
+    REQUEST_REOPEN: 'Request reopening',
+    REVIEW_REOPEN: 'Review reopening',
+    ASSIGN: 'Assign staff',
+    UPDATE_PRIORITY: 'Change priority',
+    UPDATE_DEADLINES: 'Adjust SLA deadlines',
+};
+type WorkflowTicket = TicketWorkflowState & {
+    id: string;
+    status: string;
+    priority?: string;
+    reporterId?: string | null;
+    assignees?: { id: string; fullName?: string }[];
+};
+export default function TicketWorkflowPanel({
+    ticket,
+    reporter = false,
+    onChanged,
+}: {
+    ticket: WorkflowTicket;
+    reporter?: boolean;
+    onChanged: () => unknown | Promise<unknown>;
+}) {
+    const { hasRole, session } = useAuth();
+    const admin = hasRole('ADMIN');
+    const [action, setAction] = useState<TicketAction | null>(null);
+    const [reason, setReason] = useState('');
+    const [priority, setPriority] = useState(ticket.priority ?? 'MEDIUM');
+    const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
+    const [responseDueAt, setResponseDueAt] = useState('');
+    const [resolutionDueAt, setResolutionDueAt] = useState('');
+    const [requestId, setRequestId] = useState('');
+    const [decision, setDecision] = useState<'APPROVE' | 'REJECT'>('REJECT');
+    const [uncertain, setUncertain] = useState(false);
+    const [files, setFiles] = useState<TicketAttachment[]>([]);
+    const previous = useRef<TicketCommand | null>(null);
+    const sending = useRef(false);
+    const actorActions: TicketAction[] = reporter
+        ? ['CONFIRM', 'REQUEST_REWORK', 'REQUEST_REOPEN']
+        : [
+              'CLAIM',
+              'START',
+              'RESOLVE',
+              'REJECT',
+              'ADMIN_CLOSE',
+              'REVIEW_REOPEN',
+              'ASSIGN',
+              'UPDATE_PRIORITY',
+              'UPDATE_DEADLINES',
+          ];
+    const adminActions: TicketAction[] = [
+        'ADMIN_CLOSE',
+        'REVIEW_REOPEN',
+        'ASSIGN',
+        'UPDATE_PRIORITY',
+        'UPDATE_DEADLINES',
+    ];
+    // Legacy records have no Phase 3 processing cycle; only assignment is safe for cutover preflight.
+    const permitted = (value: TicketAction) =>
+        allowsTicket(ticket, value) &&
+        (Boolean(ticket.phase3EnabledAt) || value === 'ASSIGN') &&
+        (reporter || !adminActions.includes(value) || admin);
+    const actions = actorActions.filter(permitted);
+    const needStaff =
+        !reporter &&
+        admin &&
+        (action === 'ASSIGN' ||
+            (action === 'REVIEW_REOPEN' && decision === 'APPROVE'));
+    const staff = useQuery({
+        queryKey: ['ticket-staff-options', session?.userId],
+        queryFn: getAdminUsers,
+        enabled: needStaff,
+    });
+    const reopens = useQuery({
+        queryKey: [
+            'ticket-reopens',
+            session?.userId,
+            reporter,
+            ticket.id,
+            ticket.version,
+        ],
+        queryFn: () => getTicketReopens(ticket.id, reporter),
+        enabled: action === 'REVIEW_REOPEN' && permitted('REVIEW_REOPEN'),
+    });
+    const refreshAfterCommand = async () => {
+        try {
+            await onChanged();
+        } catch {
+            toast.error(
+                'Could not refresh the ticket. Reload to see the latest data.'
+            );
+        }
+    };
+    const mutation = useMutation({
+        mutationFn: executeTicketCommand,
+        retry: false,
+        onSuccess: async (saved) => {
+            previous.current = null;
+            setUncertain(false);
+            await refreshAfterCommand();
+            setAction(null);
+            setReason('');
+            setFiles([]);
+            toast.success(
+                saved.replayed ? 'Previous update confirmed' : 'Ticket updated'
+            );
+        },
+        onError: async (error) => {
+            const status = isAxiosError(error)
+                ? error.response?.status
+                : undefined;
+            if (status === 409 || status === 403 || status === 404) {
+                previous.current = null;
+                setUncertain(false);
+                toast.error(
+                    status === 409
+                        ? 'Ticket changed. Loading the latest version; review before submitting again.'
+                        : 'This action is no longer available. Refreshing ticket.'
+                );
+                await refreshAfterCommand();
+            } else {
+                if (
+                    isAxiosError(error) &&
+                    (!error.response || (status ?? 0) >= 500)
+                )
+                    setUncertain(true);
+                toast.error(
+                    isAxiosError(error)
+                        ? error.response?.data?.message ||
+                              'Could not update ticket. Retry the same action if the connection failed.'
+                        : error instanceof Error
+                          ? error.message
+                          : 'Could not update ticket'
+                );
+            }
+        },
+        onSettled: () => {
+            sending.current = false;
+        },
+    });
+    const busy = mutation.isPending || uncertain;
+    const submit = () => {
+        if (!action || busy || sending.current || !permitted(action)) return;
+        try {
+            if (needStaff && (staff.isPending || staff.isError))
+                throw new Error('Load the staff list before submitting.');
+            const available = new Set(
+                (staff.data ?? [])
+                    .filter(
+                        (user) =>
+                            user.isActive &&
+                            user.id !== ticket.reporterId &&
+                            user.roles.some((role) =>
+                                ['ADMIN', 'STAFF'].includes(
+                                    role.toUpperCase().replace(/^ROLE_/, '')
+                                )
+                            )
+                    )
+                    .map((user) => user.id)
+            );
+            if (needStaff && assigneeIds.some((id) => !available.has(id)))
+                throw new Error('Select active staff from the current list.');
+            if (
+                action === 'REVIEW_REOPEN' &&
+                !reopens.data?.some(
+                    (request) =>
+                        request.id === requestId && request.status === 'PENDING'
+                )
+            )
+                throw new Error(
+                    'Choose a pending reopen request from the latest list.'
+                );
+            const draft = workflowCommand(ticket, reporter, {
+                action,
+                reason,
+                priority,
+                assigneeIds,
+                responseDueAt,
+                resolutionDueAt,
+                requestId,
+                decision,
+                files,
+            });
+            const command = prepareTicketCommand(draft, previous.current);
+            previous.current = command;
+            sending.current = true;
+            mutation.mutate(command);
+        } catch (error) {
+            toast.error(
+                error instanceof Error ? error.message : 'Check the form.'
+            );
+        }
+    };
+    return (
+        <View className="bg-white rounded-2xl border border-slate-200 p-4 gap-3 mb-4">
+            <Text className="text-slate-800 text-lg font-bold">
+                Ticket actions
+            </Text>
+            {!ticket.phase3EnabledAt && (
+                <Text className="text-amber-800">
+                    {reporter
+                        ? 'Resolution tracking for this older ticket is not available yet. Contact the dormitory office if you need help confirming or reopening it.'
+                        : 'This ticket needs Phase 3 data activation before workflow actions are available. Admin can still correct assignments for migration preflight.'}
+                </Text>
+            )}
+
+            {reporter && ticket.status === 'RESOLVED' && (
+                <Text className="text-slate-700">
+                    Work is resolved and awaiting your confirmation. Confirm
+                    after checking, or request rework.
+                </Text>
+            )}
+            {ticket.confirmationDueAt && ticket.status === 'RESOLVED' && (
+                <Text className="text-amber-800">
+                    Automatic close deadline:{' '}
+                    {ticketTime(ticket.confirmationDueAt)}
+                </Text>
+            )}
+            {ticket.confirmationRemindedAt && ticket.status === 'RESOLVED' && (
+                <Text className="text-amber-800">
+                    Please review the completed work before the confirmation
+                    deadline.
+                </Text>
+            )}
+            {ticket.responseDueAt && (
+                <Text className="text-slate-600">
+                    First response due: {ticketTime(ticket.responseDueAt)}
+                </Text>
+            )}
+            {ticket.resolutionDueAt && (
+                <Text className="text-slate-600">
+                    Resolution due: {ticketTime(ticket.resolutionDueAt)}
+                </Text>
+            )}
+            {ticket.cycleNo != null && (
+                <Text className="text-slate-600">
+                    Processing cycle: {ticket.cycleNo}
+                </Text>
+            )}
+            {ticket.closeReason && (
+                <Text className="text-slate-600">
+                    Closed: {ticket.closeReason.replaceAll('_', ' ')}
+                </Text>
+            )}
+            {ticket.reopenEligibleUntil && (
+                <Text className="text-slate-600">
+                    Reopening eligibility ends:{' '}
+                    {ticketTime(ticket.reopenEligibleUntil)}
+                </Text>
+            )}
+            {ticket.pendingReopenRequest && (
+                <Text className="text-amber-800">
+                    Reopening requested — awaiting management review.
+                </Text>
+            )}
+            {ticket.needsReassignment && (
+                <Text className="text-amber-800">
+                    An active staff assignment is required.
+                </Text>
+            )}
+            {uncertain && (
+                <View className="bg-amber-50 p-3 rounded-xl gap-2">
+                    <Text className="text-amber-900">
+                        The connection ended before the result arrived. Retry
+                        the same submission to check its result without sending
+                        a second update.
+                    </Text>
+                    <TouchableOpacity
+                        disabled={mutation.isPending}
+                        onPress={() => {
+                            if (previous.current && !sending.current) {
+                                sending.current = true;
+                                mutation.mutate(previous.current);
+                            }
+                        }}
+                        className="p-3 rounded-xl bg-blue-600"
+                    >
+                        <Text className="text-white font-bold">
+                            {mutation.isPending
+                                ? 'Checking�'
+                                : 'Retry previous submission'}
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            )}
+            <View className="flex-row flex-wrap gap-2">
+                {actions.map((value) => (
+                    <TouchableOpacity
+                        key={value}
+                        disabled={busy}
+                        accessibilityRole="button"
+                        onPress={() => {
+                            setAction(value);
+                            setReason('');
+                            setFiles([]);
+                            setPriority(ticket.priority ?? 'MEDIUM');
+                            setAssigneeIds(
+                                ticket.assignees?.map((user) => user.id) ?? []
+                            );
+                            setRequestId('');
+                            previous.current = null;
+                        }}
+                        className={`rounded-xl p-3 ${action === value ? 'bg-blue-600' : 'bg-blue-50'}`}
+                    >
+                        <Text
+                            className={
+                                action === value
+                                    ? 'text-white font-bold'
+                                    : 'text-blue-700 font-bold'
+                            }
+                        >
+                            {labels[value]}
+                        </Text>
+                    </TouchableOpacity>
+                ))}
+            </View>
+            {actions.length === 0 && (
+                <Text className="text-slate-500">
+                    No workflow actions are currently available to your account.
+                </Text>
+            )}
+            {action && permitted(action) && (
+                <View className="gap-3 border-t border-slate-100 pt-3">
+                    <Text className="text-slate-800 font-bold">
+                        {labels[action]}
+                    </Text>
+                    {action === 'CONFIRM' && (
+                        <Text className="text-slate-700">
+                            Confirm that the reported problem has been fixed.
+                            This closes the ticket.
+                        </Text>
+                    )}
+                    {action === 'CLAIM' && (
+                        <Text className="text-slate-700">
+                            Add yourself as the staff member responsible for
+                            this ticket.
+                        </Text>
+                    )}
+                    {action === 'UPDATE_PRIORITY' && (
+                        <View className="flex-row flex-wrap gap-2">
+                            {['LOW', 'MEDIUM', 'HIGH', 'URGENT'].map(
+                                (value) => (
+                                    <Choice
+                                        key={value}
+                                        label={value}
+                                        selected={priority === value}
+                                        disabled={busy}
+                                        onPress={() => setPriority(value)}
+                                    />
+                                )
+                            )}
+                        </View>
+                    )}
+                    {action === 'UPDATE_DEADLINES' && (
+                        <>
+                            <Text className="text-slate-600">
+                                Local time, YYYY-MM-DDTHH:mm. Leave a field
+                                blank to keep that deadline.
+                            </Text>
+                            <Input
+                                label="First response deadline"
+                                value={responseDueAt}
+                                onChangeText={setResponseDueAt}
+                                editable={!busy}
+                                placeholder="2026-11-20T09:00"
+                            />
+                            <Input
+                                label="Resolution deadline"
+                                value={resolutionDueAt}
+                                onChangeText={setResolutionDueAt}
+                                editable={!busy}
+                                placeholder="2026-11-21T17:00"
+                            />
+                        </>
+                    )}
+                    {action === 'REVIEW_REOPEN' && (
+                        <>
+                            {reopens.isPending && (
+                                <Text>Loading requests…</Text>
+                            )}
+                            {reopens.isError && (
+                                <TouchableOpacity
+                                    onPress={() => void reopens.refetch()}
+                                >
+                                    <Text className="text-red-700">
+                                        Could not load requests. Retry.
+                                    </Text>
+                                </TouchableOpacity>
+                            )}
+                            {(reopens.data ?? [])
+                                .filter(
+                                    (request) => request.status === 'PENDING'
+                                )
+                                .map((request) => (
+                                    <Choice
+                                        key={request.id}
+                                        label={`${request.requesterName || 'Reporter'}: ${request.reason}`}
+                                        selected={requestId === request.id}
+                                        disabled={busy}
+                                        onPress={() => setRequestId(request.id)}
+                                    />
+                                ))}
+                            <Choice
+                                label="Reject reopening"
+                                selected={decision === 'REJECT'}
+                                disabled={busy}
+                                onPress={() => setDecision('REJECT')}
+                            />
+                            <Choice
+                                label="Approve reopening and assign staff"
+                                selected={decision === 'APPROVE'}
+                                disabled={busy}
+                                onPress={() => setDecision('APPROVE')}
+                            />
+                        </>
+                    )}
+                    {needStaff && (
+                        <>
+                            <Text className="text-slate-700">
+                                Active staff (select at least one for reopening
+                                approval)
+                            </Text>
+                            <TouchableOpacity
+                                disabled={busy}
+                                onPress={() => setAssigneeIds([])}
+                            >
+                                <Text className="text-blue-700">
+                                    Clear staff selection
+                                </Text>
+                            </TouchableOpacity>
+                            {staff.isPending && <Text>Loading staff…</Text>}
+                            {staff.isError && (
+                                <TouchableOpacity
+                                    onPress={() => void staff.refetch()}
+                                >
+                                    <Text className="text-red-700">
+                                        Could not load staff. Retry.
+                                    </Text>
+                                </TouchableOpacity>
+                            )}
+                            {(staff.data ?? [])
+                                .filter(
+                                    (user) =>
+                                        user.isActive &&
+                                        user.id !== ticket.reporterId &&
+                                        user.roles.some((role) =>
+                                            ['ADMIN', 'STAFF'].includes(
+                                                role
+                                                    .toUpperCase()
+                                                    .replace(/^ROLE_/, '')
+                                            )
+                                        )
+                                )
+                                .map((user) => (
+                                    <Choice
+                                        key={user.id}
+                                        label={
+                                            user.fullName + ' · ' + user.email
+                                        }
+                                        selected={assigneeIds.includes(user.id)}
+                                        disabled={busy}
+                                        onPress={() =>
+                                            setAssigneeIds((current) =>
+                                                current.includes(user.id)
+                                                    ? current.filter(
+                                                          (id) => id !== user.id
+                                                      )
+                                                    : [...current, user.id]
+                                            )
+                                        }
+                                    />
+                                ))}
+                        </>
+                    )}
+                    {!['CLAIM', 'CONFIRM'].includes(action) && (
+                        <Input
+                            label={
+                                action === 'RESOLVE'
+                                    ? 'Resolution note (10–4000 characters)'
+                                    : 'Reason (10–4000 characters)'
+                            }
+                            value={reason}
+                            onChangeText={setReason}
+                            editable={!busy}
+                            multiline
+                            maxLength={4000}
+                        />
+                    )}
+                    {['RESOLVE', 'REQUEST_REWORK', 'REQUEST_REOPEN'].includes(
+                        action
+                    ) && (
+                        <AttachmentPicker
+                            attachments={files}
+                            onChange={setFiles}
+                            disabled={busy}
+                            accentColor="#2563EB"
+                            accentBg="#DBEAFE"
+                        />
+                    )}
+                    <TouchableOpacity
+                        accessibilityRole="button"
+                        disabled={busy}
+                        onPress={submit}
+                        className="bg-blue-600 rounded-xl p-4 items-center"
+                    >
+                        <Text className="text-white font-bold">
+                            {busy
+                                ? 'Submitting…'
+                                : 'Submit ' + labels[action]?.toLowerCase()}
+                        </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        disabled={busy}
+                        onPress={() => {
+                            setAction(null);
+                            previous.current = null;
+                        }}
+                        className="p-3 items-center"
+                    >
+                        <Text className="text-slate-600">Cancel</Text>
+                    </TouchableOpacity>
+                </View>
+            )}
+        </View>
+    );
+}
+function Choice({
+    label,
+    selected,
+    disabled,
+    onPress,
+}: {
+    label: string;
+    selected: boolean;
+    disabled: boolean;
+    onPress: () => void;
+}) {
+    return (
+        <TouchableOpacity
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: selected }}
+            disabled={disabled}
+            onPress={onPress}
+            className={`rounded-xl border p-3 ${selected ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}
+        >
+            <Text className="text-slate-800">
+                {selected ? '✓ ' : ''}
+                {label}
+            </Text>
+        </TouchableOpacity>
+    );
+}
+function Input({
+    label,
+    ...props
+}: React.ComponentProps<typeof TextInput> & { label: string }) {
+    return (
+        <View className="gap-2">
+            <Text className="text-slate-700 font-semibold">{label}</Text>
+            <TextInput
+                accessibilityLabel={label}
+                {...props}
+                className="rounded-xl border border-slate-200 p-3 text-slate-800"
+                textAlignVertical="top"
+            />
+        </View>
+    );
+}

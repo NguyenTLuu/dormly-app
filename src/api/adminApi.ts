@@ -1,3 +1,5 @@
+import { paymentInput } from '@/utils/ticket-workflow';
+import type { PaymentConfirmation } from '@/types/ticketWorkflow';
 import { axiosClient } from './axiosClient';
 import { Platform } from 'react-native';
 
@@ -10,8 +12,6 @@ import type {
     AdminRoomAssignment,
     AdminTicket,
     AdminTicketDetail,
-    AdminTicketPriority,
-    AdminTicketStatus,
     AdminUser,
     FeeCategory,
 } from '../types/admin';
@@ -89,38 +89,6 @@ export async function getAdminTickets(): Promise<AdminTicket[]> {
     }
 }
 
-export async function updateTicketDueDate(
-    id: string,
-    dueDate: string | null
-): Promise<void> {
-    await axiosClient.patch(`/api/tickets/${id}/due-date`, { dueDate });
-}
-
-export async function updateTicketAssignees(
-    id: string,
-    userIds: string[]
-): Promise<void> {
-    await axiosClient.put(`/api/tickets/${id}/assignees`, { userIds });
-}
-
-export async function updateAdminTicketStatus(
-    id: string,
-    status: AdminTicketStatus,
-    resolutionNote?: string
-): Promise<void> {
-    await axiosClient.patch(`/api/tickets/${id}/status`, {
-        status,
-        resolutionNote,
-    });
-}
-
-export async function updateAdminTicketPriority(
-    id: string,
-    priority: AdminTicketPriority
-): Promise<void> {
-    await axiosClient.patch(`/api/tickets/${id}/priority`, { priority });
-}
-
 export async function getAdminTicketDetail(
     id: string
 ): Promise<AdminTicketDetail> {
@@ -143,7 +111,11 @@ export async function addAdminTicketComment(
             const response = await fetch(file.uri);
             formData.append('files', await response.blob(), file.name);
         } else {
-            formData.append('files', { uri: file.uri, name: file.name, type: file.mimeType || 'application/octet-stream' } as unknown as Blob);
+            formData.append('files', {
+                uri: file.uri,
+                name: file.name,
+                type: file.mimeType || 'application/octet-stream',
+            } as unknown as Blob);
         }
     }
     await axiosClient.post(`/api/tickets/${id}/comments`, formData);
@@ -162,9 +134,13 @@ export async function getInvoiceDetail(id: string): Promise<AdminInvoice> {
     return response.data.result;
 }
 
-export async function recordInvoicePayment(id: string): Promise<AdminInvoice> {
+export async function recordInvoicePayment(
+    id: string,
+    input: PaymentConfirmation
+): Promise<AdminInvoice> {
     const response = await axiosClient.post<ApiResponse<AdminInvoice>>(
-        `/api/invoices/${id}/pay`
+        `/api/invoices/${id}/confirm-payment`,
+        paymentInput(input)
     );
     return response.data.result;
 }
@@ -220,8 +196,12 @@ export async function createAdminAnnouncement(input: {
     content: string;
     priority: string;
     author: string;
-}): Promise<void> {
-    await axiosClient.post('/api/announcements', input);
+}): Promise<AdminAnnouncement> {
+    const response = await axiosClient.post<ApiResponse<AdminAnnouncement>>(
+        '/api/announcements',
+        input
+    );
+    return response.data.result;
 }
 
 export async function deleteAdminAnnouncement(id: string): Promise<void> {

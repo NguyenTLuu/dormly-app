@@ -217,9 +217,17 @@ export default function Dashboard() {
                         <DetailLinkCard
                             href="/manager-dashboard-details/notifications"
                             title="Notifications"
-                            subtitle="Publish and manage resident announcements"
+                            subtitle="Send personal messages and review sending history"
                             icon="notifications-outline"
                             accentColor="#0EA5E9"
+                            rightText="Open"
+                        />
+                        <DetailLinkCard
+                            href="/manager-dashboard-details/noticeboard"
+                            title="Noticeboard"
+                            subtitle="Read public notices; Admins can publish and delete"
+                            icon="megaphone-outline"
+                            accentColor="#D97706"
                             rightText="Open"
                         />
                         <DetailLinkCard

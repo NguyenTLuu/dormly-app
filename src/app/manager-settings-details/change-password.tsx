@@ -1,3 +1,4 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import { StudentRequestHeader } from '@/components/student-requests';
 import { changeStudentPassword } from '@/api/studentProfileApi';
 import { useAuth } from '@/auth/AuthContext';
@@ -6,9 +7,6 @@ import { useRouter } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
 import React, { useState } from 'react';
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
@@ -67,14 +65,12 @@ export default function StudentChangePasswordScreen() {
     };
 
     return (
-        <KeyboardAvoidingView
+        <View
             className="flex-1 bg-[#F4FAFD]"
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
             <ScrollView
                 className="flex-1"
                 keyboardShouldPersistTaps="handled"
-                automaticallyAdjustKeyboardInsets
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: 140 }}
             >
@@ -133,7 +129,7 @@ export default function StudentChangePasswordScreen() {
                     </TouchableOpacity>
                 </View>
             </ScrollView>
-        </KeyboardAvoidingView>
+        </View>
     );
 }
 

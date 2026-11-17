@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { axiosClient } from '@/api/axiosClient';
 import type { AdminTicketAttachment } from '@/types/admin';
 import { useState } from 'react';
@@ -16,12 +17,15 @@ import { toast } from 'sonner-native';
 export default function TicketFiles({
     files,
     onChanged,
+    canDelete = () => true,
 }: {
     files: AdminTicketAttachment[];
-    onChanged: () => void;
+    onChanged: (deletedId?: string) => void;
+    canDelete?: (file: AdminTicketAttachment) => boolean;
 }) {
     const [preview, setPreview] = useState<string | null>(null);
-    const [previewFile, setPreviewFile] = useState<AdminTicketAttachment | null>(null);
+    const [previewFile, setPreviewFile] =
+        useState<AdminTicketAttachment | null>(null);
     const [deleting, setDeleting] = useState<AdminTicketAttachment | null>(
         null
     );
@@ -49,8 +53,7 @@ export default function TicketFiles({
             if (file.contentType?.startsWith('image/') && !download) {
                 setPreviewFile(file);
                 setPreview(uri);
-            }
-            else if (Platform.OS === 'web') {
+            } else if (Platform.OS === 'web') {
                 const link = document.createElement('a');
                 link.href = uri;
                 link.download = file.originalFilename;
@@ -87,15 +90,27 @@ export default function TicketFiles({
         }
     };
     const remove = async () => {
-        if (!deleting) return;
+        if (!deleting || !canDelete(deleting)) return;
         setBusy(true);
         try {
             await axiosClient.delete('/api/ticket-attachments/' + deleting.id);
             setDeleting(null);
-            onChanged();
+            if (previewFile?.id === deleting.id) {
+                setPreview(null);
+                setPreviewFile(null);
+            }
+            onChanged(deleting.id);
             toast.success('Attachment deleted');
-        } catch {
-            toast.error('Could not delete attachment');
+        } catch (error) {
+            const conflict =
+                isAxiosError(error) && error.response?.status === 409;
+            toast.error(
+                conflict
+                    ? 'This file is locked as ticket evidence and cannot be deleted.'
+                    : 'Could not delete attachment. Your access may have changed.'
+            );
+            setDeleting(null);
+            onChanged();
         } finally {
             setBusy(false);
         }
@@ -105,6 +120,18 @@ export default function TicketFiles({
             {busy ? (
                 <Text className="text-slate-500">Processing attachment...</Text>
             ) : null}
+            {files.length > 0 && (
+                <Text className="text-slate-500 text-xs">
+                    Files used as resolution, rework or reopening evidence are
+                    protected from deletion.
+                </Text>
+            )}
+            {files.length > 0 && (
+                <Text className="text-slate-500 text-xs">
+                    Resolution, rework and reopening evidence is protected from
+                    deletion.
+                </Text>
+            )}
             {files.map((file) => (
                 <View
                     key={file.id}
@@ -113,23 +140,34 @@ export default function TicketFiles({
                     <Text className="text-slate-800 font-semibold">
                         {file.originalFilename}
                     </Text>
-                    <View className="flex-row gap-6">
+                    <Text className="text-slate-500 text-xs">
+                        {(file.sizeBytes / (1024 * 1024)).toFixed(2)} MB
+                    </Text>
+                    <View className="flex-row flex-wrap gap-x-6">
                         <TouchableOpacity
                             disabled={busy}
                             onPress={() => void open(file)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`View or download ${file.originalFilename}`}
+                            className="py-3"
                         >
                             <Text className="text-blue-700 font-bold">
                                 View / download
                             </Text>
                         </TouchableOpacity>
-                        <TouchableOpacity
-                            disabled={busy}
-                            onPress={() => setDeleting(file)}
-                        >
-                            <Text className="text-red-700 font-bold">
-                                Delete
-                            </Text>
-                        </TouchableOpacity>
+                        {canDelete(file) ? (
+                            <TouchableOpacity
+                                disabled={busy}
+                                onPress={() => setDeleting(file)}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Delete ${file.originalFilename}`}
+                                className="py-3"
+                            >
+                                <Text className="text-red-700 font-bold">
+                                    Delete
+                                </Text>
+                            </TouchableOpacity>
+                        ) : null}
                     </View>
                 </View>
             ))}
@@ -138,12 +176,24 @@ export default function TicketFiles({
                 onRequestClose={() => setPreview(null)}
             >
                 <View className="flex-1 bg-slate-950 p-5 pt-12">
-                    <TouchableOpacity onPress={() => setPreview(null)}>
+                    <TouchableOpacity
+                        accessibilityRole="button"
+                        onPress={() => setPreview(null)}
+                    >
                         <Text className="text-white font-bold mb-4">
                             Close preview
                         </Text>
                     </TouchableOpacity>
-                    {previewFile ? <TouchableOpacity disabled={busy} onPress={() => void open(previewFile, true)}><Text className="text-white font-bold mb-4">{busy ? 'Opening...' : 'Download / open image'}</Text></TouchableOpacity> : null}
+                    {previewFile ? (
+                        <TouchableOpacity
+                            disabled={busy}
+                            onPress={() => void open(previewFile, true)}
+                        >
+                            <Text className="text-white font-bold mb-4">
+                                {busy ? 'Opening...' : 'Download / open image'}
+                            </Text>
+                        </TouchableOpacity>
+                    ) : null}
                     {preview ? (
                         <Image
                             source={{ uri: preview }}
@@ -160,7 +210,9 @@ export default function TicketFiles({
             <Modal
                 transparent
                 visible={deleting !== null}
-                onRequestClose={() => !busy && setDeleting(null)}
+                onRequestClose={() => {
+                    if (!busy) setDeleting(null);
+                }}
             >
                 <View className="flex-1 bg-black/40 justify-center p-6">
                     <View className="bg-white rounded-2xl p-5 gap-4">
@@ -175,7 +227,7 @@ export default function TicketFiles({
                             onPress={() => void remove()}
                         >
                             <Text className="text-red-700 font-bold">
-                                Confirm delete
+                                {busy ? 'Deleting...' : 'Confirm delete'}
                             </Text>
                         </TouchableOpacity>
                         <TouchableOpacity

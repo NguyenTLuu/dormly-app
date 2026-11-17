@@ -1,3 +1,4 @@
+import type { TicketWorkflowState, PaymentEvidence } from './ticketWorkflow';
 export type AdminTicketStatus =
     'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'REJECTED' | 'CLOSED';
 
@@ -16,7 +17,7 @@ export interface AdminUser {
     updatedAt?: string | null;
 }
 
-export interface AdminTicket {
+export interface AdminTicket extends TicketWorkflowState {
     id: string;
     code: string;
     title: string;
@@ -24,6 +25,7 @@ export interface AdminTicket {
     status: AdminTicketStatus;
     priority: AdminTicketPriority;
     dueDate?: string | null;
+    reporterId?: string | null;
     reporterName?: string | null;
     createdAt?: string | null;
 }
@@ -35,6 +37,7 @@ export interface AdminTicketAssignee {
 }
 
 export interface AdminTicketAttachment {
+    uploadedById?: string | null;
     id: string;
     originalFilename: string;
     contentType?: string | null;
@@ -61,7 +64,7 @@ export interface AdminTicketDetail extends AdminTicket {
     comments: AdminTicketComment[];
 }
 
-export interface AdminInvoice {
+export interface AdminInvoice extends PaymentEvidence {
     id: string;
     roomAssignmentId: string;
     roomName?: string | null;

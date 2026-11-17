@@ -1,3 +1,4 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import {
     DormStudent,
     managementBlockOptions,
@@ -64,6 +65,7 @@ export default function StudentManagementView({
     return (
         <>
             <FlatList
+                renderScrollComponent={props => <ScrollView {...props} />}
                 data={filteredStudents}
                 keyExtractor={(item) => item.id}
                 showsVerticalScrollIndicator={false}

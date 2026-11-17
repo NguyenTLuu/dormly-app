@@ -1,4 +1,4 @@
-import { axiosClient, publicAxios } from './axiosClient';
+import { publicAxios } from './axiosClient';
 
 import { authStorage } from '../auth/authStorage';
 import type { ApiResponse } from '../types/api';
@@ -30,7 +30,12 @@ export async function refreshApi(): Promise<AuthTokensResponse> {
 
 export async function logoutApi(): Promise<void> {
     try {
-        await axiosClient.post('/api/v1/auth/logout');
+        const token = await authStorage.getAccessToken();
+        // Logout must not refresh a JWT whose email is no longer valid.
+        await publicAxios.post('/api/v1/auth/logout', undefined, {
+            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            timeout: 5000,
+        });
     } finally {
         await authStorage.clear();
     }

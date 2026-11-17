@@ -1,10 +1,6 @@
+import type { TicketWorkflowState } from './ticketWorkflow';
 export type TicketCategory =
-    | 'MAINTENANCE'
-    | 'FACILITY'
-    | 'ROOMMATE'
-    | 'SECURITY'
-    | 'BILLING'
-    | 'OTHER';
+    'MAINTENANCE' | 'FACILITY' | 'ROOMMATE' | 'SECURITY' | 'BILLING' | 'OTHER';
 
 export interface TicketAttachment {
     id: string;
@@ -22,12 +18,50 @@ export interface CreateTicketRequest {
     files: TicketAttachment[];
 }
 
-export interface TicketDetail {
+export type TicketStatus =
+    'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'REJECTED' | 'CLOSED';
+
+export interface StudentTicketSummary extends TicketWorkflowState {
     id: string;
     code: string;
     category: TicketCategory;
     title: string;
-    description: string;
-    status: string;
+    status: TicketStatus;
     priority: string;
+    reporterId: string;
+    reporterName: string;
+    dueDate?: string | null;
+    createdAt?: string | null;
+    assignees: { id: string; fullName: string }[];
+}
+
+export interface SavedTicketAttachment {
+    id: string;
+    originalFilename: string;
+    contentType?: string | null;
+    sizeBytes: number;
+    url?: string | null;
+    uploadedById?: string | null;
+    createdAt?: string | null;
+}
+
+export interface StudentTicketComment {
+    id: string;
+    authorId: string;
+    authorName: string;
+    body: string;
+    internal: boolean;
+    createdAt?: string | null;
+    attachments: SavedTicketAttachment[];
+}
+
+export interface TicketDetail extends StudentTicketSummary {
+    description: string;
+    buildingNodeId?: string | null;
+    buildingNodeName?: string | null;
+    resolutionNote?: string | null;
+    resolvedAt?: string | null;
+    closedAt?: string | null;
+    attachments: SavedTicketAttachment[];
+    comments: StudentTicketComment[];
 }

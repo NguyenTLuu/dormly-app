@@ -19,6 +19,7 @@ import {
     updateStudentUserProfile,
 } from '@/api/studentProfileApi';
 import { useAuth } from '@/auth/AuthContext';
+import { birthDateInput, emailRequiresSignIn } from '@/utils/student-contact';
 import ActionRow from '@/components/ActionRow';
 import InfoRow from '@/components/InfoRow';
 import SectionCard from '@/components/SectionCard';
@@ -52,12 +53,12 @@ export default function ProfileScreen() {
         enabled: Boolean(session?.userId),
     });
     const academicProfile = useQuery({
-        queryKey: ['student-academic-profile'],
+        queryKey: ['student-academic-profile', session?.userId],
         queryFn: getStudentAcademicProfile,
         enabled: Boolean(session?.userId),
     });
     const documents = useQuery({
-        queryKey: ['student-documents'],
+        queryKey: ['student-documents', session?.userId],
         queryFn: getStudentDocuments,
         enabled: Boolean(session?.userId),
     });
@@ -98,9 +99,15 @@ export default function ProfileScreen() {
                 email: editForm.email.trim(),
                 fullName: profileData.fullName,
                 phoneNumber: editForm.phone.trim() || null,
-                dateOfBirth: toApiDateTime(editForm.dob),
+                dateOfBirth: birthDateInput(editForm.dob),
             }),
-        onSuccess: (updatedUser) => {
+        onSuccess: async (updatedUser) => {
+            if (emailRequiresSignIn(session!.email, updatedUser.email)) {
+                setEditModalVisible(false);
+                toast.success('Email updated', { description: 'Please sign in again using your new email address.' });
+                await signOut();
+                return;
+            }
             const nextProfile = {
                 ...profileData,
                 fullName: updatedUser.fullName || profileData.fullName,
@@ -117,7 +124,7 @@ export default function ProfileScreen() {
             );
             toast.success('Profile information updated');
         },
-        onError: () => toast.error('Could not update profile information'),
+        onError: (error) => toast.error('Could not update profile information', { description: error instanceof Error ? error.message : 'Please try again.' }),
     });
 
     const handleOpenEdit = () => {
@@ -240,7 +247,7 @@ export default function ProfileScreen() {
                                 {roomOverview.data?.roomName ||
                                     (roomOverview.isLoading
                                         ? 'Loading room...'
-                                        : 'No room assigned')}
+                                        : roomOverview.isError ? 'Room unavailable' : 'No room assigned')}
                             </Text>
                             <Text className="font-medium text-gray-400">
                                 Floor {roomOverview.data?.floor || '-'} · Block{' '}
@@ -306,6 +313,24 @@ export default function ProfileScreen() {
                 <SectionCard className="mt-4 mx-4 flex-col">
                     <Text className="font-bold">Account Settings</Text>
                     <View className="px-2">
+                        <ActionRow label="My tickets" onPress={() => router.push('/student-request-details/tickets')}>
+                            <MaterialCommunityIcons name="ticket-outline" size={20} color="#2563EB" style={{ marginRight: 10 }} />
+                        </ActionRow>
+                        <ActionRow label="My transfers" onPress={() => router.push('/student-request-details/transfers')}>
+                            <MaterialCommunityIcons name="swap-horizontal" size={20} color="#2563EB" />
+                        </ActionRow>
+                        <ActionRow label="Stay & contract" onPress={() => router.push('/student-request-details/contract')}>
+                            <MaterialCommunityIcons name="file-document-outline" size={20} color="#2563EB" />
+                        </ActionRow>
+                        <ActionRow label="My invoices" onPress={() => router.push('/student-services/invoices')}>
+                            <MaterialCommunityIcons name="receipt" size={20} color="#2563EB" />
+                        </ActionRow>
+                        <ActionRow label="Noticeboard" onPress={() => router.push('/student-services/announcements')}>
+                            <MaterialCommunityIcons name="bullhorn-outline" size={20} color="#2563EB" />
+                        </ActionRow>
+                        <ActionRow label="Student profile & preferences" onPress={() => router.push('/student-profile-details/academic')}>
+                            <MaterialCommunityIcons name="account-edit-outline" size={20} color="#2563EB" />
+                        </ActionRow>
                         <ActionRow
                             label="Change Password"
                             onPress={() =>
@@ -405,9 +430,3 @@ function formatDateOfBirth(value?: string | null) {
     ].join('/');
 }
 
-function toApiDateTime(value: string) {
-    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
-    if (!match) return null;
-    const [, day, month, year] = match;
-    return `${year}-${month}-${day}T00:00:00`;
-}

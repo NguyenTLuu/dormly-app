@@ -38,6 +38,7 @@ function RootNavigator() {
 
                 <Stack.Screen name="student-request-details" />
                 <Stack.Screen name="student-profile-details" />
+                <Stack.Screen name="student-services" />
             </Stack.Protected>
 
             {/* Operational Admin screens are shared by STAFF and ADMIN. */}

@@ -1,10 +1,10 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import { DormRoom } from '@/data/manager-management';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
     Modal,
     Pressable,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
@@ -125,7 +125,7 @@ export default function RoomEditModal({
                 className="flex-1 bg-black/30 justify-end"
                 onPress={onClose}
             >
-                <Pressable className="bg-[#F4FAFD] rounded-t-3xl max-h-[92%]">
+                <Pressable className="bg-[#F4FAFD] rounded-t-3xl max-h-[92%] shrink">
                     <View className="bg-white rounded-t-3xl px-4 py-4 border-b border-gray-100 flex-row items-center">
                         <View className="flex-1">
                             <Text className="text-[#1E293B] text-xl font-bold">
@@ -331,28 +331,27 @@ export default function RoomEditModal({
                                 {error}
                             </Text>
                         )}
+                        <View className="bg-white border-t border-gray-100 p-4 flex-row gap-3">
+                            <TouchableOpacity
+                                activeOpacity={0.75}
+                                onPress={onClose}
+                                className="flex-1 rounded-2xl py-3 border border-gray-200 items-center"
+                            >
+                                <Text className="text-[#64748B] text-sm font-bold">
+                                    Cancel
+                                </Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                                activeOpacity={0.75}
+                                onPress={handleSave}
+                                className="flex-1 rounded-2xl py-3 bg-blue-600 items-center"
+                            >
+                                <Text className="text-white text-sm font-bold">
+                                    Save Changes
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
                     </ScrollView>
-
-                    <View className="bg-white border-t border-gray-100 p-4 flex-row gap-3">
-                        <TouchableOpacity
-                            activeOpacity={0.75}
-                            onPress={onClose}
-                            className="flex-1 rounded-2xl py-3 border border-gray-200 items-center"
-                        >
-                            <Text className="text-[#64748B] text-sm font-bold">
-                                Cancel
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            activeOpacity={0.75}
-                            onPress={handleSave}
-                            className="flex-1 rounded-2xl py-3 bg-blue-600 items-center"
-                        >
-                            <Text className="text-white text-sm font-bold">
-                                Save Changes
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
                 </Pressable>
             </Pressable>
         </Modal>

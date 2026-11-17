@@ -1,9 +1,9 @@
 import { axiosClient } from './axiosClient';
+import { getMyCurrentStay } from './studentStayApi';
 
 import type { ApiResponse } from '../types/api';
 import type {
     BuildingNode,
-    CurrentRoomAssignment,
     RoomAssignment,
     RoomHistoryAssignment,
     RoomUser,
@@ -13,25 +13,23 @@ import type {
 export async function getStudentRoomOverview(
     currentUserId: string
 ): Promise<StudentRoomOverview> {
-    const [
-        currentRoomResponse,
-        historyResponse,
-        assignmentsResponse,
-        nodesResponse,
-        usersResponse,
-    ] = await Promise.all([
-        axiosClient.get<ApiResponse<CurrentRoomAssignment>>(
-            '/api/users/me/current-room'
-        ),
-        axiosClient.get<ApiResponse<RoomHistoryAssignment[]>>(
-            '/api/users/me/room-history'
-        ),
-        axiosClient.get<ApiResponse<RoomAssignment[]>>('/api/room-assignments'),
-        axiosClient.get<ApiResponse<BuildingNode[]>>('/api/building-nodes'),
-        axiosClient.get<ApiResponse<RoomUser[]>>('/api/users'),
-    ]);
+    const currentRoom = await getMyCurrentStay();
+    const [historyResponse, assignmentsResponse, nodesResponse, usersResponse] =
+        await Promise.all([
+            axiosClient.get<ApiResponse<RoomHistoryAssignment[]>>(
+                '/api/users/me/room-history'
+            ),
+            currentRoom
+                ? axiosClient.get<ApiResponse<RoomAssignment[]>>(
+                      '/api/room-assignments'
+                  )
+                : Promise.resolve({ data: { result: [] as RoomAssignment[] } }),
+            axiosClient.get<ApiResponse<BuildingNode[]>>('/api/building-nodes'),
+            currentRoom
+                ? axiosClient.get<ApiResponse<RoomUser[]>>('/api/users')
+                : Promise.resolve({ data: { result: [] as RoomUser[] } }),
+        ]);
 
-    const currentRoom = currentRoomResponse.data.result;
     const history = historyResponse.data.result;
     const assignments = assignmentsResponse.data.result;
     const nodes = nodesResponse.data.result;
@@ -42,15 +40,20 @@ export async function getStudentRoomOverview(
 
     const activeAssignments = assignments.filter(
         (assignment) =>
-            assignment.roomNodeId === currentRoom.roomNodeId &&
+            assignment.roomNodeId === currentRoom?.roomNodeId &&
             new Date(assignment.startDate) <= now &&
             (!assignment.endDate || new Date(assignment.endDate) > now)
     );
-    const currentRoomNode = nodeById.get(currentRoom.roomNodeId);
-    const roomDetails = getRoomDetails(currentRoom.roomNodeId, nodeById);
+    const currentRoomNode = currentRoom
+        ? nodeById.get(currentRoom.roomNodeId)
+        : undefined;
+    const roomDetails = currentRoom
+        ? getRoomDetails(currentRoom.roomNodeId, nodeById)
+        : { roomName: 'No room assigned', floor: '-', block: '-' };
     const capacity = currentRoomNode?.maxCapacity ?? activeAssignments.length;
 
     return {
+        hasCurrentRoom: Boolean(currentRoom),
         roomName: roomDetails.roomName,
         floor: roomDetails.floor,
         block: roomDetails.block,
@@ -104,9 +107,11 @@ function getAncestors(
     nodeById: Map<string, BuildingNode>
 ) {
     const ancestors: BuildingNode[] = [];
+    const visited = new Set<string>();
     let parentId = node?.parentId;
 
-    while (parentId) {
+    while (parentId && !visited.has(parentId)) {
+        visited.add(parentId);
         const parent = nodeById.get(parentId);
         if (!parent) break;
         ancestors.push(parent);

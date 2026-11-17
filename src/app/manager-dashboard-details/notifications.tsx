@@ -1,10 +1,11 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import { useAuth } from '@/auth/AuthContext';
 import { ManagerHeader, SectionTitle } from '@/components/manager-dashboard';
 import { AdminNotificationComposer } from '@/components/manager-dashboard-actions';
 import NotificationHistory from '@/components/manager-dashboard-actions/NotificationHistory';
 import SectionCard from '@/components/SectionCard';
 import { useRouter } from 'expo-router';
-import { ScrollView, StatusBar, Text, View } from 'react-native';
+import { StatusBar, Text, View } from 'react-native';
 
 export default function NotificationsScreen() {
     const router = useRouter();

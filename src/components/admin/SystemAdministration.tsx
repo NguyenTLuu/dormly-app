@@ -1,3 +1,4 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import FeatureInfo from '@/components/FeatureInfo';
 import { axiosClient } from '@/api/axiosClient';
 import { useAuth } from '@/auth/AuthContext';
@@ -7,7 +8,6 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
     Modal,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,

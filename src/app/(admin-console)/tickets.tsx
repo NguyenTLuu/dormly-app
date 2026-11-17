@@ -1,27 +1,23 @@
-import {
-    getAdminTickets,
-    updateAdminTicketPriority,
-    updateAdminTicketStatus,
-} from '@/api/adminApi';
+import SlaReportButton from '@/components/admin/ticket-metrics/SlaReportButton';
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
+import { getAdminTickets } from '@/api/adminApi';
 import { AdminHeader } from '@/components/admin';
 import type {
     AdminTicket,
     AdminTicketPriority,
     AdminTicketStatus,
 } from '@/types/admin';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Href, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     Modal,
     RefreshControl,
-    ScrollView,
     Text,
     TouchableOpacity,
     View,
 } from 'react-native';
-import { toast } from 'sonner-native';
 import { Ionicons } from '@expo/vector-icons';
 
 const statuses: ('ALL' | AdminTicketStatus)[] = [
@@ -47,48 +43,9 @@ export default function AdminTicketsScreen() {
     const [categoryFilter, setCategoryFilter] = useState('ALL');
     const [filterVisible, setFilterVisible] = useState(false);
     const router = useRouter();
-    const queryClient = useQueryClient();
     const tickets = useQuery({
         queryKey: ['admin-tickets'],
         queryFn: getAdminTickets,
-    });
-    const refresh = () =>
-        Promise.all([
-            queryClient.invalidateQueries({ queryKey: ['admin-tickets'] }),
-            queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] }),
-        ]);
-    const updateStatus = useMutation({
-        mutationFn: ({
-            id,
-            status,
-        }: {
-            id: string;
-            status: AdminTicketStatus;
-        }) =>
-            updateAdminTicketStatus(
-                id,
-                status,
-                status === 'RESOLVED' ? 'Resolved by admin review.' : undefined
-            ),
-        onSuccess: () => {
-            toast.success('Ticket status updated');
-            refresh();
-        },
-        onError: () => toast.error('Could not update ticket status'),
-    });
-    const updatePriority = useMutation({
-        mutationFn: ({
-            id,
-            priority,
-        }: {
-            id: string;
-            priority: AdminTicketPriority;
-        }) => updateAdminTicketPriority(id, priority),
-        onSuccess: () => {
-            toast.success('Ticket priority updated');
-            refresh();
-        },
-        onError: () => toast.error('Could not update ticket priority'),
     });
     const visibleTickets = useMemo(
         () =>
@@ -100,7 +57,7 @@ export default function AdminTicketsScreen() {
                     (categoryFilter === 'ALL' ||
                         ticket.category === categoryFilter)
             ),
-        [categoryFilter, filter, priorityFilter, tickets.data]
+        [tickets.data, filter, priorityFilter, categoryFilter]
     );
     const categories = Array.from(
         new Set((tickets.data ?? []).map((ticket) => ticket.category))
@@ -114,6 +71,7 @@ export default function AdminTicketsScreen() {
             <AdminHeader
                 title="Tickets"
                 subtitle="System-wide incident administration"
+                rightAction={<SlaReportButton />}
             />
             <ScrollView
                 className="-mt-8 px-4"
@@ -231,19 +189,6 @@ export default function AdminTicketsScreen() {
                         <TicketCard
                             key={ticket.id}
                             ticket={ticket}
-                            busy={
-                                updateStatus.isPending ||
-                                updatePriority.isPending
-                            }
-                            onStatus={(status) =>
-                                updateStatus.mutate({ id: ticket.id, status })
-                            }
-                            onPriority={(priority) =>
-                                updatePriority.mutate({
-                                    id: ticket.id,
-                                    priority,
-                                })
-                            }
                             onOpen={() =>
                                 router.push(
                                     `/admin-details/ticket/${ticket.id}` as Href
@@ -270,28 +215,11 @@ export default function AdminTicketsScreen() {
 
 function TicketCard({
     ticket,
-    onStatus,
-    onPriority,
     onOpen,
-    busy,
 }: {
     ticket: AdminTicket;
-    onStatus: (status: AdminTicketStatus) => void;
-    onPriority: (priority: AdminTicketPriority) => void;
     onOpen: () => void;
-    busy: boolean;
 }) {
-    const nextStatus: Partial<Record<AdminTicketStatus, AdminTicketStatus>> = {
-        OPEN: 'IN_PROGRESS',
-        IN_PROGRESS: 'RESOLVED',
-        RESOLVED: 'CLOSED',
-    };
-    const nextPriority: Record<AdminTicketPriority, AdminTicketPriority> = {
-        LOW: 'MEDIUM',
-        MEDIUM: 'HIGH',
-        HIGH: 'URGENT',
-        URGENT: 'LOW',
-    };
     return (
         <View className="bg-white rounded-2xl p-4 border border-slate-100">
             <View className="flex-row justify-between gap-3">
@@ -328,41 +256,21 @@ function TicketCard({
                             : 'No date'
                     }
                 />
-                {ticket.dueDate ? (
+                {ticket.resolutionDueAt || ticket.dueDate ? (
                     <Meta
                         icon="alarm-outline"
-                        value={`Due ${formatDate(ticket.dueDate)}`}
+                        value={`Due ${formatDate(ticket.resolutionDueAt || ticket.dueDate!)}`}
                     />
                 ) : null}
             </View>
-            <View className="flex-row gap-2 mt-4">
-                {nextStatus[ticket.status] ? (
-                    <TouchableOpacity
-                        disabled={busy}
-                        onPress={() => onStatus(nextStatus[ticket.status]!)}
-                        className="flex-1 bg-blue-600 rounded-xl py-2.5 items-center"
-                    >
-                        <Text className="text-white text-xs font-bold">
-                            Mark {nextStatus[ticket.status]!.replace('_', ' ')}
-                        </Text>
-                    </TouchableOpacity>
-                ) : (
-                    <View className="flex-1 bg-slate-100 rounded-xl py-2.5 items-center">
-                        <Text className="text-slate-500 text-xs font-bold">
-                            Final status
-                        </Text>
-                    </View>
-                )}
-                <TouchableOpacity
-                    disabled={busy}
-                    onPress={() => onPriority(nextPriority[ticket.priority])}
-                    className="bg-amber-50 rounded-xl px-3 py-2.5"
-                >
-                    <Text className="text-amber-700 text-xs font-bold">
-                        {ticket.priority}
-                    </Text>
-                </TouchableOpacity>
-            </View>
+            {ticket.pendingReopenRequest && (
+                <Text className="text-amber-800 font-bold text-sm mt-3">
+                    Awaiting reopening review
+                </Text>
+            )}
+            <Text className="text-amber-800 text-xs mt-3">
+                Priority: {ticket.priority}
+            </Text>
             <TouchableOpacity
                 onPress={onOpen}
                 className="border-t border-slate-100 mt-3 pt-3 flex-row items-center justify-end"

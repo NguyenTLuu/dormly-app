@@ -3,6 +3,9 @@ export interface CurrentRoomAssignment {
     roomNodeId: string;
     startDate: string;
     endDate?: string | null;
+    assignedBy?: string | null;
+    contractUrl?: string | null;
+    notes?: string | null;
 }
 
 export type RoomHistoryAssignment = CurrentRoomAssignment;
@@ -44,6 +47,7 @@ export interface StudentRoommate {
 }
 
 export interface StudentRoomOverview {
+    hasCurrentRoom: boolean;
     roomName: string;
     floor: string;
     block: string;

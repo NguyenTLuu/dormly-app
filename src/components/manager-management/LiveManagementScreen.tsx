@@ -1,3 +1,4 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import { ManagerHeader } from '@/components/manager-dashboard';
 import { useRoomManagement } from '@/hooks/useRoomManagement';
 import useDebouncedValue from '@/hooks/useDebouncedValue';
@@ -16,7 +17,6 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
     RefreshControl,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,

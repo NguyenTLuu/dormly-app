@@ -15,10 +15,12 @@ export default function ResidentDocumentPreview({
     document,
     onClose,
     onViewed,
+    personal = false,
 }: {
     document: ResidentDocument | null;
     onClose: () => void;
     onViewed?: (document: ResidentDocument) => void;
+    personal?: boolean;
 }) {
     return (
         <Modal
@@ -32,6 +34,7 @@ export default function ResidentDocumentPreview({
                     document={document}
                     onClose={onClose}
                     onViewed={onViewed}
+                    personal={personal}
                 />
             ) : null}
         </Modal>
@@ -42,10 +45,12 @@ function PreviewContent({
     document,
     onClose,
     onViewed,
+    personal,
 }: {
     document: ResidentDocument;
     onClose: () => void;
     onViewed?: (document: ResidentDocument) => void;
+    personal: boolean;
 }) {
     const [imageUri, setImageUri] = useState<string | null>(null);
     const [error, setError] = useState(false);
@@ -85,7 +90,9 @@ function PreviewContent({
                             'Document'}
                     </Text>
                     <Text className="text-slate-300 text-xs mt-1">
-                        Resident document preview
+                        {personal
+                            ? 'Your submitted document'
+                            : 'Resident document preview'}
                     </Text>
                 </View>
                 <TouchableOpacity
@@ -133,7 +140,9 @@ function PreviewContent({
                 ) : null}
             </View>
             <Text className="text-slate-300 text-xs text-center mt-4">
-                Check the image carefully before approving or rejecting it.
+                {personal
+                    ? 'This is the image currently stored with your document submission.'
+                    : 'Check the image carefully before approving or rejecting it.'}
             </Text>
         </View>
     );

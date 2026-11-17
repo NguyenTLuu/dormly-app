@@ -1,3 +1,4 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import { getStaffProfile, updateStaffProfile } from '@/api/staffProfileApi';
 import { useAuth } from '@/auth/AuthContext';
 import { ManagerHeader } from '@/components/manager-dashboard';
@@ -10,7 +11,6 @@ import React, { useState } from 'react';
 import {
     ActivityIndicator,
     RefreshControl,
-    ScrollView,
     StatusBar,
     Text,
     TextInput,

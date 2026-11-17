@@ -65,7 +65,7 @@ export default function RoomScreen() {
                                     {roomOverview?.roomName ??
                                         (isLoading
                                             ? 'Loading...'
-                                            : 'No room assigned')}
+                                            : isError ? 'Room unavailable' : 'No room assigned')}
                                 </Text>
                                 <Text className="text-gray-400 font-medium">
                                     Floor {roomOverview?.floor ?? '-'}
@@ -84,8 +84,8 @@ export default function RoomScreen() {
                                 }
                                 className="self-center justify-center items-center flex-row border border-blue-500 px-3 py-2 rounded-xl"
                             >
-                                <Text className="text-blue-600 font-semibold text-base">
-                                    View Contract
+                                <Text className="text-blue-600 font-semibold text-sm">
+                                    Stay &amp; contract
                                 </Text>
                             </TouchableOpacity>
                         </View>
@@ -132,11 +132,9 @@ export default function RoomScreen() {
                             </View>
                             <View className="ml-3">
                                 <Text className="text-[#64748B] font-medium text-sm mb-0.5">
-                                    Monthly Fee
+                                    Billing
                                 </Text>
-                                <Text className="text-xl font-medium">
-                                    800,000 VND
-                                </Text>
+                                <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/student-services/invoices')} className="py-2"><Text className="text-blue-700 font-semibold">My invoices</Text></TouchableOpacity>
                             </View>
                         </View>
                     </View>
@@ -183,7 +181,7 @@ export default function RoomScreen() {
                 <TouchableOpacity
                     activeOpacity={0.75}
                     onPress={() =>
-                        router.push('/student-request-details/transfer')
+                        router.push('/student-request-details/transfers')
                     }
                     className="mx-4 mt-4 bg-white rounded-2xl p-4 border border-blue-100 shadow-xl flex-row items-center"
                 >
@@ -196,10 +194,10 @@ export default function RoomScreen() {
                     </View>
                     <View className="ml-3 flex-1">
                         <Text className="font-bold text-[#1E293B]">
-                            Request room transfer
+                            My transfer requests
                         </Text>
                         <Text className="text-[#64748B] text-xs font-medium mt-1">
-                            Explain your request for management review.
+                            Track requests or submit a new room change.
                         </Text>
                     </View>
                     <Ionicons
@@ -292,7 +290,7 @@ export default function RoomScreen() {
                         <Text className="text-[#64748B] text-sm py-5">
                             Roommate information is unavailable right now.
                         </Text>
-                    ) : roomOverview ? (
+                    ) : roomOverview?.hasCurrentRoom ? (
                         <View className="flex-row flex-wrap justify-between mt-4">
                             {roomOverview.roommates.map((roommate) => (
                                 <View

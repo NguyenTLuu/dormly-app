@@ -1,16 +1,15 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import { createTicketApi } from '@/api/ticketApi';
 import AttachmentPicker from '@/components/student-requests/AttachmentPicker';
-import { useKeyboardBottomPadding } from '@/hooks/useKeyboardBottomPadding';
+import { useRefreshTicketQueries } from '@/hooks/useMyTickets';
+import { ticketUploadError } from '@/utils/student-tickets';
 import type { ApiErrorResponse } from '@/types/api';
 import type { TicketAttachment, TicketCategory } from '@/types/ticket';
 import { Ionicons } from '@expo/vector-icons';
 import { isAxiosError } from 'axios';
 import { useRouter } from 'expo-router';
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
@@ -80,21 +79,14 @@ const ticketCategories: {
 
 export default function StudentWorkRequestForm() {
     const router = useRouter();
+    const refreshTickets = useRefreshTicketQueries();
     const [category, setCategory] = useState<TicketCategory>();
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [attachments, setAttachments] = useState<TicketAttachment[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const scrollViewRef = useRef<ScrollView>(null);
-    const bottomPadding = useKeyboardBottomPadding();
+    const bottomPadding = 40;
 
-    const revealFocusedField = () => {
-        requestAnimationFrame(() => {
-            setTimeout(() => {
-                scrollViewRef.current?.scrollToEnd({ animated: true });
-            }, 150);
-        });
-    };
 
     const getErrorMessage = (error: unknown) => {
         if (isAxiosError<ApiErrorResponse>(error)) {
@@ -104,12 +96,18 @@ export default function StudentWorkRequestForm() {
     };
 
     const handleSubmit = async () => {
+        if (isSubmitting) return;
         if (!category) {
             toast.error('Select a ticket category');
             return;
         }
         if (!title.trim() || !description.trim()) {
             toast.error('Title and description are required');
+            return;
+        }
+        const uploadError = ticketUploadError(attachments);
+        if (uploadError) {
+            toast.error(uploadError);
             return;
         }
 
@@ -124,7 +122,11 @@ export default function StudentWorkRequestForm() {
             toast.success('Issue ticket submitted', {
                 description: `${ticket.code} is now open for review.`,
             });
-            router.back();
+            refreshTickets();
+            router.replace({
+                pathname: '/student-request-details/tickets/[id]',
+                params: { id: ticket.id },
+            });
         } catch (error) {
             toast.error('Could not submit ticket', {
                 description: getErrorMessage(error),
@@ -135,9 +137,8 @@ export default function StudentWorkRequestForm() {
     };
 
     return (
-        <KeyboardAvoidingView
+        <View
             className="flex-1 bg-[#F4FAFD]"
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
             <StudentRequestHeader
                 title="Create issue ticket"
@@ -145,11 +146,9 @@ export default function StudentWorkRequestForm() {
                 color="#EA580C"
             />
             <ScrollView
-                ref={scrollViewRef}
                 className="flex-1"
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
-                automaticallyAdjustKeyboardInsets
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: bottomPadding }}
             >
@@ -234,7 +233,6 @@ export default function StudentWorkRequestForm() {
                             placeholderTextColor="#94A3B8"
                             maxLength={200}
                             editable={!isSubmitting}
-                            onFocus={revealFocusedField}
                             className="bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-[#1E293B] text-sm mt-2"
                         />
                         <Text className="text-[#94A3B8] text-[11px] text-right mt-1">
@@ -251,13 +249,13 @@ export default function StudentWorkRequestForm() {
                                 multiline
                                 textAlignVertical="top"
                                 editable={!isSubmitting}
-                                onFocus={revealFocusedField}
                                 className="min-h-32 bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-[#1E293B] text-sm mt-2"
                             />
                         </View>
 
                         <View className="h-px bg-slate-100 my-5" />
                         <AttachmentPicker
+                            disabled={isSubmitting}
                             attachments={attachments}
                             accentColor="#EA580C"
                             accentBg="#FFF7ED"
@@ -281,7 +279,7 @@ export default function StudentWorkRequestForm() {
                     </TouchableOpacity>
                 </View>
             </ScrollView>
-        </KeyboardAvoidingView>
+        </View>
     );
 }
 

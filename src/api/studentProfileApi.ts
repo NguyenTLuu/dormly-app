@@ -1,9 +1,12 @@
 import { axiosClient } from './axiosClient';
+import { Platform } from 'react-native';
+import { studentDocumentUploadError } from '@/utils/student-documents';
 
 import type { ApiResponse } from '../types/api';
 import type {
     ChangeStudentPasswordInput,
     StudentAcademicProfile,
+    StudentAcademicProfileInput,
     StudentDocument,
     StudentDocumentType,
     StudentUserProfile,
@@ -35,6 +38,16 @@ export async function getStudentAcademicProfile() {
     return response.data.result;
 }
 
+export async function updateStudentAcademicProfile(
+    input: StudentAcademicProfileInput
+) {
+    const response = await axiosClient.put<ApiResponse<StudentAcademicProfile>>(
+        '/api/users/profile/student-profile',
+        input
+    );
+    return response.data.result;
+}
+
 export async function getStudentDocuments() {
     const response = await axiosClient.get<ApiResponse<StudentDocument[]>>(
         '/api/users/me/documents'
@@ -44,16 +57,24 @@ export async function getStudentDocuments() {
 
 export async function uploadStudentDocument(
     documentType: StudentDocumentType,
-    file: { uri: string; name: string; mimeType?: string | null }
+    file: { uri: string; name: string; mimeType?: string | null; size?: number }
 ) {
+    const error = studentDocumentUploadError(file);
+    if (error) throw new Error(error);
     const formData = new FormData();
     formData.append('documentType', documentType);
     formData.append('status', 'PENDING');
-    formData.append('file', {
-        uri: file.uri,
-        name: file.name,
-        type: file.mimeType || 'application/octet-stream',
-    } as unknown as Blob);
+    if (Platform.OS === 'web') {
+        const response = await fetch(file.uri);
+        if (!response.ok)
+            throw new Error('Could not read the selected document.');
+        formData.append('file', await response.blob(), file.name);
+    } else
+        formData.append('file', {
+            uri: file.uri,
+            name: file.name,
+            type: file.mimeType || 'application/octet-stream',
+        } as unknown as Blob);
 
     const response = await axiosClient.post<ApiResponse<StudentDocument>>(
         '/api/users/me/documents',

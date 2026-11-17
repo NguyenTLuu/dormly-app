@@ -1,3 +1,4 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import {
     getResidentDocuments,
     getResidentUsers,
@@ -19,7 +20,6 @@ import {
     ActivityIndicator,
     Modal,
     RefreshControl,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
@@ -705,7 +705,7 @@ function RejectDocumentModal({
             onRequestClose={onClose}
         >
             <View className="flex-1 bg-slate-900/40 items-center justify-center px-6">
-                <View className="bg-white rounded-3xl w-full p-5">
+                <ScrollView className="bg-white rounded-3xl w-full max-h-[90%]" contentContainerStyle={{ padding: 20 }}>
                     <Text className="text-[#1E293B] text-lg font-bold">
                         Reject document
                     </Text>
@@ -745,7 +745,7 @@ function RejectDocumentModal({
                             <Text className="text-white font-bold">Reject</Text>
                         </TouchableOpacity>
                     </View>
-                </View>
+                </ScrollView>
             </View>
         </Modal>
     );

@@ -52,6 +52,19 @@ export default function LiveAnalyticsScreen({ mode }: { mode: ViewMode }) {
                     />
                 }
             >
+                {mode !== 'rooms' && (
+                    <TouchableOpacity
+                        accessibilityRole="button"
+                        onPress={() =>
+                            router.push('/admin-details/ticket-metrics')
+                        }
+                        className="bg-blue-50 rounded-xl p-4"
+                    >
+                        <Text className="text-blue-700 font-bold">
+                            SLA report
+                        </Text>
+                    </TouchableOpacity>
+                )}
                 {query.isLoading ? (
                     <StateCard text="Loading statistics..." />
                 ) : null}

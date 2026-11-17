@@ -4,12 +4,14 @@ import * as DocumentPicker from 'expo-document-picker';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { toast } from 'sonner-native';
+import { ticketFileTypes, ticketUploadError } from '@/utils/student-tickets';
 
 interface AttachmentPickerProps {
     attachments: TicketAttachment[];
     accentColor: string;
     accentBg: string;
     onChange: (attachments: TicketAttachment[]) => void;
+    disabled?: boolean;
 }
 
 const formatFileSize = (size?: number) => {
@@ -23,26 +25,37 @@ export default function AttachmentPicker({
     accentColor,
     accentBg,
     onChange,
+    disabled = false,
 }: AttachmentPickerProps) {
     const handlePickFiles = async () => {
-        const result = await DocumentPicker.getDocumentAsync({
-            copyToCacheDirectory: true,
-            multiple: true,
-            type: ['image/*', 'video/*', 'application/pdf'],
-        });
+        try {
+            const result = await DocumentPicker.getDocumentAsync({
+                copyToCacheDirectory: true,
+                multiple: true,
+                type: ticketFileTypes,
+            });
 
-        if (result.canceled) return;
+            if (result.canceled) return;
 
-        const pickedFiles = result.assets.map((asset, index) => ({
-            id: `${asset.uri}-${index}`,
-            name: asset.name,
-            size: asset.size,
-            mimeType: asset.mimeType,
-            uri: asset.uri,
-        }));
+            const pickedFiles = result.assets.map((asset, index) => ({
+                id: `${asset.uri}-${index}`,
+                name: asset.name,
+                size: asset.size,
+                mimeType: asset.mimeType,
+                uri: asset.uri,
+            }));
 
-        onChange([...attachments, ...pickedFiles]);
-        toast.success(`${pickedFiles.length} file(s) attached`);
+            const next = [...attachments, ...pickedFiles];
+            const error = ticketUploadError(next);
+            if (error) {
+                toast.error(error);
+                return;
+            }
+            onChange(next);
+            toast.success(`${pickedFiles.length} file(s) attached`);
+        } catch {
+            toast.error('Could not read files. Please choose them again.');
+        }
     };
 
     return (
@@ -51,7 +64,7 @@ export default function AttachmentPicker({
                 Attachments
             </Text>
             <Text className="text-[#94A3B8] text-xs font-medium mt-1">
-                Add photos, videos, or PDF files to help staff review.
+                PNG, JPEG, GIF, WebP or PDF. Up to 5 files, 10 MB each.
             </Text>
 
             {attachments.map((attachment) => (
@@ -82,6 +95,9 @@ export default function AttachmentPicker({
                     </View>
                     <TouchableOpacity
                         activeOpacity={0.7}
+                        disabled={disabled}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${attachment.name}`}
                         onPress={() =>
                             onChange(
                                 attachments.filter(
@@ -102,6 +118,8 @@ export default function AttachmentPicker({
 
             <TouchableOpacity
                 activeOpacity={0.75}
+                disabled={disabled}
+                accessibilityRole="button"
                 onPress={handlePickFiles}
                 className="border border-dashed rounded-2xl py-4 items-center justify-center mt-3"
                 style={{ borderColor: accentColor, backgroundColor: accentBg }}
@@ -115,7 +133,7 @@ export default function AttachmentPicker({
                     className="text-sm font-bold mt-1.5"
                     style={{ color: accentColor }}
                 >
-                    Add attachments
+                    Add attachments ({attachments.length}/5)
                 </Text>
             </TouchableOpacity>
         </View>

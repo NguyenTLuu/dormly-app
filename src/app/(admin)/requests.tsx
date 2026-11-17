@@ -1,3 +1,10 @@
+import SlaReportButton from '@/components/admin/ticket-metrics/SlaReportButton';
+import RequestSearchBar from '@/components/manager-requests/RequestSearchBar';
+import { KeyboardAwareScrollView } from '@/components/KeyboardAwareScrollView';
+import {
+    matchesTicketSearch,
+    matchesTransferSearch,
+} from '@/utils/request-search';
 import {
     getManagerTickets,
     getManagerTransfers,
@@ -37,6 +44,9 @@ const transferStatuses: ManagerTransferStatus[] = [
 
 export default function RequestScreen() {
     const [group, setGroup] = useState<RequestGroup>('tickets');
+    const [searchByGroup, setSearchByGroup] = useState<
+        Record<RequestGroup, string>
+    >({ tickets: '', transfers: '' });
     const [ticketStatus, setTicketStatus] =
         useState<ManagerTicketStatus>('OPEN');
     const [transferStatus, setTransferStatus] =
@@ -60,15 +70,32 @@ export default function RequestScreen() {
         ],
         [tickets.data]
     );
-    const ticketItems = (tickets.data ?? []).filter(
-        (item) =>
-            item.status === ticketStatus &&
-            (category === 'ALL' || item.category === category) &&
-            (priority === 'ALL' || item.priority === priority)
+    const searchedTickets = useMemo(
+        () =>
+            (tickets.data ?? []).filter(
+                (item) =>
+                    matchesTicketSearch(item, searchByGroup.tickets) &&
+                    (category === 'ALL' || item.category === category) &&
+                    (priority === 'ALL' || item.priority === priority)
+            ),
+        [tickets.data, searchByGroup.tickets, category, priority]
     );
-    const transferItems = (transfers.data ?? []).filter(
+    const searchedTransfers = useMemo(
+        () =>
+            (transfers.data ?? []).filter((item) =>
+                matchesTransferSearch(item, searchByGroup.transfers)
+            ),
+        [transfers.data, searchByGroup.transfers]
+    );
+    const ticketItems = searchedTickets.filter(
+        (item) => item.status === ticketStatus
+    );
+    const transferItems = searchedTransfers.filter(
         (item) => item.status === transferStatus
     );
+    const searching = searchByGroup[group].trim().length > 0;
+    const resultCount = (group === 'tickets' ? ticketItems : transferItems)
+        .length;
     const loading = tickets.isLoading || transfers.isLoading;
     const error = tickets.isError || transfers.isError;
 
@@ -77,9 +104,14 @@ export default function RequestScreen() {
             <ManagerHeader
                 title="Requests"
                 subtitle="Manage tickets and room transfers"
+                rightAction={
+                    group === 'tickets' ? <SlaReportButton /> : undefined
+                }
             />
-            <ScrollView
+            <KeyboardAwareScrollView
                 className="-mt-8 px-4"
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
                 contentContainerStyle={{ paddingBottom: 32 }}
                 refreshControl={
                     <RefreshControl
@@ -114,6 +146,17 @@ export default function RequestScreen() {
                     />
                 </View>
 
+                <RequestSearchBar
+                    group={group}
+                    value={searchByGroup[group]}
+                    onChange={(value) =>
+                        setSearchByGroup((current) => ({
+                            ...current,
+                            [group]: value,
+                        }))
+                    }
+                />
+
                 {group === 'tickets' ? (
                     <>
                         <FilterRow
@@ -141,8 +184,8 @@ export default function RequestScreen() {
                     }}
                     counts={
                         group === 'tickets'
-                            ? (tickets.data ?? [])
-                            : (transfers.data ?? [])
+                            ? searchedTickets
+                            : searchedTransfers
                     }
                 />
 
@@ -158,9 +201,22 @@ export default function RequestScreen() {
                     </View>
                 ) : null}
 
-                <Text className="text-[#1E293B] text-lg font-bold mt-5 mb-3">
-                    {group === 'tickets' ? 'Tickets' : 'Room transfer requests'}
-                </Text>
+                <View className="flex-row flex-wrap items-center justify-between gap-2 mt-5 mb-3">
+                    <Text className="text-[#1E293B] text-lg font-bold">
+                        {group === 'tickets'
+                            ? 'Tickets'
+                            : 'Room transfer requests'}
+                    </Text>
+                    {searching && (
+                        <Text
+                            accessibilityLiveRegion="polite"
+                            className="text-sm text-slate-600"
+                        >
+                            {resultCount}{' '}
+                            {resultCount === 1 ? 'result' : 'results'}
+                        </Text>
+                    )}
+                </View>
                 <View className="gap-3">
                     {group === 'tickets'
                         ? ticketItems.map((item) => (
@@ -175,14 +231,16 @@ export default function RequestScreen() {
                         .length === 0 ? (
                         <EmptyState
                             label={
-                                group === 'tickets'
-                                    ? 'No tickets match this view.'
-                                    : 'No room transfers match this view.'
+                                searching
+                                    ? 'No matches. Try another status or clear your search.'
+                                    : group === 'tickets'
+                                      ? 'No tickets match this view.'
+                                      : 'No room transfers match this view.'
                             }
                         />
                     ) : null}
                 </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
         </View>
     );
 }

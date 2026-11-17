@@ -1,3 +1,4 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import {
     deleteAdminUser,
     getAdminUsers,
@@ -12,7 +13,6 @@ import {
     ActivityIndicator,
     Modal,
     RefreshControl,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,

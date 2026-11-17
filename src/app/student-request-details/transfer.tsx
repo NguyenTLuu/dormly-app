@@ -1,15 +1,14 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import { createTransferRequestApi } from '@/api/transferApi';
 import { StudentRequestHeader } from '@/components/student-requests';
-import { useKeyboardBottomPadding } from '@/hooks/useKeyboardBottomPadding';
 import type { ApiErrorResponse } from '@/types/api';
 import { Ionicons } from '@expo/vector-icons';
 import { isAxiosError } from 'axios';
 import { useRouter } from 'expo-router';
-import React, { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/auth/AuthContext';
+import React, { useState } from 'react';
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
@@ -19,20 +18,15 @@ import { toast } from 'sonner-native';
 
 export default function StudentTransferRequestScreen() {
     const router = useRouter();
-    const scrollViewRef = useRef<ScrollView>(null);
+    const { session } = useAuth();
+    const client = useQueryClient();
     const [reason, setReason] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const bottomPadding = useKeyboardBottomPadding();
+    const bottomPadding = 40;
 
-    const revealFocusedField = () => {
-        requestAnimationFrame(() => {
-            setTimeout(() => {
-                scrollViewRef.current?.scrollToEnd({ animated: true });
-            }, 150);
-        });
-    };
 
     const handleSubmit = async () => {
+        if (isSubmitting) return;
         const normalizedReason = reason.trim();
         if (!normalizedReason) {
             toast.error('Transfer reason is required');
@@ -46,7 +40,11 @@ export default function StudentTransferRequestScreen() {
                 description:
                     'Dormitory management will review your request and propose a suitable room.',
             });
-            router.back();
+            void client.invalidateQueries({
+                queryKey: ['student-service', session?.userId, 'transfers'],
+            });
+            void client.invalidateQueries({ queryKey: ['manager-transfers'] });
+            router.replace('/student-request-details/transfers');
         } catch (error) {
             const message = isAxiosError<ApiErrorResponse>(error)
                 ? error.response?.data?.message
@@ -60,9 +58,8 @@ export default function StudentTransferRequestScreen() {
     };
 
     return (
-        <KeyboardAvoidingView
+        <View
             className="flex-1 bg-[#F4FAFD]"
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
             <StudentRequestHeader
                 title="Room transfer"
@@ -70,11 +67,9 @@ export default function StudentTransferRequestScreen() {
                 color="#2563EB"
             />
             <ScrollView
-                ref={scrollViewRef}
                 className="flex-1"
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
-                automaticallyAdjustKeyboardInsets
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: bottomPadding }}
             >
@@ -111,7 +106,6 @@ export default function StudentTransferRequestScreen() {
                         <TextInput
                             value={reason}
                             onChangeText={setReason}
-                            onFocus={revealFocusedField}
                             multiline
                             textAlignVertical="top"
                             editable={!isSubmitting}
@@ -137,6 +131,6 @@ export default function StudentTransferRequestScreen() {
                     </TouchableOpacity>
                 </View>
             </ScrollView>
-        </KeyboardAvoidingView>
+        </View>
     );
 }

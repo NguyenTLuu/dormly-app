@@ -1,180 +1,162 @@
-import { getInvoiceDetail, recordInvoicePayment } from '@/api/adminApi';
+import { getInvoiceDetail } from '@/api/adminApi';
+import { useAuth } from '@/auth/AuthContext';
 import { AdminHeader } from '@/components/admin';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import InvoicePaymentForm from '@/components/admin/InvoicePaymentForm';
+import InvoiceDetailContent from '@/components/admin/invoices/InvoiceDetailContent';
+import { InvoiceState } from '@/components/admin/invoices/InvoiceUi';
+import { formatVnd, invoiceStatus } from '@/utils/student-services';
+import { billingMonth } from '@/utils/invoice-management';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-    ActivityIndicator,
-    Modal,
+    useFocusEffect,
+    useIsFocused,
+    useLocalSearchParams,
+    useRouter,
+} from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useCallback, useState } from 'react';
+import { isAxiosError } from 'axios';
+import {
     RefreshControl,
     ScrollView,
     Text,
     TouchableOpacity,
     View,
 } from 'react-native';
-import { toast } from 'sonner-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function InvoiceDetailScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const router = useRouter();
-    const queryClient = useQueryClient();
+    const { hasRole } = useAuth();
+    const focused = useIsFocused();
+    const insets = useSafeAreaInsets();
+    const client = useQueryClient();
     const [confirmPayment, setConfirmPayment] = useState(false);
     const invoice = useQuery({
         queryKey: ['admin-invoice', id],
         queryFn: () => getInvoiceDetail(id),
-        enabled: Boolean(id),
+        enabled: Boolean(id) && focused,
+        refetchInterval: focused ? 60_000 : false,
     });
-    const payment = useMutation({
-        mutationFn: () => recordInvoicePayment(id),
-        onSuccess: (updated) => {
-            setConfirmPayment(false);
-            queryClient.setQueryData(['admin-invoice', id], updated);
-            void queryClient.invalidateQueries({
-                queryKey: ['admin-invoices'],
-            });
-            void queryClient.invalidateQueries({
-                queryKey: ['admin-dashboard'],
-            });
-            toast.success('Invoice marked as paid');
-        },
-        onError: () => toast.error('Could not record payment'),
-    });
-    const item = invoice.data;
+    const refetch = invoice.refetch;
+    useFocusEffect(
+        useCallback(() => {
+            if (id) void refetch();
+        }, [id, refetch])
+    );
+    const inaccessible =
+        isAxiosError(invoice.error) &&
+        [403, 404].includes(invoice.error.response?.status ?? 0);
+    const item = inaccessible ? undefined : invoice.data;
+    const canRecord =
+        item &&
+        hasRole('ADMIN', 'STAFF') &&
+        ['UNPAID', 'OVERDUE'].includes(invoiceStatus(item));
+    const refreshLists = () =>
+        Promise.all([
+            client.invalidateQueries({ queryKey: ['admin-invoices'] }),
+            client.invalidateQueries({ queryKey: ['admin-dashboard'] }),
+            client.invalidateQueries({ queryKey: ['student-service'] }),
+        ]);
     return (
         <View className="flex-1 bg-[#F4FAFD]">
             <AdminHeader
-                title="Invoice Detail"
-                subtitle="Resident billing and payment status"
+                title="Invoice details"
+                subtitle={
+                    item
+                        ? billingMonth(item.month) + ' · Resident billing'
+                        : 'Resident billing and payment record'
+                }
                 onBack={() => router.back()}
             />
             <ScrollView
-                className="-mt-8 px-4"
-                contentContainerStyle={{ paddingBottom: 32 }}
+                className="flex-1"
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{
+                    padding: 16,
+                    paddingBottom: 24,
+                    gap: 16,
+                }}
                 refreshControl={
                     <RefreshControl
                         refreshing={invoice.isRefetching}
-                        onRefresh={() => void invoice.refetch()}
+                        onRefresh={() => void refetch()}
                         tintColor="#2563EB"
                     />
                 }
             >
-                {invoice.isLoading ? (
-                    <ActivityIndicator color="#2563EB" />
-                ) : null}
-                {invoice.isError || (!invoice.isLoading && !item) ? (
-                    <TouchableOpacity
-                        onPress={() => void invoice.refetch()}
-                        className="rounded-2xl bg-red-50 p-4"
-                    >
-                        <Text className="text-red-700">
-                            Could not load invoice. Tap to retry.
-                        </Text>
-                    </TouchableOpacity>
-                ) : null}
-                {item ? (
-                    <View className="rounded-2xl bg-white border border-slate-100 p-5 gap-4">
-                        <Text className="text-slate-800 text-xl font-bold">
-                            {item.studentName || 'Resident'}
-                        </Text>
-                        <Text
-                            className={`font-bold ${item.status === 'PAID' ? 'text-emerald-600' : 'text-orange-600'}`}
-                        >
-                            {item.status}
-                        </Text>
-                        <Field
-                            label="Room"
-                            value={`${item.roomName || 'Room'} · ${item.blockName || 'Building'}`}
-                        />
-                        <Field
-                            label="Fee category"
-                            value={item.feeCategory.replace(/_/g, ' ')}
-                        />
-                        <Field
-                            label="Amount"
-                            value={Number(item.amount).toLocaleString()}
-                        />
-                        <Field label="Billing month" value={item.month} />
-                        <Field
-                            label="Due date"
-                            value={formatDate(item.dueDate)}
-                        />
-                        <Field
-                            label="Paid at"
-                            value={formatDate(item.paidAt)}
-                        />
-                        <Field label="Notes" value={item.notes || '—'} />
-                        <Field label="Invoice ID" value={item.id} />
-                        {item.status !== 'PAID' ? (
-                            <TouchableOpacity
-                                disabled={payment.isPending}
-                                onPress={() => setConfirmPayment(true)}
-                                className="rounded-xl bg-blue-600 p-4 items-center"
-                            >
-                                <Text className="text-white font-bold">
-                                    Record payment received
-                                </Text>
-                            </TouchableOpacity>
-                        ) : null}
-                    </View>
-                ) : null}
+                {invoice.isPending && (
+                    <InvoiceState
+                        loading
+                        title="Loading invoice"
+                        message="Fetching the billing and payment record…"
+                    />
+                )}
+                {invoice.isError && (
+                    <InvoiceState
+                        error
+                        title={
+                            inaccessible
+                                ? 'Invoice unavailable'
+                                : 'Could not refresh invoice'
+                        }
+                        message={
+                            inaccessible
+                                ? 'This record was removed or is unavailable to your account.'
+                                : 'Check your connection and reload the invoice before recording payment.'
+                        }
+                        onRetry={() => void refetch()}
+                    />
+                )}
+                {item && <InvoiceDetailContent invoice={item} />}
             </ScrollView>
-            <Modal
-                visible={confirmPayment}
-                transparent
-                animationType="fade"
-                onRequestClose={() => {
-                    if (!payment.isPending) setConfirmPayment(false);
-                }}
-            >
-                <View className="flex-1 bg-slate-900/40 justify-center px-6">
-                    <View className="rounded-2xl bg-white p-5 gap-4">
-                        <Text className="text-slate-800 text-lg font-bold">
-                            Confirm payment received
-                        </Text>
-                        <Text className="text-slate-600">
-                            Confirm that payment of{' '}
-                            {Number(item?.amount || 0).toLocaleString()} has
-                            been received. This marks the invoice as PAID in the
-                            system.
-                        </Text>
-                        <TouchableOpacity
-                            disabled={payment.isPending}
-                            onPress={() => payment.mutate()}
-                            className="rounded-xl bg-blue-600 p-3 items-center"
-                        >
-                            <Text className="text-white font-bold">
-                                {payment.isPending
-                                    ? 'Saving...'
-                                    : 'Confirm payment'}
+            {canRecord && item && (
+                <View
+                    className="bg-white border-t border-slate-200 px-4 pt-3 gap-3"
+                    style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+                >
+                    <View className="flex-row flex-wrap items-center gap-3">
+                        <View className="flex-1 min-w-[120px] gap-1">
+                            <Text className="text-slate-600 text-xs">
+                                Outstanding
                             </Text>
-                        </TouchableOpacity>
+                            <Text className="text-slate-900 font-bold text-base">
+                                {formatVnd(Number(item.amount))}
+                            </Text>
+                        </View>
                         <TouchableOpacity
-                            disabled={payment.isPending}
-                            onPress={() => setConfirmPayment(false)}
-                            className="p-3 items-center"
+                            accessibilityRole="button"
+                            disabled={invoice.isError || invoice.isRefetching}
+                            onPress={() => setConfirmPayment(true)}
+                            className={`flex-row items-center justify-center gap-2 rounded-xl p-4 flex-1 min-w-[160px] ${invoice.isError || invoice.isRefetching ? 'bg-slate-300' : 'bg-blue-600'}`}
                         >
-                            <Text className="text-slate-600 font-semibold">
-                                Cancel
+                            <Ionicons
+                                name="checkmark-circle-outline"
+                                size={20}
+                                color="white"
+                            />
+                            <Text className="text-white font-bold">
+                                Record payment
                             </Text>
                         </TouchableOpacity>
                     </View>
                 </View>
-            </Modal>
+            )}
+            {confirmPayment && item && (
+                <InvoicePaymentForm
+                    invoice={item}
+                    onClose={() => setConfirmPayment(false)}
+                    onConflict={async () => {
+                        await refetch();
+                        await refreshLists();
+                    }}
+                    onSaved={async (saved) => {
+                        client.setQueryData(['admin-invoice', id], saved);
+                        await refreshLists();
+                    }}
+                />
+            )}
         </View>
     );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-    return (
-        <View>
-            <Text className="text-slate-500 text-xs">{label}</Text>
-            <Text className="text-slate-800 font-semibold mt-1" selectable>
-                {value}
-            </Text>
-        </View>
-    );
-}
-
-function formatDate(value?: string | null) {
-    return value ? new Date(value).toLocaleString() : '—';
 }

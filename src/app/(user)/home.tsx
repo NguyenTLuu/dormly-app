@@ -1,18 +1,34 @@
-import {
-    studentHomeOverview,
-    studentHomeStatus,
-    studentWeather,
-} from '@/data/student-home';
 import { useAppNotifications } from '@/contexts/AppNotificationsContext';
-import { notificationPalette, type AppInboxItem } from '@/utils/app-notifications';
+import { useMyTickets } from '@/hooks/useMyTickets';
+import { useStudentServiceQuery } from '@/hooks/useStudentServiceQuery';
+import { useAuth } from '@/auth/AuthContext';
+import { getMyTransfers } from '@/api/transferApi';
+import { serviceLabel } from '@/utils/student-services';
+import {
+    notificationPalette,
+    type AppInboxItem,
+} from '@/utils/app-notifications';
 import NotificationPriorityBadge from '@/components/NotificationPriorityBadge';
 import { dormitoryHotline } from '@/data/student-requests';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { Link, useRouter } from 'expo-router';
-import React from 'react';
+import { Link, useRouter, useFocusEffect, useIsFocused } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+    getStudentUserProfile,
+    getStudentAcademicProfile,
+} from '@/api/studentProfileApi';
+import { getMyInvoices } from '@/api/studentServicesApi';
+import { useStudentRoomOverview } from '@/hooks/useStudentRoomOverview';
+import { homeGreeting } from '@/utils/student-home';
+import HomeRoomCard from '@/components/student-home/HomeRoomCard';
+import HomeBills from '@/components/student-home/HomeBills';
+import HomeTicketsStatus from '@/components/student-home/HomeTicketsStatus';
 import {
     ScrollView,
+    RefreshControl,
+    useWindowDimensions,
     Linking,
     StatusBar,
     Text,
@@ -24,8 +40,77 @@ import { toast } from 'sonner-native';
 
 export default function HomeScreen() {
     const insets = useSafeAreaInsets();
+    const { width, fontScale } = useWindowDimensions();
+    const wideActions = width < 360 && fontScale > 1.2;
     const router = useRouter();
     const inbox = useAppNotifications();
+    const tickets = useMyTickets();
+    const { session } = useAuth();
+    const userId = session?.userId;
+    const transfers = useStudentServiceQuery(['transfers'], () =>
+        getMyTransfers(userId!)
+    );
+    const latestTransfer = !transfers.isError ? transfers.data?.[0] : undefined;
+    const focused = useIsFocused();
+    const [now, setNow] = useState(() => Date.now());
+    const [refreshing, setRefreshing] = useState(false);
+    const user = useQuery({
+        queryKey: ['student-user-profile', userId],
+        queryFn: () => getStudentUserProfile(userId!),
+        enabled: Boolean(userId) && focused,
+    });
+    const academic = useQuery({
+        queryKey: ['student-academic-profile', userId],
+        queryFn: getStudentAcademicProfile,
+        enabled: Boolean(userId) && focused,
+        retry: false,
+    });
+    const room = useStudentRoomOverview();
+    const invoices = useStudentServiceQuery(['invoices'], getMyInvoices);
+    const refetchUser = user.refetch,
+        refetchAcademic = academic.refetch;
+    useFocusEffect(
+        useCallback(() => {
+            setNow(Date.now());
+            if (userId) {
+                void refetchUser();
+                void refetchAcademic();
+            }
+        }, [userId, refetchUser, refetchAcademic])
+    );
+    useEffect(() => {
+        if (!focused) return;
+        const timer = setInterval(() => setNow(Date.now()), 60000);
+        return () => clearInterval(timer);
+    }, [focused]);
+    const refresh = async () => {
+        setRefreshing(true);
+        try {
+            await Promise.allSettled([
+                user.refetch(),
+                academic.refetch(),
+                room.refetch(),
+                invoices.refetch(),
+                tickets.refetch(),
+                transfers.refetch(),
+                inbox.refresh(),
+            ]);
+        } finally {
+            setRefreshing(false);
+        }
+    };
+    const profileName =
+        user.data?.fullName ||
+        session?.fullName ||
+        (user.isPending ? 'Loading profile…' : 'Your profile');
+    const studentCode = academic.isError
+        ? 'Profile unavailable'
+        : academic.data?.studentCode ||
+          (academic.isPending ? 'Loading…' : 'Student ID not provided');
+    const major = academic.isError
+        ? 'Unavailable'
+        : academic.data?.major ||
+          (academic.isPending ? 'Loading…' : 'Add your major');
     const latestNotifications = inbox.items.slice(0, 3);
     const callDormitoryHotline = async () => {
         const phoneUrl = `tel:${dormitoryHotline.replace(/\s/g, '')}`;
@@ -41,15 +126,18 @@ export default function HomeScreen() {
 
     return (
         <View className="flex-1 bg-[#F4FAFD]">
-            <StatusBar
-                translucent
-                backgroundColor="transparent"
-                barStyle="light-content"
-            />
+            <StatusBar barStyle="light-content" />
             <ScrollView
                 className="flex-1"
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: 28 }}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={() => void refresh()}
+                        tintColor="#2563EB"
+                    />
+                }
             >
                 <View
                     className="bg-blue-600 rounded-b-[32px] px-5 pb-20"
@@ -70,10 +158,10 @@ export default function HomeScreen() {
                         </Link>
                         <View className="ml-3 flex-1">
                             <Text className="text-blue-100 text-sm font-medium">
-                                {studentHomeOverview.greeting}
+                                {homeGreeting(new Date(now).getHours())}
                             </Text>
                             <Text className="text-white text-xl font-bold mt-0.5">
-                                {studentHomeOverview.fullName}
+                                {profileName}
                             </Text>
                         </View>
                         <Link href="/notification" asChild>
@@ -93,18 +181,21 @@ export default function HomeScreen() {
                         </Link>
                     </View>
 
-                    <View className="flex-row items-center mt-5">
-                        <View className="flex-row items-center bg-white/15 rounded-full px-3 py-1.5">
+                    <View className="flex-row flex-wrap items-center gap-2 mt-5">
+                        <View className="max-w-full flex-row items-center bg-white/15 rounded-full px-3 py-1.5">
                             <Ionicons
                                 name="id-card-outline"
                                 size={14}
                                 color="#DBEAFE"
                             />
-                            <Text className="text-blue-50 text-xs font-semibold ml-1.5">
-                                {studentHomeOverview.studentId}
+                            <Text
+                                numberOfLines={1}
+                                className="shrink text-blue-50 text-xs font-semibold ml-1.5"
+                            >
+                                {studentCode}
                             </Text>
                         </View>
-                        <View className="flex-row items-center bg-white/15 rounded-full px-3 py-1.5 ml-2">
+                        <View className="max-w-full flex-row items-center bg-white/15 rounded-full px-3 py-1.5">
                             <Ionicons
                                 name="school-outline"
                                 size={14}
@@ -114,123 +205,40 @@ export default function HomeScreen() {
                                 className="text-blue-50 text-xs font-semibold ml-1.5"
                                 numberOfLines={1}
                             >
-                                {studentHomeOverview.major}
+                                {major}
                             </Text>
                         </View>
                     </View>
                 </View>
 
                 <View className="-mt-14 px-4">
-                    <View className="bg-white rounded-3xl p-4 border border-blue-100 shadow-xl">
-                        <View className="flex-row items-center">
-                            <View className="w-14 h-14 rounded-2xl bg-blue-50 items-center justify-center">
-                                <Image
-                                    source={require('@/assets/icons/door-icon.png')}
-                                    style={{ width: 38, height: 38 }}
-                                    contentFit="contain"
-                                />
-                            </View>
-                            <View className="ml-3 flex-1">
-                                <Text className="text-[#64748B] text-xs font-semibold uppercase tracking-wide">
-                                    Current room
-                                </Text>
-                                <Text className="text-[#1E293B] text-xl font-bold mt-0.5">
-                                    {studentHomeOverview.room.code}
-                                </Text>
-                                <Text className="text-[#64748B] text-xs font-medium mt-0.5">
-                                    {studentHomeOverview.room.location}
-                                </Text>
-                            </View>
-                            <Link href="/room" asChild>
-                                <TouchableOpacity
-                                    activeOpacity={0.75}
-                                    className="w-10 h-10 rounded-full bg-blue-600 items-center justify-center"
-                                >
-                                    <Ionicons
-                                        name="arrow-forward"
-                                        size={18}
-                                        color="white"
-                                    />
-                                </TouchableOpacity>
-                            </Link>
-                        </View>
-                        <View className="h-px bg-slate-100 my-4" />
-                        <View className="flex-row">
-                            <OverviewMetric
-                                icon="people-outline"
-                                label="Occupancy"
-                                value={`${studentHomeOverview.room.occupancy}/${studentHomeOverview.room.capacity}`}
-                            />
-                            <OverviewMetric
-                                icon="wallet-outline"
-                                label="Monthly fee"
-                                value={studentHomeOverview.room.monthlyFee}
-                                isLast
-                            />
-                        </View>
-                    </View>
+                    <HomeRoomCard query={room} />
                 </View>
-
-                <View className="px-4 mt-5">
-                    <SectionHeader title="Today at Dormly" />
-                    <View className="bg-[#0F3D78] rounded-3xl p-4 overflow-hidden">
-                        <View className="absolute -right-8 -top-10 w-36 h-36 rounded-full bg-blue-400/20" />
-                        <View className="absolute right-16 -bottom-16 w-28 h-28 rounded-full bg-cyan-300/10" />
-                        <View className="flex-row items-start">
-                            <View className="flex-row items-center flex-1">
-                                <View className="w-12 h-12 rounded-2xl bg-white/15 items-center justify-center">
-                                    <Ionicons
-                                        name={studentWeather.icon}
-                                        size={28}
-                                        color="#FDE68A"
-                                    />
-                                </View>
-                                <View className="ml-3">
-                                    <Text className="text-white text-3xl font-bold">
-                                        {studentWeather.temperature}°
-                                    </Text>
-                                    <Text className="text-blue-100 text-xs font-semibold">
-                                        {studentWeather.condition}
-                                    </Text>
-                                </View>
-                            </View>
-                            <View className="items-end">
-                                <Text className="text-blue-100 text-xs font-semibold">
-                                    {studentWeather.location}
-                                </Text>
-                                <Text className="text-white text-sm font-bold mt-1">
-                                    H: {studentWeather.high}° · L:{' '}
-                                    {studentWeather.low}°
-                                </Text>
-                                <Text className="text-blue-200 text-xs mt-1">
-                                    Rain {studentWeather.rainChance}%
-                                </Text>
-                            </View>
-                        </View>
-                        <View className="bg-white/10 rounded-2xl p-3 mt-4 flex-row items-center">
-                            <View className="w-8 h-8 rounded-full bg-white/15 items-center justify-center">
-                                <Ionicons
-                                    name="sparkles-outline"
-                                    size={16}
-                                    color="#BAE6FD"
-                                />
-                            </View>
-                            <View className="ml-2.5 flex-1">
-                                <Text className="text-blue-100 text-[10px] font-bold uppercase tracking-wide">
-                                    Activity suggestion
-                                </Text>
-                                <Text className="text-white text-sm font-semibold mt-0.5">
-                                    {studentWeather.activitySuggestion}
-                                </Text>
-                            </View>
-                        </View>
+                {(user.isError || academic.isError) && (
+                    <View className="mx-4 mt-3 rounded-xl bg-amber-50 px-4 py-2">
+                        <TouchableOpacity
+                            accessibilityRole="button"
+                            onPress={() => {
+                                void user.refetch();
+                                void academic.refetch();
+                            }}
+                            className="min-h-11 justify-center"
+                        >
+                            <Text className="text-sm text-amber-800">
+                                Profile could not be refreshed. Tap to retry.
+                            </Text>
+                        </TouchableOpacity>
                     </View>
+                )}
+                <View className="px-4 mt-5">
+                    <HomeBills query={invoices} now={now} />
                 </View>
 
                 <View className="px-4 mt-6">
                     <SectionHeader title="Quick actions" />
-                    <View className="flex-row gap-4">
+                    <View className="flex-row flex-wrap justify-between gap-y-3">
                         <QuickAction
+                            wide={wideActions}
                             label="Issue ticket"
                             icon="construct-outline"
                             color="#EA580C"
@@ -240,6 +248,47 @@ export default function HomeScreen() {
                             }
                         />
                         <QuickAction
+                            wide={wideActions}
+                            label="My tickets"
+                            icon="ticket-outline"
+                            color="#2563EB"
+                            backgroundColor="#DBEAFE"
+                            onPress={() =>
+                                router.push('/student-request-details/tickets')
+                            }
+                        />
+                        <QuickAction
+                            wide={wideActions}
+                            label="My invoices"
+                            icon="receipt-outline"
+                            color="#0F766E"
+                            backgroundColor="#CCFBF1"
+                            onPress={() =>
+                                router.push('/student-services/invoices')
+                            }
+                        />
+                        <QuickAction
+                            wide={wideActions}
+                            label="Noticeboard"
+                            icon="megaphone-outline"
+                            color="#B45309"
+                            backgroundColor="#FEF3C7"
+                            onPress={() =>
+                                router.push('/student-services/announcements')
+                            }
+                        />
+                        <QuickAction
+                            wide={wideActions}
+                            label="Student preferences"
+                            icon="people-outline"
+                            color="#7C3AED"
+                            backgroundColor="#EDE9FE"
+                            onPress={() =>
+                                router.push('/student-profile-details/academic')
+                            }
+                        />
+                        <QuickAction
+                            wide={wideActions}
                             label="Emergency"
                             icon="call-outline"
                             color="#DC2626"
@@ -250,30 +299,21 @@ export default function HomeScreen() {
                 </View>
 
                 <View className="px-4 mt-6">
-                    <SectionHeader
-                        title="Your status"
-                        actionLabel="View room"
-                        href="/room"
-                    />
-                    <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl">
-                        <View className="flex-row">
-                            <StatusMetric
-                                label="Issue tickets"
-                                total={
-                                    studentHomeStatus.issues.total +
-                                    studentHomeStatus.complaints.total
-                                }
-                                active={
-                                    studentHomeStatus.issues.active +
-                                    studentHomeStatus.complaints.active
-                                }
-                                color="#EA580C"
-                                backgroundColor="#FFEDD5"
-                                icon="construct-outline"
-                            />
-                        </View>
+                    <SectionHeader title="Your status" />
+                    <View className="bg-white rounded-2xl p-4 border border-slate-100">
+                        <HomeTicketsStatus query={tickets} />
                         <View className="h-px bg-slate-100 my-4" />
-                        <View className="flex-row items-center">
+                        <TouchableOpacity
+                            accessibilityRole="button"
+                            onPress={() => {
+                                if (transfers.isError) void transfers.refetch();
+                                else
+                                    router.push(
+                                        '/student-request-details/transfers'
+                                    );
+                            }}
+                            className="flex-row items-center"
+                        >
                             <View className="w-10 h-10 rounded-xl bg-blue-50 items-center justify-center">
                                 <Ionicons
                                     name="swap-horizontal"
@@ -286,15 +326,31 @@ export default function HomeScreen() {
                                     Room transfer request
                                 </Text>
                                 <Text className="text-[#64748B] text-xs font-medium mt-0.5">
-                                    Waiting for staff review
+                                    {transfers.isError
+                                        ? 'Could not refresh. Tap to retry.'
+                                        : latestTransfer
+                                          ? 'View your latest request and review note'
+                                          : transfers.isLoading
+                                            ? 'Loading requests...'
+                                            : 'View history or create a request'}
                                 </Text>
                             </View>
-                            <View className="bg-amber-100 rounded-full px-3 py-1.5">
-                                <Text className="text-amber-700 text-[10px] font-bold">
-                                    {studentHomeStatus.transferStatus}
+                            <View
+                                className={`rounded-full px-3 py-1.5 ${latestTransfer?.status === 'APPROVED' ? 'bg-green-100' : latestTransfer?.status === 'REJECTED' ? 'bg-red-100' : 'bg-amber-100'}`}
+                            >
+                                <Text
+                                    className={`text-[10px] font-bold ${latestTransfer?.status === 'APPROVED' ? 'text-green-800' : latestTransfer?.status === 'REJECTED' ? 'text-red-800' : 'text-amber-800'}`}
+                                >
+                                    {transfers.isError
+                                        ? 'Retry'
+                                        : latestTransfer
+                                          ? serviceLabel(latestTransfer.status)
+                                          : transfers.isLoading
+                                            ? 'Loading'
+                                            : 'No requests'}
                                 </Text>
                             </View>
-                        </View>
+                        </TouchableOpacity>
                     </View>
                 </View>
 
@@ -305,10 +361,27 @@ export default function HomeScreen() {
                         actionLabel="View all"
                         href="/notification"
                     />
-                    <View className="bg-white rounded-3xl px-4 border border-slate-100 shadow-xl">
-                        {inbox.loading ? <Text className="text-slate-500">Loading notifications...</Text> : null}
-                        {inbox.error ? <Text className="text-red-700" onPress={inbox.refresh}>Could not refresh notifications. Tap to retry.</Text> : null}
-                        {!inbox.loading && !inbox.error && latestNotifications.length === 0 ? <Text className="text-slate-500">No notifications yet.</Text> : null}
+                    <View className="bg-white rounded-2xl p-4 border border-slate-100">
+                        {inbox.loading ? (
+                            <Text className="text-slate-500">
+                                Loading notifications...
+                            </Text>
+                        ) : null}
+                        {inbox.error ? (
+                            <Text
+                                className="text-red-700"
+                                onPress={inbox.refresh}
+                            >
+                                Could not refresh notifications. Tap to retry.
+                            </Text>
+                        ) : null}
+                        {!inbox.loading &&
+                        !inbox.error &&
+                        latestNotifications.length === 0 ? (
+                            <Text className="text-slate-500">
+                                No notifications yet.
+                            </Text>
+                        ) : null}
                         {latestNotifications.map((notification, index) => (
                             <NotificationPreview
                                 key={notification.id}
@@ -337,57 +410,29 @@ function SectionHeader({
     href?: '/room' | '/notification';
 }) {
     return (
-        <View className="flex-row items-center mb-3">
-            <Text className="text-[#1E293B] text-lg font-bold">{title}</Text>
-            {badge !== undefined && (
+        <View className="flex-row flex-wrap items-center gap-2 mb-3">
+            <Text className="flex-1 text-[#1E293B] text-lg font-bold">
+                {title}
+            </Text>
+            {badge !== undefined && badge > 0 && (
                 <View className="bg-red-500 rounded-full min-w-5 h-5 px-1 items-center justify-center ml-2">
                     <Text className="text-white text-[10px] font-bold">
                         {badge}
                     </Text>
                 </View>
             )}
-            <View className="flex-1" />
             {actionLabel && href && (
                 <Link href={href} asChild>
-                    <TouchableOpacity activeOpacity={0.7}>
+                    <TouchableOpacity
+                        activeOpacity={0.7}
+                        className="min-h-11 justify-center"
+                    >
                         <Text className="text-blue-600 text-sm font-bold">
                             {actionLabel}
                         </Text>
                     </TouchableOpacity>
                 </Link>
             )}
-        </View>
-    );
-}
-
-function OverviewMetric({
-    icon,
-    label,
-    value,
-    isLast = false,
-}: {
-    icon: keyof typeof Ionicons.glyphMap;
-    label: string;
-    value: string;
-    isLast?: boolean;
-}) {
-    return (
-        <View
-            className={`flex-1 flex-row items-center ${
-                isLast ? 'pl-4' : 'border-r border-slate-100 pr-4'
-            }`}
-        >
-            <View className="w-9 h-9 rounded-xl bg-slate-50 items-center justify-center">
-                <Ionicons name={icon} size={18} color="#2563EB" />
-            </View>
-            <View className="ml-2.5">
-                <Text className="text-[#94A3B8] text-[10px] font-bold uppercase">
-                    {label}
-                </Text>
-                <Text className="text-[#1E293B] text-sm font-bold mt-0.5">
-                    {value}
-                </Text>
-            </View>
         </View>
     );
 }
@@ -399,6 +444,7 @@ function QuickAction({
     backgroundColor,
     onPress,
     material = false,
+    wide = false,
 }: {
     label: string;
     icon:
@@ -408,12 +454,15 @@ function QuickAction({
     backgroundColor: string;
     onPress: () => void;
     material?: boolean;
+    wide?: boolean;
 }) {
     return (
         <TouchableOpacity
             activeOpacity={0.75}
             onPress={onPress}
-            className="w-[23%] bg-white rounded-2xl py-3 px-1 items-center border border-slate-100 shadow-xl"
+            accessibilityRole="button"
+            className="bg-white rounded-2xl py-3 px-2 items-center border border-slate-100"
+            style={{ width: wide ? '48%' : '31%' }}
         >
             <View
                 className="w-11 h-11 rounded-2xl items-center justify-center"
@@ -436,61 +485,12 @@ function QuickAction({
                 )}
             </View>
             <Text
-                className="text-[#475569] text-[10px] font-bold text-center mt-2"
+                className="text-[#475569] text-xs font-bold text-center mt-2"
                 numberOfLines={2}
             >
                 {label}
             </Text>
         </TouchableOpacity>
-    );
-}
-
-function StatusMetric({
-    label,
-    total,
-    active,
-    color,
-    backgroundColor,
-    icon,
-    isLast = false,
-}: {
-    label: string;
-    total: number;
-    active: number;
-    color: string;
-    backgroundColor: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    isLast?: boolean;
-}) {
-    return (
-        <View className={`flex-1 ${isLast ? 'ml-2' : 'mr-2'}`}>
-            <View className="flex-row items-center">
-                <View
-                    className="w-9 h-9 rounded-xl items-center justify-center"
-                    style={{ backgroundColor }}
-                >
-                    <Ionicons name={icon} size={18} color={color} />
-                </View>
-                <Text className="text-2xl font-bold ml-auto" style={{ color }}>
-                    {total}
-                </Text>
-            </View>
-            <Text className="text-[#1E293B] text-sm font-bold mt-3">
-                {label}
-            </Text>
-            <Text className="text-[#64748B] text-xs font-medium mt-1">
-                {active} active - {total - active} resolved
-            </Text>
-            <View className="h-1.5 rounded-full bg-slate-100 mt-3 overflow-hidden">
-                <View
-                    className="h-full rounded-full"
-                    style={{
-                        backgroundColor: color,
-                        width: `${total > 0 ? (active / total) * 100 : 0}%`,
-                    }}
-                />
-            </View>
-        </View>
     );
 }
 
@@ -522,7 +522,9 @@ function NotificationPreview({
                     />
                 </View>
                 <View className="ml-3 flex-1">
-                    <NotificationPriorityBadge priority={notification.priority} />
+                    <NotificationPriorityBadge
+                        priority={notification.priority}
+                    />
                     <Text
                         className="text-[#1E293B] text-sm font-bold"
                         numberOfLines={1}

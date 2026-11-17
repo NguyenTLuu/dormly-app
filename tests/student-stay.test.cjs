@@ -1,0 +1,67 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { contractLink, stayStatus, stayLocation } = require('../src/utils/student-stay.ts');
+const { studentDocumentUploadError } = require('../src/utils/student-documents.ts');
+const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
+
+test('contract links allow web documents without accepting executable or credential-bearing URLs', () => {
+    assert.equal(contractLink(' https://example.com/contract.pdf '), 'https://example.com/contract.pdf');
+    assert.ok(contractLink('http://localhost:8080/contract.pdf'));
+    for (const url of [null, '', 'mock://contract', 'javascript:alert(1)', 'file:///secret', 'https://user:password@example.com/file', '/relative.pdf', '//example.com/file']) assert.equal(contractLink(url), null);
+});
+test('stay status handles scheduled, current, ended and invalid intervals', () => {
+    const now = Date.parse('2026-11-12');
+    assert.equal(stayStatus({ startDate: '2026-11-13' }, now), 'Scheduled');
+    assert.equal(stayStatus({ startDate: '2026-11-01' }, now), 'Current');
+    assert.equal(stayStatus({ startDate: '2026-11-01', endDate: '2026-11-12' }, now), 'Ended');
+    assert.equal(stayStatus({ startDate: 'invalid' }, now), 'Dates unavailable');
+    assert.equal(stayStatus({ startDate: '2026-11-12', endDate: '2026-11-01' }, now), 'Dates unavailable');
+});
+test('room labels use actual hierarchy and stop cycles without inventing room names', () => {
+    assert.deepEqual(stayLocation('r', [{ id: 'b', name: 'Block A' }, { id: 'f', name: 'Floor 1', parentId: 'b' }, { id: 'r', name: '101', parentId: 'f' }]), { room: '101', location: 'Block A / Floor 1' });
+    assert.equal(stayLocation('unknown', []).room, 'Room details unavailable');
+    assert.equal(stayLocation('r', [{ id: 'r', name: '101', parentId: 'r' }]).location, '');
+});
+test('personal document selection matches image-only five MB backend contract', () => {
+    for (const mimeType of ['image/png', 'image/jpeg', 'image/gif', 'image/webp']) assert.equal(studentDocumentUploadError({ mimeType, size: 5 * 1024 * 1024 }), null);
+    for (const file of [{ mimeType: 'application/pdf', size: 1000 }, { mimeType: 'image/svg+xml', size: 1000 }, { mimeType: 'image/png', size: 5 * 1024 * 1024 + 1 }, { mimeType: 'image/png' }, { mimeType: 'image/png', size: -1 }]) assert.ok(studentDocumentUploadError(file));
+});
+function load(path, mocks) {
+    const module = { exports: {} };
+    const source = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+    vm.runInNewContext(source, { module, exports: module.exports, URL, require: name => name in mocks ? mocks[name] : require(name) });
+    return module.exports;
+}
+test('no-current-stay 404 is empty state while authentication and server errors still fail', async () => {
+    let status = 404;
+    const api = load('src/api/studentStayApi.ts', { './axiosClient': { axiosClient: { get: async () => { throw { response: { status } }; } } }, axios: { isAxiosError: () => true } });
+    assert.equal(await api.getMyCurrentStay(), null);
+    status = 401; await assert.rejects(api.getMyCurrentStay());
+    status = 500; await assert.rejects(api.getMyCurrentStay());
+});
+test('stay history retains dates, notes and contract URLs from the self endpoint', async () => {
+    const record = { roomAssignmentId: 'history', roomNodeId: 'r', startDate: '2025-01-01', notes: 'Old stay', contractUrl: 'https://example.com/old.pdf' };
+    const calls = [];
+    const api = load('src/api/studentStayApi.ts', { './axiosClient': { axiosClient: { get: async url => { calls.push(url); return { data: { result: [record] } }; } } }, axios: {} });
+    assert.deepEqual(await api.getMyStayHistory(), [record]);
+    assert.deepEqual(calls, ['/api/users/me/room-history']);
+});
+test('rendered stay screen keeps history and its contract when there is no current room', () => {
+    const React = require('react'), { renderToStaticMarkup } = require('react-dom/server');
+    const Box = ({ children }) => React.createElement('div', null, children);
+    const wrap = component => ({ __esModule: true, default: component });
+    const record = { roomAssignmentId: 'history', roomNodeId: 'r', startDate: '2025-01-01', endDate: '2025-02-01', notes: 'Past stay note', contractUrl: 'https://example.com/old.pdf' };
+    const Screen = load('src/components/student-profile/StudentStayScreen.tsx', {
+        '@/api/studentStayApi': {}, '@/components/FeatureInfo': wrap(Box),
+        '@/components/student-services/ServicePage': { ...wrap(Box), ServiceState: ({ title }) => React.createElement('span', null, title) },
+        '@/hooks/useStudentServiceQuery': { useStudentServiceQuery: ([key]) => ({ data: key === 'stay-current' ? null : key === 'stay-history' ? [record] : [{ id: 'r', name: 'Room 101' }], refetch() {} }) },
+        '@/utils/student-stay': { contractLink, stayStatus, stayLocation }, '@/utils/student-services': require('../src/utils/student-services.ts'),
+        'react-native': { View: Box, Text: Box, TouchableOpacity: ({ children }) => React.createElement('button', null, children), Linking: {} }, 'sonner-native': { toast: {} },
+    }).default;
+    const html = renderToStaticMarkup(React.createElement(Screen));
+    assert.ok(html.includes('No current room assignment'));
+    assert.ok(html.includes('Past stay note'));
+    assert.ok(html.includes('https://example.com/old.pdf'));
+    assert.ok(html.includes('Open contract link'));
+    assert.ok(!html.includes('800,000'));
+});

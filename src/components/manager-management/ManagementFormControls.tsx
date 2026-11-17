@@ -1,10 +1,8 @@
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import type { PropsWithChildren } from 'react';
 import {
     ActivityIndicator,
-    KeyboardAvoidingView,
     Modal,
-    Platform,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
@@ -29,11 +27,10 @@ export function ManagementSheet({
                 if (!busy) onClose();
             }}
         >
-            <KeyboardAvoidingView
+            <View
                 className="flex-1 justify-end bg-slate-900/40"
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
-                <View className="max-h-[90%] rounded-t-3xl bg-white px-5 pt-5 pb-8">
+                <View className="max-h-[90%] shrink rounded-t-3xl bg-white px-5 pt-5 pb-8">
                     <View className="flex-row items-center justify-between mb-4">
                         <Text className="text-xl font-bold text-slate-800 flex-1">
                             {title}
@@ -54,7 +51,7 @@ export function ManagementSheet({
                         {children}
                     </ScrollView>
                 </View>
-            </KeyboardAvoidingView>
+            </View>
         </Modal>
     );
 }

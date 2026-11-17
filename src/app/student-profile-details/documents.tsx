@@ -3,6 +3,14 @@ import {
     uploadStudentDocument,
 } from '@/api/studentProfileApi';
 import { StudentRequestHeader } from '@/components/student-requests';
+import ResidentDocumentPreview from '@/components/manager-management/ResidentDocumentPreview';
+import { useAuth } from '@/auth/AuthContext';
+import {
+    studentDocumentMimeTypes,
+    studentDocumentUploadError,
+} from '@/utils/student-documents';
+import { serviceTime } from '@/utils/student-services';
+import { useFocusEffect } from 'expo-router';
 import type {
     StudentDocument,
     StudentDocumentType,
@@ -10,7 +18,7 @@ import type {
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
     ActivityIndicator,
     RefreshControl,
@@ -30,13 +38,13 @@ const documentDefinitions: {
     {
         type: 'CCCD_FRONT',
         title: 'Citizen ID — Front',
-        description: 'Upload a clear image or PDF of the front side.',
+        description: 'View or upload a clear image of the front side.',
         icon: 'id-card-outline',
     },
     {
         type: 'CCCD_BACK',
         title: 'Citizen ID — Back',
-        description: 'Upload a clear image or PDF of the back side.',
+        description: 'View or upload a clear image of the back side.',
         icon: 'id-card-outline',
     },
     {
@@ -48,11 +56,20 @@ const documentDefinitions: {
 ];
 
 export default function StudentDocumentsScreen() {
+    const { session } = useAuth();
+    const [preview, setPreview] = useState<StudentDocument | null>(null);
     const queryClient = useQueryClient();
     const documents = useQuery({
-        queryKey: ['student-documents'],
+        queryKey: ['student-documents', session?.userId],
         queryFn: getStudentDocuments,
+        enabled: Boolean(session?.userId),
     });
+    const refetch = documents.refetch;
+    useFocusEffect(
+        useCallback(() => {
+            if (session?.userId) void refetch();
+        }, [session?.userId, refetch])
+    );
     const upload = useMutation({
         mutationFn: ({
             type,
@@ -63,7 +80,7 @@ export default function StudentDocumentsScreen() {
         }) => uploadStudentDocument(type, file),
         onSuccess: (document) => {
             queryClient.setQueryData<StudentDocument[]>(
-                ['student-documents'],
+                ['student-documents', session?.userId],
                 (current = []) => [
                     ...current.filter(
                         (item) => item.documentType !== document.documentType
@@ -72,18 +89,32 @@ export default function StudentDocumentsScreen() {
                 ]
             );
             toast.success('Document submitted for review');
+            setPreview(null);
+            void queryClient.invalidateQueries({
+                queryKey: ['student-documents'],
+            });
         },
         onError: () => toast.error('Could not upload document'),
     });
 
     const handleUpload = async (type: StudentDocumentType) => {
-        const result = await DocumentPicker.getDocumentAsync({
-            copyToCacheDirectory: true,
-            multiple: false,
-            type: ['image/*', 'application/pdf'],
-        });
-        if (result.canceled) return;
-        upload.mutate({ type, file: result.assets[0] });
+        if (upload.isPending) return;
+        try {
+            const result = await DocumentPicker.getDocumentAsync({
+                copyToCacheDirectory: true,
+                multiple: false,
+                type: studentDocumentMimeTypes,
+            });
+            if (result.canceled) return;
+            const error = studentDocumentUploadError(result.assets[0]);
+            if (error) {
+                toast.error(error);
+                return;
+            }
+            upload.mutate({ type, file: result.assets[0] });
+        } catch {
+            toast.error('Could not select a document. Please try again.');
+        }
     };
 
     return (
@@ -118,8 +149,9 @@ export default function StudentDocumentsScreen() {
                                 Secure document upload
                             </Text>
                             <Text className="text-blue-700 text-xs font-medium leading-5 mt-1">
-                                Upload a clear image or PDF. New files are
-                                submitted as pending until dormitory staff
+                                View your submitted images below. Upload PNG,
+                                JPEG, GIF or WebP images up to 5 MB. New files
+                                are submitted as pending until dormitory staff
                                 review them.
                             </Text>
                         </View>
@@ -145,10 +177,22 @@ export default function StudentDocumentsScreen() {
                             )}
                             busy={upload.isPending}
                             onUpload={() => handleUpload(definition.type)}
+                            onView={() => {
+                                const document = documents.data?.find(
+                                    (item) =>
+                                        item.documentType === definition.type
+                                );
+                                if (document) setPreview(document);
+                            }}
                         />
                     ))}
                 </View>
             </ScrollView>
+            <ResidentDocumentPreview
+                document={preview}
+                onClose={() => setPreview(null)}
+                personal
+            />
         </View>
     );
 }
@@ -158,11 +202,13 @@ function DocumentUploadCard({
     document,
     busy,
     onUpload,
+    onView,
 }: {
     definition: (typeof documentDefinitions)[number];
     document?: StudentDocument;
     busy: boolean;
     onUpload: () => void;
+    onView: () => void;
 }) {
     const status = document?.status || 'MISSING';
     const rejected = status === 'REJECTED';
@@ -228,6 +274,24 @@ function DocumentUploadCard({
                         {document.rejectReason}
                     </Text>
                 </View>
+            ) : null}
+
+            {document ? (
+                <>
+                    <Text className="text-slate-500 text-xs mt-2">
+                        Last updated:{' '}
+                        {serviceTime(document.updatedAt || document.createdAt)}
+                    </Text>
+                    <TouchableOpacity
+                        accessibilityRole="button"
+                        onPress={onView}
+                        className="bg-blue-50 rounded-xl py-3 items-center mt-3"
+                    >
+                        <Text className="text-blue-700 font-bold">
+                            View submitted document
+                        </Text>
+                    </TouchableOpacity>
+                </>
             ) : null}
 
             <TouchableOpacity

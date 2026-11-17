@@ -1,30 +1,19 @@
-import {
-    addAdminTicketComment,
-    getAdminTicketDetail,
-    updateAdminTicketPriority,
-    updateAdminTicketStatus,
-} from '@/api/adminApi';
+import { allowsTicket } from '@/utils/ticket-workflow';
+import TicketHistory from '@/components/ticket-workflow/TicketHistory';
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
+import { addAdminTicketComment, getAdminTicketDetail } from '@/api/adminApi';
 import TicketFiles from '@/components/admin/TicketFiles';
 import * as DocumentPicker from 'expo-document-picker';
 import { AdminHeader } from '@/components/admin';
 import TicketWorkEditor from '@/components/admin/TicketWorkEditor';
-import { useKeyboardBottomPadding } from '@/hooks/useKeyboardBottomPadding';
-import type {
-    AdminTicketDetail,
-    AdminTicketPriority,
-    AdminTicketStatus,
-} from '@/types/admin';
+import type { AdminTicketDetail, AdminTicketStatus } from '@/types/admin';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
     ActivityIndicator,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
     RefreshControl,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
@@ -32,31 +21,41 @@ import {
 } from 'react-native';
 import { toast } from 'sonner-native';
 
-const transitions: Record<AdminTicketStatus, AdminTicketStatus[]> = {
-    OPEN: ['IN_PROGRESS', 'REJECTED'],
-    IN_PROGRESS: ['RESOLVED', 'REJECTED', 'OPEN'],
-    RESOLVED: ['CLOSED', 'IN_PROGRESS'],
-    REJECTED: [],
-    CLOSED: [],
-};
-const priorities: AdminTicketPriority[] = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
-
 export default function AdminTicketDetailScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const router = useRouter();
-    const paddingBottom = useKeyboardBottomPadding(32, 240);
+    const paddingBottom = 32;
     const queryClient = useQueryClient();
-    const [updateVisible, setUpdateVisible] = useState(false);
     const [comment, setComment] = useState('');
     const [internal, setInternal] = useState(true);
-    const [files, setFiles] = useState<DocumentPicker.DocumentPickerAsset[]>([]);
+    const [files, setFiles] = useState<DocumentPicker.DocumentPickerAsset[]>(
+        []
+    );
     const pickFiles = async () => {
         try {
-        const result = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true, type: ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf'] });
-        if (result.canceled) return;
-        if (files.length + result.assets.length > 5 || result.assets.some((file) => !file.size || file.size > 10 * 1024 * 1024)) return toast.error('Maximum 5 files, 10 MB per file');
-        setFiles((current) => [...current, ...result.assets]);
-        } catch { toast.error('Could not select files'); }
+            const result = await DocumentPicker.getDocumentAsync({
+                multiple: true,
+                copyToCacheDirectory: true,
+                type: [
+                    'image/png',
+                    'image/jpeg',
+                    'image/gif',
+                    'image/webp',
+                    'application/pdf',
+                ],
+            });
+            if (result.canceled) return;
+            if (
+                files.length + result.assets.length > 5 ||
+                result.assets.some(
+                    (file) => !file.size || file.size > 10 * 1024 * 1024
+                )
+            )
+                return toast.error('Maximum 5 files, 10 MB per file');
+            setFiles((current) => [...current, ...result.assets]);
+        } catch {
+            toast.error('Could not select files');
+        }
     };
     const ticket = useQuery({
         queryKey: ['admin-ticket', id],
@@ -64,45 +63,41 @@ export default function AdminTicketDetailScreen() {
         enabled: Boolean(id),
     });
     const refresh = () => {
-        queryClient.invalidateQueries({ queryKey: ['admin-ticket', id] });
-        queryClient.invalidateQueries({ queryKey: ['admin-tickets'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
-        queryClient.invalidateQueries({ queryKey: ['manager-tickets'] });
-        queryClient.invalidateQueries({ queryKey: ['operational-insights'] });
+        return Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['admin-ticket', id] }),
+            queryClient.invalidateQueries({ queryKey: ['admin-tickets'] }),
+            queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] }),
+            queryClient.invalidateQueries({ queryKey: ['manager-tickets'] }),
+            queryClient.invalidateQueries({
+                queryKey: ['operational-insights'],
+            }),
+            queryClient.invalidateQueries({ queryKey: ['ticket-history'] }),
+            queryClient.invalidateQueries({ queryKey: ['ticket-metrics'] }),
+            queryClient.invalidateQueries({
+                queryKey: ['ticket-metric-records'],
+            }),
+            queryClient.invalidateQueries({ queryKey: ['ticket-reopens'] }),
+            queryClient.invalidateQueries({
+                queryKey: ['personal-notifications'],
+            }),
+        ]);
     };
-    const statusMutation = useMutation({
-        mutationFn: ({
-            status,
-            resolutionNote,
-        }: {
-            status: AdminTicketStatus;
-            resolutionNote?: string;
-        }) => updateAdminTicketStatus(id, status, resolutionNote),
-        onSuccess: () => {
-            toast.success('Status updated');
-            setUpdateVisible(false);
-            refresh();
-        },
-        onError: () => toast.error('Could not update status'),
-    });
-    const priorityMutation = useMutation({
-        mutationFn: (priority: AdminTicketPriority) =>
-            updateAdminTicketPriority(id, priority),
-        onSuccess: () => {
-            toast.success('Priority updated');
-            refresh();
-        },
-        onError: () => toast.error('Could not update priority'),
-    });
     const commentMutation = useMutation({
-        mutationFn: () => addAdminTicketComment(id, comment.trim(), internal, files),
+        mutationFn: () => {
+            if (!ticket.data || !allowsTicket(ticket.data, 'COMMENT'))
+                throw new Error('Comments are unavailable.');
+            return addAdminTicketComment(id, comment.trim(), internal, files);
+        },
         onSuccess: () => {
             setComment('');
             setFiles([]);
             toast.success('Comment added');
             refresh();
         },
-        onError: () => toast.error('Could not add comment'),
+        onError: () => {
+            toast.error('Could not add comment. Refreshing ticket.');
+            void refresh();
+        },
     });
 
     if (ticket.isLoading) {
@@ -130,10 +125,7 @@ export default function AdminTicketDetailScreen() {
     }
     const item = ticket.data;
     return (
-        <KeyboardAvoidingView
-            className="flex-1 bg-[#F4FAFD]"
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <View className="flex-1 bg-[#F4FAFD]">
             <AdminHeader
                 title="Ticket Detail"
                 subtitle={`${item.category} · ${item.code}`}
@@ -153,10 +145,7 @@ export default function AdminTicketDetailScreen() {
                     />
                 }
             >
-                <TicketSummary
-                    ticket={item}
-                    onUpdate={() => setUpdateVisible(true)}
-                />
+                <TicketSummary ticket={item} />
                 <TicketWorkEditor ticket={item} onSaved={refresh} />
                 <InfoCard title="Description" icon="document-text-outline">
                     <Text className="text-[#334155] text-sm leading-6">
@@ -167,7 +156,10 @@ export default function AdminTicketDetailScreen() {
                     title={`Attachments (${item.attachments?.length ?? 0})`}
                     icon="attach-outline"
                 >
-                    <TicketFiles files={item.attachments ?? []} onChanged={refresh} />
+                    <TicketFiles
+                        files={item.attachments ?? []}
+                        onChanged={refresh}
+                    />
                 </InfoCard>
                 <InfoCard
                     title={`Comments (${item.comments?.length ?? 0})`}
@@ -203,7 +195,10 @@ export default function AdminTicketDetailScreen() {
                                 <Text className="text-[#334155] text-sm leading-5 mt-2 ml-11">
                                     {entry.body}
                                 </Text>
-                                <TicketFiles files={entry.attachments ?? []} onChanged={refresh} />
+                                <TicketFiles
+                                    files={entry.attachments ?? []}
+                                    onChanged={refresh}
+                                />
                                 <Text className="text-[#94A3B8] text-[10px] mt-1 ml-11">
                                     {entry.createdAt
                                         ? formatDateTime(entry.createdAt)
@@ -216,73 +211,85 @@ export default function AdminTicketDetailScreen() {
                             No comments yet.
                         </Text>
                     )}
-                    <View className="border border-slate-200 rounded-xl mt-1">
-                        <TextInput
-                            value={comment}
-                            onChangeText={setComment}
-                            multiline
-                            placeholder="Add a comment..."
-                            placeholderTextColor="#94A3B8"
-                            className="min-h-20 px-3 py-3 text-[#1E293B]"
-                            textAlignVertical="top"
-                        />
-                        <View className="p-3 gap-2">
-                            <TouchableOpacity disabled={commentMutation.isPending} onPress={() => void pickFiles()}><Text className="text-blue-700 font-bold">Attach images / PDF (max 5)</Text></TouchableOpacity>
-                            {files.map((file, index) => <TouchableOpacity key={file.uri + index} disabled={commentMutation.isPending} onPress={() => setFiles((current) => current.filter((_, position) => position !== index))}><Text className="text-slate-600">{file.name} · Remove</Text></TouchableOpacity>)}
-                        </View>
-                        <View className="flex-row items-center justify-between border-t border-slate-100 px-3 py-2">
-                            <TouchableOpacity
-                                onPress={() => setInternal((value) => !value)}
-                                className={`px-2.5 py-1.5 rounded-lg ${internal ? 'bg-blue-50' : 'bg-purple-50'}`}
-                            >
-                                <Text
-                                    className={`text-[10px] font-bold ${internal ? 'text-blue-600' : 'text-purple-600'}`}
+                    {allowsTicket(item, 'COMMENT') && (
+                        <View className="border border-slate-200 rounded-xl mt-1">
+                            <TextInput
+                                value={comment}
+                                onChangeText={setComment}
+                                multiline
+                                placeholder="Add a comment..."
+                                placeholderTextColor="#94A3B8"
+                                className="min-h-20 px-3 py-3 text-[#1E293B]"
+                                textAlignVertical="top"
+                            />
+                            <View className="p-3 gap-2">
+                                <TouchableOpacity
+                                    disabled={commentMutation.isPending}
+                                    onPress={() => void pickFiles()}
                                 >
-                                    {internal
-                                        ? 'Internal comment'
-                                        : 'Student-visible'}
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                disabled={
-                                    !comment.trim() || commentMutation.isPending
-                                }
-                                onPress={() => commentMutation.mutate()}
-                                className="w-9 h-9 rounded-full bg-blue-600 items-center justify-center"
-                            >
-                                <Ionicons name="send" size={16} color="white" />
-                            </TouchableOpacity>
+                                    <Text className="text-blue-700 font-bold">
+                                        Attach images / PDF (max 5)
+                                    </Text>
+                                </TouchableOpacity>
+                                {files.map((file, index) => (
+                                    <TouchableOpacity
+                                        key={file.uri + index}
+                                        disabled={commentMutation.isPending}
+                                        onPress={() =>
+                                            setFiles((current) =>
+                                                current.filter(
+                                                    (_, position) =>
+                                                        position !== index
+                                                )
+                                            )
+                                        }
+                                    >
+                                        <Text className="text-slate-600">
+                                            {file.name} · Remove
+                                        </Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                            <View className="flex-row items-center justify-between border-t border-slate-100 px-3 py-2">
+                                <TouchableOpacity
+                                    onPress={() =>
+                                        setInternal((value) => !value)
+                                    }
+                                    className={`px-2.5 py-1.5 rounded-lg ${internal ? 'bg-blue-50' : 'bg-purple-50'}`}
+                                >
+                                    <Text
+                                        className={`text-[10px] font-bold ${internal ? 'text-blue-600' : 'text-purple-600'}`}
+                                    >
+                                        {internal
+                                            ? 'Internal comment'
+                                            : 'Student-visible'}
+                                    </Text>
+                                </TouchableOpacity>
+                                <TouchableOpacity
+                                    disabled={
+                                        !comment.trim() ||
+                                        commentMutation.isPending
+                                    }
+                                    onPress={() => commentMutation.mutate()}
+                                    className="w-9 h-9 rounded-full bg-blue-600 items-center justify-center"
+                                >
+                                    <Ionicons
+                                        name="send"
+                                        size={16}
+                                        color="white"
+                                    />
+                                </TouchableOpacity>
+                            </View>
                         </View>
-                    </View>
+                    )}
                 </InfoCard>
+                <TicketHistory id={item.id} />
             </ScrollView>
-            <UpdateTicketModal
-                ticket={item}
-                visible={updateVisible}
-                busy={statusMutation.isPending || priorityMutation.isPending}
-                onClose={() => setUpdateVisible(false)}
-                onStatus={(status) =>
-                    statusMutation.mutate({
-                        status,
-                        resolutionNote:
-                            status === 'RESOLVED'
-                                ? 'Resolved by staff review.'
-                                : undefined,
-                    })
-                }
-                onPriority={(priority) => priorityMutation.mutate(priority)}
-            />
-        </KeyboardAvoidingView>
+        </View>
     );
 }
 
-function TicketSummary({
-    ticket,
-    onUpdate,
-}: {
-    ticket: AdminTicketDetail;
-    onUpdate: () => void;
-}) {
+function TicketSummary({ ticket }: { ticket: AdminTicketDetail }) {
     return (
         <View className="bg-white rounded-2xl border border-slate-100 p-5 mb-4">
             <View className="flex-row items-start">
@@ -321,23 +328,16 @@ function TicketSummary({
                 />
                 <Meta
                     icon="alarm-outline"
-                    label="Due date"
+                    label="Resolution due"
                     value={
-                        ticket.dueDate
-                            ? formatDateTime(ticket.dueDate)
-                            : 'Not set'
+                        ticket.resolutionDueAt
+                            ? formatDateTime(ticket.resolutionDueAt)
+                            : ticket.dueDate
+                              ? ticket.dueDate + ' (legacy)'
+                              : 'Not set'
                     }
                 />
             </View>
-            <TouchableOpacity
-                onPress={onUpdate}
-                className="border-t border-slate-100 mt-4 pt-3 flex-row items-center justify-center"
-            >
-                <Ionicons name="create-outline" size={18} color="#2563EB" />
-                <Text className="text-blue-600 font-bold text-sm ml-2">
-                    Update ticket
-                </Text>
-            </TouchableOpacity>
         </View>
     );
 }
@@ -409,128 +409,6 @@ function StatusChip({ status }: { status: AdminTicketStatus }) {
                 {status.replace('_', ' ')}
             </Text>
         </View>
-    );
-}
-
-function UpdateTicketModal({
-    ticket,
-    visible,
-    busy,
-    onClose,
-    onStatus,
-    onPriority,
-}: {
-    ticket: AdminTicketDetail;
-    visible: boolean;
-    busy: boolean;
-    onClose: () => void;
-    onStatus: (status: AdminTicketStatus) => void;
-    onPriority: (priority: AdminTicketPriority) => void;
-}) {
-    return (
-        <Modal visible={visible} transparent animationType="slide">
-            <View className="flex-1 bg-slate-900/35 justify-end">
-                <View className="bg-white rounded-t-3xl px-5 pt-3 pb-8">
-                    <View className="w-12 h-1.5 rounded-full bg-slate-300 self-center mb-5" />
-                    <View className="flex-row items-center justify-between">
-                        <View>
-                            <Text className="text-[#1E293B] text-xl font-bold">
-                                Update Ticket
-                            </Text>
-                            <Text className="text-[#64748B] text-sm mt-1">
-                                Update the details for {ticket.code}
-                            </Text>
-                        </View>
-                        <TouchableOpacity onPress={onClose}>
-                            <Ionicons name="close" size={24} color="#64748B" />
-                        </TouchableOpacity>
-                    </View>
-                    <Text className="text-[#1E293B] font-bold mt-5 mb-2">
-                        Status
-                    </Text>
-                    <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                    >
-                        <View className="flex-row gap-2">
-                            {transitions[ticket.status].map((status) => (
-                                <TouchableOpacity
-                                    key={status}
-                                    disabled={busy}
-                                    onPress={() => onStatus(status)}
-                                    className={`px-3 py-3 rounded-xl border ${ticket.status === status ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}
-                                >
-                                    <Text
-                                        className={`text-xs font-bold ${ticket.status === status ? 'text-blue-600' : 'text-slate-600'}`}
-                                    >
-                                        {status.replace('_', ' ')}
-                                    </Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
-                    </ScrollView>
-                    {transitions[ticket.status].length === 0 ? (
-                        <Text className="text-slate-500 text-sm">
-                            This ticket is closed to status changes.
-                        </Text>
-                    ) : null}
-                    <Text className="text-[#1E293B] font-bold mt-5 mb-2">
-                        Priority
-                    </Text>
-                    <View className="flex-row flex-wrap gap-2">
-                        {priorities.map((priority) => (
-                            <TouchableOpacity
-                                key={priority}
-                                disabled={busy}
-                                onPress={() => onPriority(priority)}
-                                className={`flex-1 min-w-[22%] py-3 rounded-xl border items-center ${ticket.priority === priority ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}
-                            >
-                                <Text
-                                    className={`text-xs font-bold ${ticket.priority === priority ? 'text-blue-600' : 'text-slate-600'}`}
-                                >
-                                    {priority}
-                                </Text>
-                            </TouchableOpacity>
-                        ))}
-                    </View>
-                    <Text className="text-[#1E293B] font-bold mt-5 mb-2">
-                        Assigned staff
-                    </Text>
-                    {ticket.assignees?.length ? (
-                        ticket.assignees.map((assignee) => (
-                            <View
-                                key={assignee.id}
-                                className="border border-slate-200 rounded-xl p-3 flex-row items-center"
-                            >
-                                <View className="w-9 h-9 rounded-full bg-blue-50 items-center justify-center">
-                                    <Text className="text-blue-600 font-bold">
-                                        {initials(assignee.fullName)}
-                                    </Text>
-                                </View>
-                                <View className="ml-2">
-                                    <Text className="text-[#1E293B] text-sm font-semibold">
-                                        {assignee.fullName}
-                                    </Text>
-                                    <Text className="text-[#64748B] text-xs mt-1">
-                                        {assignee.email}
-                                    </Text>
-                                </View>
-                            </View>
-                        ))
-                    ) : (
-                        <Text className="text-slate-500 text-sm">
-                            No staff assigned.
-                        </Text>
-                    )}
-                    <TouchableOpacity
-                        onPress={onClose}
-                        className="border border-slate-200 rounded-xl py-3 mt-5 items-center"
-                    >
-                        <Text className="text-blue-600 font-bold">Done</Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
-        </Modal>
     );
 }
 

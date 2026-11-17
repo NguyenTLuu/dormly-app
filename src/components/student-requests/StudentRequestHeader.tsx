@@ -8,12 +8,14 @@ interface StudentRequestHeaderProps {
     title: string;
     subtitle: string;
     color: string;
+    onBack?: () => void;
 }
 
 export default function StudentRequestHeader({
     title,
     subtitle,
     color,
+    onBack,
 }: StudentRequestHeaderProps) {
     const router = useRouter();
     const insets = useSafeAreaInsets();
@@ -26,7 +28,9 @@ export default function StudentRequestHeader({
             <View className="flex-row items-center">
                 <TouchableOpacity
                     activeOpacity={0.75}
-                    onPress={() => router.back()}
+                    onPress={onBack ?? (() => router.back())}
+                    accessibilityRole="button"
+                    accessibilityLabel="Go back"
                     className="w-10 h-10 rounded-full bg-white/20 items-center justify-center"
                 >
                     <Ionicons name="arrow-back" size={20} color="white" />
