@@ -1,4 +1,7 @@
-import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+
 import { createTicketApi } from '@/api/ticketApi';
 import AttachmentPicker from '@/components/student-requests/AttachmentPicker';
 import { useRefreshTicketQueries } from '@/hooks/useMyTickets';
@@ -9,12 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { isAxiosError } from 'axios';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import {
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 import StudentRequestHeader from './StudentRequestHeader';
@@ -87,7 +85,6 @@ export default function StudentWorkRequestForm() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const bottomPadding = 40;
 
-
     const getErrorMessage = (error: unknown) => {
         if (isAxiosError<ApiErrorResponse>(error)) {
             return error.response?.data?.message ?? 'Please try again.';
@@ -137,149 +134,152 @@ export default function StudentWorkRequestForm() {
     };
 
     return (
-        <View
-            className="flex-1 bg-[#F4FAFD]"
-        >
-            <StudentRequestHeader
-                title="Create issue ticket"
-                subtitle="Select a category and tell dormitory management what happened"
-                color="#EA580C"
-            />
-            <ScrollView
-                className="flex-1"
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: bottomPadding }}
-            >
-                <View className="px-4 pt-5">
-                    <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl mb-4">
-                        <Text className="text-[#1E293B] text-base font-bold">
-                            Ticket category
-                            <Text className="text-red-500"> *</Text>
-                        </Text>
-                        <Text className="text-[#94A3B8] text-xs font-medium mt-1">
-                            Choose the category that best describes your
-                            request.
-                        </Text>
-                        <View className="mt-3 gap-2">
-                            {ticketCategories.map((option) => {
-                                const selected = category === option.value;
-                                return (
-                                    <TouchableOpacity
-                                        key={option.value}
-                                        activeOpacity={0.75}
-                                        disabled={isSubmitting}
-                                        onPress={() =>
-                                            setCategory(option.value)
-                                        }
-                                        className="rounded-2xl border p-3 flex-row items-center"
-                                        style={{
-                                            borderColor: selected
-                                                ? option.color
-                                                : '#E2E8F0',
-                                            backgroundColor: selected
-                                                ? option.backgroundColor
-                                                : '#FFFFFF',
-                                        }}
-                                    >
-                                        <View
-                                            className="w-10 h-10 rounded-xl items-center justify-center"
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <StudentRequestHeader
+                        title="Create issue ticket"
+                        subtitle="Select a category and tell dormitory management what happened"
+                        color="#EA580C"
+                    />
+                </HeaderChrome>
+                <HeaderScrollView
+                    keyboardAware
+                    className="flex-1"
+                    keyboardShouldPersistTaps="handled"
+                    keyboardDismissMode="on-drag"
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{ paddingBottom: bottomPadding }}
+                >
+                    <View className="px-4 pt-5">
+                        <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl mb-4">
+                            <Text className="text-[#1E293B] text-base font-bold">
+                                Ticket category
+                                <Text className="text-red-500"> *</Text>
+                            </Text>
+                            <Text className="text-[#94A3B8] text-xs font-medium mt-1">
+                                Choose the category that best describes your
+                                request.
+                            </Text>
+                            <View className="mt-3 gap-2">
+                                {ticketCategories.map((option) => {
+                                    const selected = category === option.value;
+                                    return (
+                                        <TouchableOpacity
+                                            key={option.value}
+                                            activeOpacity={0.75}
+                                            disabled={isSubmitting}
+                                            onPress={() =>
+                                                setCategory(option.value)
+                                            }
+                                            className="rounded-2xl border p-3 flex-row items-center"
                                             style={{
-                                                backgroundColor:
-                                                    option.backgroundColor,
+                                                borderColor: selected
+                                                    ? option.color
+                                                    : '#E2E8F0',
+                                                backgroundColor: selected
+                                                    ? option.backgroundColor
+                                                    : '#FFFFFF',
                                             }}
                                         >
-                                            <Ionicons
-                                                name={option.icon}
-                                                size={20}
-                                                color={option.color}
-                                            />
-                                        </View>
-                                        <View className="ml-3 flex-1">
-                                            <Text
-                                                className="text-sm font-bold"
+                                            <View
+                                                className="w-10 h-10 rounded-xl items-center justify-center"
                                                 style={{
-                                                    color: selected
-                                                        ? option.color
-                                                        : '#334155',
+                                                    backgroundColor:
+                                                        option.backgroundColor,
                                                 }}
                                             >
-                                                {option.label}
-                                            </Text>
-                                            <Text className="text-[#64748B] text-xs mt-0.5">
-                                                {option.description}
-                                            </Text>
-                                        </View>
-                                        {selected && (
-                                            <Ionicons
-                                                name="checkmark-circle"
-                                                size={21}
-                                                color={option.color}
-                                            />
-                                        )}
-                                    </TouchableOpacity>
-                                );
-                            })}
+                                                <Ionicons
+                                                    name={option.icon}
+                                                    size={20}
+                                                    color={option.color}
+                                                />
+                                            </View>
+                                            <View className="ml-3 flex-1">
+                                                <Text
+                                                    className="text-sm font-bold"
+                                                    style={{
+                                                        color: selected
+                                                            ? option.color
+                                                            : '#334155',
+                                                    }}
+                                                >
+                                                    {option.label}
+                                                </Text>
+                                                <Text className="text-[#64748B] text-xs mt-0.5">
+                                                    {option.description}
+                                                </Text>
+                                            </View>
+                                            {selected && (
+                                                <Ionicons
+                                                    name="checkmark-circle"
+                                                    size={21}
+                                                    color={option.color}
+                                                />
+                                            )}
+                                        </TouchableOpacity>
+                                    );
+                                })}
+                            </View>
                         </View>
-                    </View>
 
-                    <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl">
-                        <FormLabel label="Title" />
-                        <TextInput
-                            value={title}
-                            onChangeText={setTitle}
-                            placeholder="Example: Bathroom light is not working"
-                            placeholderTextColor="#94A3B8"
-                            maxLength={200}
-                            editable={!isSubmitting}
-                            className="bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-[#1E293B] text-sm mt-2"
-                        />
-                        <Text className="text-[#94A3B8] text-[11px] text-right mt-1">
-                            {title.length}/200
-                        </Text>
-
-                        <View className="mt-4">
-                            <FormLabel label="Description" />
+                        <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl">
+                            <FormLabel label="Title" />
                             <TextInput
-                                value={description}
-                                onChangeText={setDescription}
-                                placeholder="Describe what happened, where it happened, and details that can help management."
+                                value={title}
+                                onChangeText={setTitle}
+                                placeholder="Example: Bathroom light is not working"
                                 placeholderTextColor="#94A3B8"
-                                multiline
-                                textAlignVertical="top"
+                                maxLength={200}
                                 editable={!isSubmitting}
-                                className="min-h-32 bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-[#1E293B] text-sm mt-2"
+                                className="bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-[#1E293B] text-sm mt-2"
+                            />
+                            <Text className="text-[#94A3B8] text-[11px] text-right mt-1">
+                                {title.length}/200
+                            </Text>
+
+                            <View className="mt-4">
+                                <FormLabel label="Description" />
+                                <TextInput
+                                    value={description}
+                                    onChangeText={setDescription}
+                                    placeholder="Describe what happened, where it happened, and details that can help management."
+                                    placeholderTextColor="#94A3B8"
+                                    multiline
+                                    textAlignVertical="top"
+                                    editable={!isSubmitting}
+                                    className="min-h-32 bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-[#1E293B] text-sm mt-2"
+                                />
+                            </View>
+
+                            <View className="h-px bg-slate-100 my-5" />
+                            <AttachmentPicker
+                                disabled={isSubmitting}
+                                attachments={attachments}
+                                accentColor="#EA580C"
+                                accentBg="#FFF7ED"
+                                onChange={setAttachments}
                             />
                         </View>
 
-                        <View className="h-px bg-slate-100 my-5" />
-                        <AttachmentPicker
+                        <TouchableOpacity
+                            activeOpacity={0.8}
                             disabled={isSubmitting}
-                            attachments={attachments}
-                            accentColor="#EA580C"
-                            accentBg="#FFF7ED"
-                            onChange={setAttachments}
-                        />
+                            onPress={handleSubmit}
+                            className={`rounded-2xl py-4 items-center mt-5 ${
+                                isSubmitting ? 'bg-orange-300' : 'bg-[#EA580C]'
+                            }`}
+                        >
+                            <Text className="text-white text-base font-bold">
+                                {isSubmitting
+                                    ? 'Submitting ticket...'
+                                    : 'Submit issue ticket'}
+                            </Text>
+                        </TouchableOpacity>
                     </View>
-
-                    <TouchableOpacity
-                        activeOpacity={0.8}
-                        disabled={isSubmitting}
-                        onPress={handleSubmit}
-                        className={`rounded-2xl py-4 items-center mt-5 ${
-                            isSubmitting ? 'bg-orange-300' : 'bg-[#EA580C]'
-                        }`}
-                    >
-                        <Text className="text-white text-base font-bold">
-                            {isSubmitting
-                                ? 'Submitting ticket...'
-                                : 'Submit issue ticket'}
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-            </ScrollView>
-        </View>
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }
 

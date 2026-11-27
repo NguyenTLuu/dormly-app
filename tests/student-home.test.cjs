@@ -15,7 +15,8 @@ test('empty successful invoices have no deadline, greeting follows local hour',(
  assert.equal(homeGreeting(0),'Good morning,');assert.equal(homeGreeting(12),'Good afternoon,');assert.equal(homeGreeting(18),'Good evening,');
 });
 const host=tag=>({children})=>React.createElement(tag,null,children);
-const uiLoad=loader({'react-native':{View:host('div'),Text:host('span'),TouchableOpacity:host('button'),ActivityIndicator:()=>null},'@expo/vector-icons':{Ionicons:()=>null},'expo-router':{useRouter:()=>({push(){}})}});
+const tokens=require('../src/constants/dormly-tokens');
+const uiLoad=loader({'@/constants/theme':{...tokens,DormlyTypography:tokens.DormlyTypographyPlatforms.default},'react-native':{View:host('div'),Text:host('span'),TouchableOpacity:host('button'),Pressable:host('button'),useWindowDimensions:()=>({width:390,fontScale:1}),ActivityIndicator:()=>null},'@expo/vector-icons':{Ionicons:()=>null},'expo-router':{useRouter:()=>({push(){}})}});
 function render(file,props){return renderToStaticMarkup(React.createElement(uiLoad(file).default,props));}
 const query=(data,changes={})=>({data,isPending:false,isError:false,refetch(){},...changes});
 test('ticket loading/error states never show zero counts or stale cached status',()=>{

@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "docs/ui-ux/HEADER-CONCEPT-C-V2.html"
+        ],
+        "createdAt": "2026-11-19T11:15:24.552Z",
+        "reason": "Agent: diagnostic scan is clean when only the decorative phone bezel styling is removed. Each illustrated screen retains one real content card and flat detail rows."
+      }
+    ]
+  }
+}

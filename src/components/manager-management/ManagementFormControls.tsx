@@ -1,23 +1,33 @@
+import AsyncState from '@/components/AsyncState';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import type { PropsWithChildren } from 'react';
 import {
     ActivityIndicator,
+    Pressable,
     Modal,
     Text,
     TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
-import type { TextInputProps } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
+import ActionButton, { type ButtonVariant } from '@/components/ActionButton';
+import { DormlyColors, DormlySpacing, DormlyRadius, DormlyTypography } from '@/constants/theme';
+import FormField, { FieldLabel, FieldMessages, type FormFieldProps, type FieldPresentation } from '@/components/FormField';
+import FormSheet, { type FormSheetProps } from '@/components/FormSheet';
 
 export function ManagementSheet({
     title,
     onClose,
     busy,
     children,
-}: PropsWithChildren<{ title: string; onClose: () => void; busy?: boolean }>) {
+    variant = 'legacy',
+    modalProps,
+    contentContainerStyle,
+}: PropsWithChildren<FormSheetProps & { variant?: 'legacy' | 'everyday' }>) {
+    if (variant === 'everyday') return <FormSheet title={title} onClose={onClose} busy={busy} modalProps={modalProps} contentContainerStyle={contentContainerStyle}>{children}</FormSheet>;
     return (
         <Modal
             visible
@@ -58,8 +68,11 @@ export function ManagementSheet({
 
 export function ManagementInput({
     label,
+    variant = 'legacy',
+    helperText, error, requirement, disabled, pending, passwordVisibility, containerProps,
     ...props
-}: TextInputProps & { label: string }) {
+}: FormFieldProps & { variant?: 'legacy' | 'everyday' }) {
+    if (variant === 'everyday') return <FormField {...props} label={label} helperText={helperText} error={error} requirement={requirement} disabled={disabled} pending={pending} passwordVisibility={passwordVisibility} containerProps={containerProps} />;
     return (
         <View>
             <Text className="text-slate-700 font-semibold mb-2">{label}</Text>
@@ -72,23 +85,61 @@ export function ManagementInput({
     );
 }
 
+function EverydayChoice({ label, value, options, onChange, disabled, helperText, error, requirement, searchable, search, onSearch }: FieldPresentation & {
+    value: string;
+    options: { value: string; label: string }[];
+    onChange: (value: string) => void;
+    disabled: boolean;
+    searchable: boolean;
+    search: string;
+    onSearch: (value: string) => void;
+}) {
+    const [focusedOption, setFocusedOption] = useState<string | null>(null);
+    return (
+        <View style={{ gap: DormlySpacing[8] }}>
+            <FieldLabel label={label} requirement={requirement} />
+            {searchable ? <FormField label={`Search ${label}`} value={search} editable={!disabled} onChangeText={onSearch} placeholder="Search options" /> : null}
+            <ScrollView nestedScrollEnabled style={{ maxHeight: 190 }} keyboardShouldPersistTaps="handled">
+                <View style={{ gap: DormlySpacing[8] }}>
+                    {options.map((option) => <Pressable key={option.value} disabled={disabled} cssInterop={false}
+                        onPress={() => onChange(option.value)} accessibilityRole="radio"
+                        accessibilityLabel={option.label} accessibilityState={{ selected: value === option.value, disabled }}
+                        onFocus={() => setFocusedOption(option.value)} onBlur={() => setFocusedOption(null)}
+                        style={({ pressed }) => ({ minHeight: 52, minWidth: 48, justifyContent: 'center', padding: DormlySpacing[12], borderRadius: DormlyRadius.control,
+                            borderWidth: 1, borderColor: error ? DormlyColors.action.destructive : DormlyColors.border.control,
+                            backgroundColor: disabled ? DormlyColors.action.disabled : pressed ? DormlyColors.action.secondaryPressed : value === option.value ? DormlyColors.selection.background : DormlyColors.surface.default,
+                            outlineWidth: focusedOption === option.value ? 2 : 0, outlineOffset: 2, outlineColor: DormlyColors.focus.ring, outlineStyle: 'solid' })}>
+                        <Text style={[DormlyTypography.body, { color: disabled ? DormlyColors.action.onDisabled : value === option.value ? DormlyColors.selection.foreground : DormlyColors.text.primary }]}>{option.label}</Text>
+                    </Pressable>)}
+                    {options.length === 0 ? <Text style={[DormlyTypography.supporting, { color: DormlyColors.text.muted, padding: DormlySpacing[8] }]}>No options available.</Text> : null}
+                </View>
+            </ScrollView>
+            <FieldMessages helperText={helperText} error={error} />
+        </View>
+    );
+}
+
 export function ManagementChoice({
     label,
     value,
     options,
     onChange,
     disabled = false,
-}: {
-    label: string;
+    variant = 'legacy',
+    helperText, error, requirement,
+}: FieldPresentation & {
     value: string;
     options: { value: string; label: string }[];
     onChange: (value: string) => void;
     disabled?: boolean;
+    variant?: 'legacy' | 'everyday';
 }) {
     const [search, setSearch] = useState('');
     const visible = options.filter((option) =>
         option.label.toLowerCase().includes(search.trim().toLowerCase())
     );
+    if (variant === 'everyday') return <EverydayChoice label={label} value={value} options={visible} onChange={onChange} disabled={disabled}
+        helperText={helperText} error={error} requirement={requirement} searchable={options.length > 6} search={search} onSearch={setSearch} />;
     return (
         <View>
             <Text className="text-slate-700 font-semibold mb-2">{label}</Text>
@@ -145,19 +196,40 @@ export function ManagementButton({
     onPress,
     disabled,
     destructive,
+    variant = 'legacy',
+    tone,
+    busy,
+    className,
+    style,
+    accessibilityLabel,
 }: {
     label: string;
     onPress: () => void;
     disabled?: boolean;
     destructive?: boolean;
+    variant?: 'legacy' | 'everyday';
+    tone?: ButtonVariant;
+    busy?: boolean;
+    className?: string;
+    style?: StyleProp<ViewStyle>;
+    accessibilityLabel?: string;
 }) {
+    if (variant === 'everyday') {
+        return <ActionButton label={label} onPress={onPress} disabled={busy ? true : disabled} busy={busy}
+            variant={destructive ? 'destructive' : tone ?? 'primary'} className={className}
+            style={style} accessibilityLabel={accessibilityLabel} />;
+    }
     return (
         <TouchableOpacity
-            disabled={disabled}
+            disabled={busy ? true : disabled}
             onPress={onPress}
-            className={`rounded-xl py-3 px-4 items-center ${disabled ? 'bg-slate-300' : destructive ? 'bg-red-600' : 'bg-blue-600'}`}
+            style={busy ? [{ backgroundColor: DormlyColors.action.disabled }, style] : style}
+            accessibilityLabel={accessibilityLabel}
+            accessibilityState={busy === undefined ? undefined : { busy, disabled: Boolean(disabled || busy) }}
+            className={`rounded-xl py-3 px-4 items-center ${disabled || busy ? 'bg-slate-300' : destructive ? 'bg-red-600' : 'bg-blue-600'}${className ? ` ${className}` : ''}`}
         >
-            <Text className="text-white font-bold">{label}</Text>
+            {busy ? <ActivityIndicator color={DormlyColors.action.onDisabled} accessible={false} /> : null}
+            <Text className="text-white font-bold" style={busy ? { color: DormlyColors.action.onDisabled } : undefined}>{label}</Text>
         </TouchableOpacity>
     );
 }
@@ -169,6 +241,7 @@ export function ManagementConfirm({
     onCancel,
     busy,
     destructive,
+    variant = 'legacy',
 }: {
     title: string;
     message: string;
@@ -176,7 +249,15 @@ export function ManagementConfirm({
     onCancel: () => void;
     busy: boolean;
     destructive?: boolean;
+    variant?: 'legacy' | 'everyday';
 }) {
+    if (variant === 'everyday') return (
+        <ManagementSheet variant="everyday" title={title} onClose={onCancel} busy={busy}>
+            <Text style={[DormlyTypography.body, { color: DormlyColors.text.secondary }]}>{message}</Text>
+            <ActionButton label={busy ? 'Saving...' : 'Confirm'} onPress={onConfirm} disabled={busy} busy={busy} variant={destructive ? 'destructive' : 'primary'} />
+            <ActionButton label="Cancel" onPress={onCancel} disabled={busy} variant="outline" />
+        </ManagementSheet>
+    );
     return (
         <ManagementSheet title={title} onClose={onCancel} busy={busy}>
             <Text className="text-slate-600 leading-6">{message}</Text>
@@ -201,11 +282,19 @@ export function ManagementQueryState({
     loading,
     error,
     retry,
+    variant = 'legacy',
 }: {
     loading: boolean;
     error: boolean;
     retry: () => void;
+    variant?: 'legacy' | 'everyday';
 }) {
+    if (variant === 'everyday') {
+        if (loading) return <AsyncState kind="loading" title="Loading room management data…" />;
+        if (error) return <AsyncState kind="error" title="Could not load room management data."
+            action={{ label: 'Try again', accessibilityLabel: 'Retry room management data', onPress: retry }} />;
+        return null;
+    }
     if (loading) return <ActivityIndicator color="#2563EB" className="my-6" />;
     if (error)
         return (

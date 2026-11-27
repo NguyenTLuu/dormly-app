@@ -1,3 +1,4 @@
+import SemanticBadge, { type BadgeTone } from '@/components/SemanticBadge';
 import React from 'react';
 import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,12 +8,19 @@ export type BadgeType = 'success' | 'warning' | 'danger' | 'default';
 interface StatusBadgeProps {
     text: string;
     type?: BadgeType;
+    variant?: 'legacy' | 'everyday';
+    tone?: BadgeTone;
 }
 
 export default function StatusBadge({
     text,
-    type = 'success',
+    type,
+    variant = 'legacy',
+    tone,
 }: StatusBadgeProps) {
+    if (variant === 'everyday') return <SemanticBadge label={text} tone={tone ?? (type === 'default' || type === undefined ? 'neutral' : type)} />;
+    type = type ?? 'success';
+
     let bgColor = 'bg-gray-100';
     let textColor = 'text-gray-600';
     let iconName: keyof typeof Ionicons.glyphMap = 'information-circle-outline';

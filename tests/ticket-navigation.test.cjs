@@ -16,7 +16,7 @@ function load(path, mocks) {
     }).outputText;
     vm.runInNewContext(source, { module, exports: module.exports, require: name => {
         if (name.startsWith('@react-navigation/')) throw new Error('External navigation context used inside Expo Router');
-        if (name in mocks) return mocks[name];
+        if (name in mocks) return mocks[name]; const shellMocks = require('./helpers/header-shell-mocks.cjs')(mocks); if (name in shellMocks) return shellMocks[name];
         if (name === 'react' || name === 'react/jsx-runtime') return require(name);
         throw new Error(`Unexpected import: ${name}`);
     } });

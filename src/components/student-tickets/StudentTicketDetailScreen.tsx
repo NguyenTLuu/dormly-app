@@ -1,6 +1,9 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
 import TicketWorkflowPanel from '@/components/ticket-workflow/TicketWorkflowPanel';
 import TicketHistory from '@/components/ticket-workflow/TicketHistory';
-import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
+
 import { getMyTicket } from '@/api/ticketApi';
 import { useAuth } from '@/auth/AuthContext';
 import TicketFiles from '@/components/admin/TicketFiles';
@@ -86,149 +89,164 @@ export default function StudentTicketDetailScreen() {
         refresh();
     };
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <StudentRequestHeader
-                title="Ticket details"
-                subtitle={ticket?.code || 'Your request and conversation'}
-                color="#2563EB"
-                onBack={() =>
-                    router.canGoBack()
-                        ? router.back()
-                        : router.replace('/student-request-details/tickets')
-                }
-            />
-            <ScrollView
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ padding: 16, paddingBottom, gap: 20 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={query.isRefetching}
-                        onRefresh={() => void refetch()}
-                        tintColor="#2563EB"
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <StudentRequestHeader
+                        title="Ticket details"
+                        subtitle={
+                            ticket?.code || 'Your request and conversation'
+                        }
+                        color="#2563EB"
+                        onBack={() =>
+                            router.canGoBack()
+                                ? router.back()
+                                : router.replace(
+                                      '/student-request-details/tickets'
+                                  )
+                        }
                     />
-                }
-            >
-                {query.isLoading ? (
-                    <TicketFeedback loading title="Loading ticket..." />
-                ) : null}
-                {inaccessible || !id ? (
-                    <TicketFeedback
-                        title="Ticket unavailable"
-                        message="This ticket was removed or is not available to your account. Go back to My tickets to choose another request."
-                    />
-                ) : query.isError ? (
-                    <TicketFeedback
-                        title="Could not refresh ticket"
-                        message="Check your connection and try again."
-                        onRetry={() => void refetch()}
-                    />
-                ) : null}
-                {ticket && !inaccessible ? (
-                    <>
-                        <View className="bg-white rounded-2xl p-4 border border-slate-200 gap-3">
-                            <Text className="text-slate-800 text-xl font-bold">
-                                {ticket.title}
-                            </Text>
-                            <View className="flex-row flex-wrap gap-2">
-                                <TicketBadge value={ticket.status} />
-                                <TicketBadge value={ticket.priority} />
-                            </View>
-                            <Text className="text-slate-600">
-                                {ticketLabel(ticket.category)} ·{' '}
-                                {ticket.buildingNodeName ||
-                                    'Location not specified'}
-                            </Text>
-                            <Text className="text-slate-500 text-xs">
-                                Created: {ticketTime(ticket.createdAt)}
-                            </Text>
-                            <Text className="text-slate-600 text-sm">
-                                Resolution due:{' '}
-                                {ticket.resolutionDueAt
-                                    ? ticketTime(ticket.resolutionDueAt)
-                                    : ticket.dueDate
-                                      ? ticket.dueDate + ' (legacy)'
-                                      : 'Not set'}
-                            </Text>
-                            <Text className="text-slate-600 text-sm">
-                                Assigned to:{' '}
-                                {ticket.assignees
-                                    ?.map((person) => person.fullName)
-                                    .join(', ') || 'Awaiting assignment'}
-                            </Text>
-                            <Text className="text-slate-800 font-bold mt-1">
-                                Description
-                            </Text>
-                            <Text
-                                selectable
-                                className="text-slate-700 leading-6"
-                            >
-                                {ticket.description}
-                            </Text>
-                            {ticket.resolutionNote ? (
-                                <FeatureInfo title="Management response">
-                                    {ticket.resolutionNote}
-                                </FeatureInfo>
-                            ) : null}
-                            {ticket.resolvedAt ? (
-                                <Text className="text-slate-600 text-xs">
-                                    Resolved: {ticketTime(ticket.resolvedAt)}
+                </HeaderChrome>
+                <HeaderScrollView
+                    keyboardAware
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{
+                        padding: 16,
+                        paddingBottom,
+                        gap: 20,
+                    }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={query.isRefetching}
+                            onRefresh={() => void refetch()}
+                            tintColor="#2563EB"
+                        />
+                    }
+                >
+                    {query.isLoading ? (
+                        <TicketFeedback loading title="Loading ticket..." />
+                    ) : null}
+                    {inaccessible || !id ? (
+                        <TicketFeedback
+                            title="Ticket unavailable"
+                            message="This ticket was removed or is not available to your account. Go back to My tickets to choose another request."
+                        />
+                    ) : query.isError ? (
+                        <TicketFeedback
+                            title="Could not refresh ticket"
+                            message="Check your connection and try again."
+                            onRetry={() => void refetch()}
+                        />
+                    ) : null}
+                    {ticket && !inaccessible ? (
+                        <>
+                            <View className="bg-white rounded-2xl p-4 border border-slate-200 gap-3">
+                                <Text className="text-slate-800 text-xl font-bold">
+                                    {ticket.title}
                                 </Text>
-                            ) : null}
-                            {ticket.closedAt ? (
-                                <Text className="text-slate-600 text-xs">
-                                    Closed: {ticketTime(ticket.closedAt)}
-                                </Text>
-                            ) : null}
-                        </View>
-                        <View className="gap-3">
-                            <Text className="text-slate-800 text-lg font-bold">
-                                Ticket attachments (
-                                {ticket.attachments?.length ?? 0})
-                            </Text>
-                            <FeatureInfo>
-                                View or download ticket files. Only files you
-                                uploaded have a Delete action. PDFs open through
-                                your device’s file viewer or share menu.
-                            </FeatureInfo>
-                            <TicketFiles
-                                files={ticket.attachments ?? []}
-                                onChanged={removed}
-                                canDelete={(file) =>
-                                    ownsTicketFile(file, session?.userId)
-                                }
-                            />
-                            {!ticket.attachments?.length ? (
+                                <View className="flex-row flex-wrap gap-2">
+                                    <TicketBadge value={ticket.status} />
+                                    <TicketBadge value={ticket.priority} />
+                                </View>
                                 <Text className="text-slate-600">
-                                    No attachments on this ticket.
+                                    {ticketLabel(ticket.category)} ·{' '}
+                                    {ticket.buildingNodeName ||
+                                        'Location not specified'}
                                 </Text>
-                            ) : null}
-                        </View>
-                        <TicketWorkflowPanel
-                            ticket={ticket}
-                            reporter
-                            onChanged={async () => {
-                                refresh();
-                                await refetch();
-                            }}
-                        />
-                        <TicketHistory id={ticket.id} reporter />
-                        <TicketConversation
-                            key={ticket.id}
-                            ticket={ticket}
-                            onFileDeleted={removed}
-                        />
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            onPress={() => void refetch()}
-                            className="py-3 items-center"
-                        >
-                            <Text className="text-blue-700 font-bold">
-                                Refresh conversation
-                            </Text>
-                        </TouchableOpacity>
-                    </>
-                ) : null}
-            </ScrollView>
-        </View>
+                                <Text className="text-slate-500 text-xs">
+                                    Created: {ticketTime(ticket.createdAt)}
+                                </Text>
+                                <Text className="text-slate-600 text-sm">
+                                    Resolution due:{' '}
+                                    {ticket.resolutionDueAt
+                                        ? ticketTime(ticket.resolutionDueAt)
+                                        : ticket.dueDate
+                                          ? ticket.dueDate + ' (legacy)'
+                                          : 'Not set'}
+                                </Text>
+                                <Text className="text-slate-600 text-sm">
+                                    Assigned to:{' '}
+                                    {ticket.assignees
+                                        ?.map((person) => person.fullName)
+                                        .join(', ') || 'Awaiting assignment'}
+                                </Text>
+                                <Text className="text-slate-800 font-bold mt-1">
+                                    Description
+                                </Text>
+                                <Text
+                                    selectable
+                                    className="text-slate-700 leading-6"
+                                >
+                                    {ticket.description}
+                                </Text>
+                                {ticket.resolutionNote ? (
+                                    <FeatureInfo title="Management response">
+                                        {ticket.resolutionNote}
+                                    </FeatureInfo>
+                                ) : null}
+                                {ticket.resolvedAt ? (
+                                    <Text className="text-slate-600 text-xs">
+                                        Resolved:{' '}
+                                        {ticketTime(ticket.resolvedAt)}
+                                    </Text>
+                                ) : null}
+                                {ticket.closedAt ? (
+                                    <Text className="text-slate-600 text-xs">
+                                        Closed: {ticketTime(ticket.closedAt)}
+                                    </Text>
+                                ) : null}
+                            </View>
+                            <View className="gap-3">
+                                <Text className="text-slate-800 text-lg font-bold">
+                                    Ticket attachments (
+                                    {ticket.attachments?.length ?? 0})
+                                </Text>
+                                <FeatureInfo>
+                                    View or download ticket files. Only files
+                                    you uploaded have a Delete action. PDFs open
+                                    through your device’s file viewer or share
+                                    menu.
+                                </FeatureInfo>
+                                <TicketFiles
+                                    files={ticket.attachments ?? []}
+                                    onChanged={removed}
+                                    canDelete={(file) =>
+                                        ownsTicketFile(file, session?.userId)
+                                    }
+                                />
+                                {!ticket.attachments?.length ? (
+                                    <Text className="text-slate-600">
+                                        No attachments on this ticket.
+                                    </Text>
+                                ) : null}
+                            </View>
+                            <TicketWorkflowPanel
+                                ticket={ticket}
+                                reporter
+                                onChanged={async () => {
+                                    refresh();
+                                    await refetch();
+                                }}
+                            />
+                            <TicketHistory id={ticket.id} reporter />
+                            <TicketConversation
+                                key={ticket.id}
+                                ticket={ticket}
+                                onFileDeleted={removed}
+                            />
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                onPress={() => void refetch()}
+                                className="py-3 items-center"
+                            >
+                                <Text className="text-blue-700 font-bold">
+                                    Refresh conversation
+                                </Text>
+                            </TouchableOpacity>
+                        </>
+                    ) : null}
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }

@@ -49,50 +49,67 @@ export default function StudentInvoiceDetailScreen() {
             ) : null}
             {item ? (
                 <>
-                    <View className="bg-white rounded-2xl border border-slate-200 p-5 gap-3">
-                        <Text className="text-slate-800 text-xl font-bold">
-                            {serviceLabel(item.feeCategory)}
-                        </Text>
-                        <Text className="text-slate-800 text-3xl font-bold">
+                    <View className="bg-white rounded-2xl border border-slate-200 p-4 gap-3">
+                        <View className="flex-row flex-wrap items-center justify-between gap-2">
+                            <Text className="flex-1 text-slate-800 text-lg font-bold">
+                                {serviceLabel(item.feeCategory)}
+                            </Text>
+                            <InvoiceStatusBadge status={invoiceStatus(item)} />
+                        </View>
+                        <Text
+                            className="text-slate-900 text-2xl font-bold"
+                            style={{ fontVariant: ['tabular-nums'] }}
+                        >
                             {formatVnd(item.amount)}
                         </Text>
-                        <InvoiceStatusBadge status={invoiceStatus(item)} />
-                        <Text className="text-slate-700">
-                            Billing month: {item.month}
-                        </Text>
-                        <Text className="text-slate-700">
-                            Room: {item.roomName || 'Not specified'}
-                        </Text>
-                        <Text className="text-slate-700">
-                            Resident:{' '}
-                            {item.studentName || session?.fullName || 'You'}
-                        </Text>
-                        <Text className="text-slate-700">
-                            Due: {serviceTime(item.dueDate)}
-                        </Text>
-                        {item.paidAt ? (
-                            <Text className="text-slate-700">
-                                Paid:{' '}
-                                {invoicePaidTime(
-                                    item.paidAt,
-                                    item.paymentMethod
-                                )}
-                            </Text>
-                        ) : null}
+                        <View className="border-t border-slate-100 pt-3 gap-2">
+                            <InvoiceInfoRow
+                                label="Billing month"
+                                value={item.month}
+                            />
+                            <InvoiceInfoRow
+                                label="Room"
+                                value={item.roomName || 'Not specified'}
+                            />
+                            <InvoiceInfoRow
+                                label="Resident"
+                                value={
+                                    item.studentName ||
+                                    session?.fullName ||
+                                    'You'
+                                }
+                            />
+                            <InvoiceInfoRow
+                                label="Due"
+                                value={serviceTime(item.dueDate)}
+                            />
+                            {item.paidAt ? (
+                                <InvoiceInfoRow
+                                    label="Paid"
+                                    value={invoicePaidTime(
+                                        item.paidAt,
+                                        item.paymentMethod
+                                    )}
+                                />
+                            ) : null}
+                        </View>
                         {item.notes ? (
-                            <>
-                                <Text className="text-slate-800 font-bold mt-2">
+                            <View className="border-t border-slate-100 pt-3 gap-1">
+                                <Text className="text-slate-800 text-sm font-semibold">
                                     Notes
                                 </Text>
                                 <Text
                                     selectable
-                                    className="text-slate-600 leading-6"
+                                    className="text-slate-600 text-sm leading-5"
                                 >
                                     {item.notes}
                                 </Text>
-                            </>
+                            </View>
                         ) : null}
-                        <Text selectable className="text-slate-500 text-xs">
+                        <Text
+                            selectable
+                            className="text-slate-500 text-xs leading-4"
+                        >
                             Invoice reference: {item.id}
                         </Text>
                     </View>
@@ -128,5 +145,22 @@ export default function StudentInvoiceDetailScreen() {
                 </>
             ) : null}
         </ServicePage>
+    );
+}
+
+/** Compact label/value rows; values wrap and remain selectable. */
+function InvoiceInfoRow({ label, value }: { label: string; value: string }) {
+    return (
+        <View className="flex-row items-start gap-3">
+            <Text className="w-[96px] text-slate-500 text-sm leading-5">
+                {label}
+            </Text>
+            <Text
+                selectable
+                className="flex-1 text-slate-800 text-sm leading-5"
+            >
+                {value}
+            </Text>
+        </View>
     );
 }

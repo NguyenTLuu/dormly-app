@@ -1,14 +1,15 @@
 import '@/global.css';
 
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
+import { AppNotificationsProvider } from '@/contexts/AppNotificationsContext';
 import { queryClient } from '@/lib/queryClient';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Toaster } from 'sonner-native';
-import { AppNotificationsProvider } from '@/contexts/AppNotificationsContext';
 
 function RootNavigator() {
     const { isBootstrapping, isAuthenticated, hasRole } = useAuth();
@@ -26,7 +27,13 @@ function RootNavigator() {
     const isAdmin = hasRole('ADMIN');
 
     return (
-        <Stack screenOptions={{ headerShown: false }}>
+        <Stack
+            screenOptions={{
+                headerShown: false,
+                animation: 'fade',
+                animationDuration: 100,
+            }}
+        >
             {/* Chỉ mở khi chưa đăng nhập */}
             <Stack.Protected guard={!isAuthenticated}>
                 <Stack.Screen name="(auth)" />
@@ -64,17 +71,24 @@ function RootNavigator() {
 export default function RootLayout() {
     return (
         <GestureHandlerRootView style={{ flex: 1 }}>
-            <QueryClientProvider client={queryClient}>
-                <AuthProvider>
-                    <AppNotificationsProvider>
-                        <ThemeProvider value={DefaultTheme}>
-                            <RootNavigator />
+            <KeyboardProvider
+                statusBarTranslucent
+                navigationBarTranslucent
+                preserveEdgeToEdge
+                preload={false}
+            >
+                <QueryClientProvider client={queryClient}>
+                    <AuthProvider>
+                        <AppNotificationsProvider>
+                            <ThemeProvider value={DefaultTheme}>
+                                <RootNavigator />
 
-                            <Toaster position="top-center" />
-                        </ThemeProvider>
-                    </AppNotificationsProvider>
-                </AuthProvider>
-            </QueryClientProvider>
+                                <Toaster position="top-center" />
+                            </ThemeProvider>
+                        </AppNotificationsProvider>
+                    </AuthProvider>
+                </QueryClientProvider>
+            </KeyboardProvider>
         </GestureHandlerRootView>
     );
 }

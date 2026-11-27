@@ -45,8 +45,11 @@ export function workflowCommand(
         ['CONFIRM', 'REQUEST_REWORK', 'REQUEST_REOPEN'].includes(action)
     )
         throw new Error('Use your personal ticket view for this action.');
-    if (action !== 'CLAIM' && action !== 'CONFIRM')
-        body.reason = ticketReason(draft.reason);
+    if (action !== 'CLAIM' && action !== 'CONFIRM') {
+        // The backend accepts an omitted note for START / ASSIGN, validating one if supplied.
+        if (!['START', 'ASSIGN'].includes(action) || draft.reason.trim())
+            body.reason = ticketReason(draft.reason);
+    }
     switch (action) {
         case 'CLAIM':
             return { path: `${base}/claim`, method: 'post', body };

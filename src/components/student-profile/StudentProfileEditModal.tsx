@@ -1,14 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
+import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import {
     Keyboard,
     Modal,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
-    type KeyboardEvent,
-    type ScrollViewInstance,
     type TextInputInstance,
     View,
     useWindowDimensions,
@@ -45,61 +43,9 @@ export default function StudentProfileEditModal({
 }: StudentProfileEditModalProps) {
     const insets = useSafeAreaInsets();
     const window = useWindowDimensions();
-    const viewport = useRef<React.ComponentRef<typeof View>>(null);
-    const keyboardTop = useRef<number | null>(null);
-    const [keyboardOverlap, setKeyboardOverlap] = useState(0);
-    const measureKeyboardOverlap = useCallback(() => {
-        viewport.current?.measureInWindow((_x, y, _width, height) => {
-            setKeyboardOverlap(keyboardTop.current === null
-                ? 0 : Math.max(0, y + height - keyboardTop.current));
-        });
-    }, []);
-    const scroll = useRef<ScrollViewInstance>(null);
     const emailInput = useRef<TextInputInstance>(null);
     const phoneInput = useRef<TextInputInstance>(null);
     const birthInput = useRef<TextInputInstance>(null);
-    const focused = useRef<TextInputInstance | null>(null);
-    const frame = useRef<number | null>(null);
-    const revealFocusedInput = useCallback(() => {
-        if (frame.current !== null) cancelAnimationFrame(frame.current);
-        frame.current = requestAnimationFrame(() => {
-            frame.current = null;
-            if (focused.current)
-                scroll.current?.scrollResponderScrollNativeHandleToKeyboard(
-                    focused.current,
-                    24,
-                    true
-                );
-        });
-    }, []);
-    useEffect(() => {
-        if (!visible) return;
-        const show = (event: KeyboardEvent) => {
-            keyboardTop.current = event.endCoordinates.screenY;
-            measureKeyboardOverlap();
-            revealFocusedInput();
-        };
-        const hide = () => {
-            keyboardTop.current = null;
-            setKeyboardOverlap(0);
-        };
-        const subscriptions = [
-            Keyboard.addListener('keyboardDidShow', show),
-            Keyboard.addListener('keyboardWillChangeFrame', show),
-            Keyboard.addListener('keyboardDidHide', hide),
-        ];
-        return () => {
-            subscriptions.forEach(subscription => subscription.remove());
-            keyboardTop.current = null;
-            setKeyboardOverlap(0);
-            if (frame.current !== null) cancelAnimationFrame(frame.current);
-            focused.current = null;
-        };
-    }, [visible, revealFocusedInput, measureKeyboardOverlap]);
-    const focusField = (input: TextInputInstance | null) => {
-        focused.current = input;
-        revealFocusedInput();
-    };
     const close = () => {
         Keyboard.dismiss();
         onClose();
@@ -135,19 +81,14 @@ export default function StudentProfileEditModal({
             transparent
             statusBarTranslucent
             onRequestClose={close}
-            onShow={measureKeyboardOverlap}
         >
-            <View
-                ref={viewport}
-                collapsable={false}
-                onLayout={measureKeyboardOverlap}
-                className="flex-1 justify-end bg-black/45"
-                style={{ paddingBottom: keyboardOverlap }}
-            >
+            <View className="flex-1 justify-end bg-black/45">
                 <View
                     className="bg-[#F4FAFD] rounded-t-[32px] overflow-hidden"
-                    style={{ maxHeight: Math.max(0, window.height - keyboardOverlap - insets.top - 16), flexShrink: 1 }}
-                    onLayout={revealFocusedInput}
+                    style={{
+                        maxHeight: Math.max(0, window.height - insets.top - 16),
+                        flexShrink: 1,
+                    }}
                 >
                     <View className="items-center pt-2">
                         <View className="w-10 h-1.5 rounded-full bg-slate-300" />
@@ -180,9 +121,7 @@ export default function StudentProfileEditModal({
                     </View>
 
                     <ScrollView
-                        ref={scroll}
                         style={{ flexShrink: 1 }}
-                        onLayout={revealFocusedInput}
                         keyboardShouldPersistTaps="handled"
                         keyboardDismissMode="on-drag"
                         automaticallyAdjustKeyboardInsets={false}
@@ -215,10 +154,6 @@ export default function StudentProfileEditModal({
                         <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl mt-4">
                             <ProfileInput
                                 ref={emailInput}
-                                onFocus={() => focusField(emailInput.current)}
-                                onBlur={() => {
-                                    focused.current = null;
-                                }}
                                 returnKeyType="next"
                                 submitBehavior="submit"
                                 onSubmitEditing={() =>
@@ -236,10 +171,6 @@ export default function StudentProfileEditModal({
                             />
                             <ProfileInput
                                 ref={phoneInput}
-                                onFocus={() => focusField(phoneInput.current)}
-                                onBlur={() => {
-                                    focused.current = null;
-                                }}
                                 returnKeyType="next"
                                 submitBehavior="submit"
                                 onSubmitEditing={() =>
@@ -256,10 +187,6 @@ export default function StudentProfileEditModal({
                             />
                             <ProfileInput
                                 ref={birthInput}
-                                onFocus={() => focusField(birthInput.current)}
-                                onBlur={() => {
-                                    focused.current = null;
-                                }}
                                 returnKeyType="done"
                                 onSubmitEditing={() => Keyboard.dismiss()}
                                 editable={!pending}

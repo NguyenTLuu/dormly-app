@@ -1,3 +1,6 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
 import FeatureInfo from '@/components/FeatureInfo';
 import { ManagerHeader } from '@/components/manager-dashboard';
 import { useAppNotifications } from '@/contexts/AppNotificationsContext';
@@ -11,7 +14,6 @@ import { useState } from 'react';
 import {
     ActivityIndicator,
     RefreshControl,
-    ScrollView,
     Text,
     TouchableOpacity,
     View,
@@ -29,108 +31,116 @@ export default function AppNotificationInbox({
         ? inbox.items.filter((item) => !inbox.readIds.includes(item.id))
         : inbox.items;
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <ManagerHeader
-                title="Notifications"
-                subtitle="Messages sent to your account"
-                onBack={showBack ? () => router.back() : undefined}
-            />
-            <ScrollView
-                className="px-4 -mt-8"
-                contentContainerStyle={{ paddingBottom: 32, gap: 12 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={inbox.refreshing}
-                        onRefresh={inbox.refresh}
-                        tintColor="#2563EB"
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <ManagerHeader
+                        title="Notifications"
+                        subtitle="Messages sent to your account"
+                        onBack={showBack ? () => router.back() : undefined}
                     />
-                }
-            >
-                <FeatureInfo icon="notifications-outline">
-                    Your in-app messages appear here. Tap a message to read it.
-                    Read status is saved on this device only. Unread counts
-                    cover the loaded messages; load older messages to include
-                    them.
-                </FeatureInfo>
-                <View className="flex-row gap-3 items-center">
-                    {[false, true].map((unread) => (
-                        <TouchableOpacity
-                            key={String(unread)}
-                            onPress={() => setUnreadOnly(unread)}
-                            className={
-                                unreadOnly === unread
-                                    ? 'bg-blue-600 rounded-xl px-4 py-3'
-                                    : 'bg-white rounded-xl px-4 py-3'
-                            }
-                        >
-                            <Text
+                </HeaderChrome>
+                <HeaderScrollView
+                    className="px-4 mt-2"
+                    contentContainerStyle={{ paddingBottom: 32, gap: 12 }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={inbox.refreshing}
+                            onRefresh={inbox.refresh}
+                            tintColor="#2563EB"
+                        />
+                    }
+                >
+                    <FeatureInfo icon="notifications-outline">
+                        Your in-app messages appear here. Tap a message to read
+                        it. Read status is saved on this device only. Unread
+                        counts cover the loaded messages; load older messages to
+                        include them.
+                    </FeatureInfo>
+                    <View className="flex-row gap-3 items-center">
+                        {[false, true].map((unread) => (
+                            <TouchableOpacity
+                                key={String(unread)}
+                                onPress={() => setUnreadOnly(unread)}
                                 className={
                                     unreadOnly === unread
-                                        ? 'text-white font-bold'
-                                        : 'text-slate-600 font-bold'
+                                        ? 'bg-blue-600 rounded-xl px-4 py-3'
+                                        : 'bg-white rounded-xl px-4 py-3'
                                 }
                             >
-                                {unread
-                                    ? 'Unread (' + inbox.unread + ')'
-                                    : 'All'}
+                                <Text
+                                    className={
+                                        unreadOnly === unread
+                                            ? 'text-white font-bold'
+                                            : 'text-slate-600 font-bold'
+                                    }
+                                >
+                                    {unread
+                                        ? 'Unread (' + inbox.unread + ')'
+                                        : 'All'}
+                                </Text>
+                            </TouchableOpacity>
+                        ))}
+                        <TouchableOpacity
+                            disabled={!inbox.readReady || inbox.unread === 0}
+                            onPress={() =>
+                                inbox.markRead(
+                                    inbox.items.map((item) => item.id)
+                                )
+                            }
+                        >
+                            <Text className="text-blue-700 text-xs font-bold">
+                                Read loaded messages
                             </Text>
                         </TouchableOpacity>
+                    </View>
+                    <Text className="text-slate-500 text-xs">
+                        {inbox.connected
+                            ? 'Live updates connected'
+                            : 'Automatic refresh while the app is open'}
+                    </Text>
+                    {inbox.loading ? (
+                        <ActivityIndicator color="#2563EB" />
+                    ) : null}
+                    {inbox.error ? (
+                        <Text
+                            onPress={inbox.refresh}
+                            className="bg-red-50 rounded-xl p-4 text-red-700"
+                        >
+                            Could not refresh notifications. Tap to retry.
+                        </Text>
+                    ) : null}
+                    {items.map((item) => (
+                        <InboxCard
+                            key={item.id}
+                            item={item}
+                            read={inbox.readIds.includes(item.id)}
+                            onRead={() => inbox.markRead([item.id])}
+                        />
                     ))}
-                    <TouchableOpacity
-                        disabled={!inbox.readReady || inbox.unread === 0}
-                        onPress={() =>
-                            inbox.markRead(inbox.items.map((item) => item.id))
-                        }
-                    >
-                        <Text className="text-blue-700 text-xs font-bold">
-                            Read loaded messages
+                    {!inbox.loading && !inbox.error && items.length === 0 ? (
+                        <Text className="bg-white rounded-xl p-5 text-slate-500">
+                            {unreadOnly
+                                ? 'No unread messages in the loaded list.'
+                                : 'No notifications yet.'}
                         </Text>
-                    </TouchableOpacity>
-                </View>
-                <Text className="text-slate-500 text-xs">
-                    {inbox.connected
-                        ? 'Live updates connected'
-                        : 'Automatic refresh while the app is open'}
-                </Text>
-                {inbox.loading ? <ActivityIndicator color="#2563EB" /> : null}
-                {inbox.error ? (
-                    <Text
-                        onPress={inbox.refresh}
-                        className="bg-red-50 rounded-xl p-4 text-red-700"
-                    >
-                        Could not refresh notifications. Tap to retry.
-                    </Text>
-                ) : null}
-                {items.map((item) => (
-                    <InboxCard
-                        key={item.id}
-                        item={item}
-                        read={inbox.readIds.includes(item.id)}
-                        onRead={() => inbox.markRead([item.id])}
-                    />
-                ))}
-                {!inbox.loading && !inbox.error && items.length === 0 ? (
-                    <Text className="bg-white rounded-xl p-5 text-slate-500">
-                        {unreadOnly
-                            ? 'No unread messages in the loaded list.'
-                            : 'No notifications yet.'}
-                    </Text>
-                ) : null}
-                {inbox.more ? (
-                    <TouchableOpacity
-                        disabled={inbox.loadingMore}
-                        onPress={inbox.loadMore}
-                        className="bg-blue-50 rounded-xl p-3 items-center"
-                    >
-                        <Text className="text-blue-700 font-bold">
-                            {inbox.loadingMore
-                                ? 'Loading...'
-                                : 'Load older messages'}
-                        </Text>
-                    </TouchableOpacity>
-                ) : null}
-            </ScrollView>
-        </View>
+                    ) : null}
+                    {inbox.more ? (
+                        <TouchableOpacity
+                            disabled={inbox.loadingMore}
+                            onPress={inbox.loadMore}
+                            className="bg-blue-50 rounded-xl p-3 items-center"
+                        >
+                            <Text className="text-blue-700 font-bold">
+                                {inbox.loadingMore
+                                    ? 'Loading...'
+                                    : 'Load older messages'}
+                            </Text>
+                        </TouchableOpacity>
+                    ) : null}
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }
 

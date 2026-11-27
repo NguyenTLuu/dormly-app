@@ -1,15 +1,12 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+import DormlyHeader from '@/components/DormlyHeader';
 import { Image } from 'expo-image';
 import { Link, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useState } from 'react';
-import {
-    ScrollView,
-    StatusBar,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 import {
@@ -44,7 +41,6 @@ import SimpleLineIcons from '@expo/vector-icons/SimpleLineIcons';
 
 export default function ProfileScreen() {
     const router = useRouter();
-    const insets = useSafeAreaInsets();
     const { session, signOut } = useAuth();
     const queryClient = useQueryClient();
     const userProfile = useQuery({
@@ -104,7 +100,10 @@ export default function ProfileScreen() {
         onSuccess: async (updatedUser) => {
             if (emailRequiresSignIn(session!.email, updatedUser.email)) {
                 setEditModalVisible(false);
-                toast.success('Email updated', { description: 'Please sign in again using your new email address.' });
+                toast.success('Email updated', {
+                    description:
+                        'Please sign in again using your new email address.',
+                });
                 await signOut();
                 return;
             }
@@ -124,7 +123,13 @@ export default function ProfileScreen() {
             );
             toast.success('Profile information updated');
         },
-        onError: (error) => toast.error('Could not update profile information', { description: error instanceof Error ? error.message : 'Please try again.' }),
+        onError: (error) =>
+            toast.error('Could not update profile information', {
+                description:
+                    error instanceof Error
+                        ? error.message
+                        : 'Please try again.',
+            }),
     });
 
     const handleOpenEdit = () => {
@@ -133,252 +138,331 @@ export default function ProfileScreen() {
     };
 
     return (
-        <>
-            <StatusBar
-                translucent
-                backgroundColor="transparent"
-                barStyle="light-content"
-            />
-            <ScrollView className="bg-white flex-1 relative">
-                <View
-                    className="bg-blue-600 rounded-b-2xl px-8"
-                    style={{ paddingTop: insets.top + 16, paddingBottom: 50 }}
-                >
-                    <Text className="text-white text-2xl font-bold">
-                        Profile
-                    </Text>
-                    <Text className="text-white">Manage your information</Text>
-                </View>
-                <View className="mx-4 p-4 bg-white -mt-10 shadow-xl border-gray-900 flex-row items-center rounded-2xl">
-                    <View className="w-28 h-28 rounded-full items-center justify-center relative">
-                        <Image
-                            source={require('@/assets/icons/user-icon.png')}
-                            style={{ width: '80%', height: '80%' }}
-                            contentFit="cover"
-                        />
-                        <View className="justify-center items-center border-white border-2 bg-slate-400 absolute bottom-3 right-2 w-8 h-8 rounded-full">
-                            <FontAwesome
-                                name="camera"
-                                size={14}
-                                color="white"
-                            />
-                        </View>
-                    </View>
-                    <View className="flex-1 flex-col gap-2 ml-2">
-                        <Text className="font-bold text-xl">
-                            {profileData.fullName || 'Loading profile...'}
-                        </Text>
-                        <Text className="font-medium text-sm text-gray-500">
-                            Student ID: {profileData.studentId || '-'}
-                        </Text>
-                        <Text className="font-medium text-sm text-gray-500">
-                            {profileData.major || '-'}
-                        </Text>
-                    </View>
-                    <TouchableOpacity
-                        className="flex-row items-center justify-center gap-2 p-2 border border-blue-500 rounded-xl"
-                        onPress={handleOpenEdit}
-                        disabled={userProfile.isLoading}
-                    >
-                        <FontAwesome6 name="pencil" size={16} color="#3b82f6" />
-                        <Text className="font-medium text-sm text-blue-500">
-                            Edit
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-
-                <SectionCard className="mt-4 mx-4 flex-col">
-                    <Text className="font-bold">Personal Information</Text>
-                    <View className="px-2">
-                        <InfoRow
-                            label="Full name"
-                            value={profileData.fullName || '-'}
-                        >
-                            <FontAwesome5 name="user" size={20} color="black" />
-                        </InfoRow>
-                        <InfoRow
-                            label="Student ID"
-                            value={profileData.studentId || '-'}
-                        >
-                            <AntDesign name="idcard" size={20} color="black" />
-                        </InfoRow>
-                        <InfoRow
-                            label="Faculty"
-                            value={profileData.major || '-'}
-                        >
-                            <Entypo
-                                name="graduation-cap"
-                                size={22}
-                                color="black"
-                            />
-                        </InfoRow>
-                        <InfoRow
-                            label="Phone number"
-                            value={profileData.phone || '-'}
-                        >
-                            <Feather name="phone" size={20} color="black" />
-                        </InfoRow>
-                        <InfoRow
-                            label="Email"
-                            value={profileData.email || '-'}
-                            isLast
-                        >
-                            <MaterialCommunityIcons
-                                name="email-outline"
-                                size={20}
-                                color="black"
-                            />
-                        </InfoRow>
-                    </View>
-                </SectionCard>
-
-                <SectionCard className="mt-4 mx-4 flex-col">
-                    <Text className="font-bold">Current Room</Text>
-                    <View className="flex-row mt-2 items-center">
-                        <View className="w-16 h-16 rounded-full bg-blue-200 items-center justify-center">
+        <ScrollHeaderScope>
+            <>
+                <StatusBar
+                    translucent
+                    backgroundColor="transparent"
+                    barStyle="light-content"
+                />
+                <HeaderChrome>
+                    <DormlyHeader
+                        title="Profile"
+                        subtitle="Manage your information"
+                        canvasColor="#FFFFFF"
+                    />
+                </HeaderChrome>
+                <HeaderScrollView className="bg-white flex-1 relative">
+                    <View className="mx-4 p-4 bg-white mt-2 shadow-xl border-gray-900 flex-row items-center rounded-2xl">
+                        <View className="w-28 h-28 rounded-full items-center justify-center relative">
                             <Image
-                                source={require('@/assets/icons/door-icon.png')}
-                                style={{ width: '70%', height: '70%' }}
+                                source={require('@/assets/icons/user-icon.png')}
+                                style={{ width: '80%', height: '80%' }}
                                 contentFit="cover"
                             />
-                        </View>
-                        <View className="flex-col ml-4 flex-1">
-                            <Text className="font-bold text-xl">
-                                {roomOverview.data?.roomName ||
-                                    (roomOverview.isLoading
-                                        ? 'Loading room...'
-                                        : roomOverview.isError ? 'Room unavailable' : 'No room assigned')}
-                            </Text>
-                            <Text className="font-medium text-gray-400">
-                                Floor {roomOverview.data?.floor || '-'} · Block{' '}
-                                {roomOverview.data?.block || '-'}
-                            </Text>
-                        </View>
-                        <Link href="/room" asChild>
-                            <TouchableOpacity className="p-2 rounded-xl border-blue-500 border">
-                                <Text className="text-blue-500 font-medium text-sm">
-                                    View Detail
-                                </Text>
-                            </TouchableOpacity>
-                        </Link>
-                    </View>
-                </SectionCard>
-
-                <SectionCard className="mt-4 mx-4 flex-col">
-                    <Text className="font-bold">Personal Documents</Text>
-                    <View className="px-2">
-                        <DocumentRow
-                            label="Citizen ID — Front"
-                            type="CCCD_FRONT"
-                            icon={
+                            <View className="justify-center items-center border-white border-2 bg-slate-400 absolute bottom-3 right-2 w-8 h-8 rounded-full">
                                 <FontAwesome
-                                    name="id-card-o"
-                                    size={18}
-                                    color="black"
-                                />
-                            }
-                            documents={documents.data}
-                            router={router}
-                        />
-                        <DocumentRow
-                            label="Citizen ID — Back"
-                            type="CCCD_BACK"
-                            icon={
-                                <FontAwesome
-                                    name="id-card-o"
-                                    size={18}
-                                    color="black"
-                                />
-                            }
-                            documents={documents.data}
-                            router={router}
-                        />
-                        <DocumentRow
-                            label="Temporary Residence"
-                            type="TEMPORARY_RESIDENCE"
-                            icon={
-                                <MaterialCommunityIcons
-                                    name="home-city-outline"
-                                    size={18}
-                                    color="black"
-                                />
-                            }
-                            documents={documents.data}
-                            router={router}
-                            isLast
-                        />
-                    </View>
-                </SectionCard>
-
-                <SectionCard className="mt-4 mx-4 flex-col">
-                    <Text className="font-bold">Account Settings</Text>
-                    <View className="px-2">
-                        <ActionRow label="My tickets" onPress={() => router.push('/student-request-details/tickets')}>
-                            <MaterialCommunityIcons name="ticket-outline" size={20} color="#2563EB" style={{ marginRight: 10 }} />
-                        </ActionRow>
-                        <ActionRow label="My transfers" onPress={() => router.push('/student-request-details/transfers')}>
-                            <MaterialCommunityIcons name="swap-horizontal" size={20} color="#2563EB" />
-                        </ActionRow>
-                        <ActionRow label="Stay & contract" onPress={() => router.push('/student-request-details/contract')}>
-                            <MaterialCommunityIcons name="file-document-outline" size={20} color="#2563EB" />
-                        </ActionRow>
-                        <ActionRow label="My invoices" onPress={() => router.push('/student-services/invoices')}>
-                            <MaterialCommunityIcons name="receipt" size={20} color="#2563EB" />
-                        </ActionRow>
-                        <ActionRow label="Noticeboard" onPress={() => router.push('/student-services/announcements')}>
-                            <MaterialCommunityIcons name="bullhorn-outline" size={20} color="#2563EB" />
-                        </ActionRow>
-                        <ActionRow label="Student profile & preferences" onPress={() => router.push('/student-profile-details/academic')}>
-                            <MaterialCommunityIcons name="account-edit-outline" size={20} color="#2563EB" />
-                        </ActionRow>
-                        <ActionRow
-                            label="Change Password"
-                            onPress={() =>
-                                router.push(
-                                    '/student-profile-details/change-password'
-                                )
-                            }
-                        >
-                            <SimpleLineIcons
-                                name="lock"
-                                size={20}
-                                color="black"
-                                style={{ marginRight: 10 }}
-                            />
-                        </ActionRow>
-                        <TouchableOpacity
-                            activeOpacity={0.7}
-                            className="flex-row items-center py-3.5"
-                            onPress={() => void signOut()}
-                        >
-                            <View className="w-8 items-start justify-center">
-                                <MaterialCommunityIcons
-                                    name="logout"
-                                    size={20}
-                                    color="red"
+                                    name="camera"
+                                    size={14}
+                                    color="white"
                                 />
                             </View>
-                            <Text className="flex-1 text-sm font-medium text-red-500">
-                                Log out
+                        </View>
+                        <View className="flex-1 flex-col gap-2 ml-2">
+                            <Text className="font-bold text-xl">
+                                {profileData.fullName || 'Loading profile...'}
                             </Text>
-                            <Entypo
-                                name="chevron-right"
-                                size={20}
-                                color="#EF4444"
+                            <Text className="font-medium text-sm text-gray-500">
+                                Student ID: {profileData.studentId || '-'}
+                            </Text>
+                            <Text className="font-medium text-sm text-gray-500">
+                                {profileData.major || '-'}
+                            </Text>
+                        </View>
+                        <TouchableOpacity
+                            className="flex-row items-center justify-center gap-2 p-2 border border-blue-500 rounded-xl"
+                            onPress={handleOpenEdit}
+                            disabled={userProfile.isLoading}
+                        >
+                            <FontAwesome6
+                                name="pencil"
+                                size={16}
+                                color="#3b82f6"
                             />
+                            <Text className="font-medium text-sm text-blue-500">
+                                Edit
+                            </Text>
                         </TouchableOpacity>
                     </View>
-                </SectionCard>
-                <StudentProfileEditModal
-                    visible={isEditModalVisible}
-                    form={editForm}
-                    onChange={setEditForm}
-                    onClose={() => setEditModalVisible(false)}
-                    onSave={() => updateProfile.mutate()}
-                    pending={updateProfile.isPending}
-                />
-            </ScrollView>
-        </>
+
+                    <SectionCard className="mt-4 mx-4 flex-col">
+                        <Text className="font-bold">Personal Information</Text>
+                        <View className="px-2">
+                            <InfoRow
+                                label="Full name"
+                                value={profileData.fullName || '-'}
+                            >
+                                <FontAwesome5
+                                    name="user"
+                                    size={20}
+                                    color="black"
+                                />
+                            </InfoRow>
+                            <InfoRow
+                                label="Student ID"
+                                value={profileData.studentId || '-'}
+                            >
+                                <AntDesign
+                                    name="idcard"
+                                    size={20}
+                                    color="black"
+                                />
+                            </InfoRow>
+                            <InfoRow
+                                label="Faculty"
+                                value={profileData.major || '-'}
+                            >
+                                <Entypo
+                                    name="graduation-cap"
+                                    size={22}
+                                    color="black"
+                                />
+                            </InfoRow>
+                            <InfoRow
+                                label="Phone number"
+                                value={profileData.phone || '-'}
+                            >
+                                <Feather name="phone" size={20} color="black" />
+                            </InfoRow>
+                            <InfoRow
+                                label="Email"
+                                value={profileData.email || '-'}
+                                isLast
+                            >
+                                <MaterialCommunityIcons
+                                    name="email-outline"
+                                    size={20}
+                                    color="black"
+                                />
+                            </InfoRow>
+                        </View>
+                    </SectionCard>
+
+                    <SectionCard className="mt-4 mx-4 flex-col">
+                        <Text className="font-bold">Current Room</Text>
+                        <View className="flex-row mt-2 items-center">
+                            <View className="w-16 h-16 rounded-full bg-blue-200 items-center justify-center">
+                                <Image
+                                    source={require('@/assets/icons/door-icon.png')}
+                                    style={{ width: '70%', height: '70%' }}
+                                    contentFit="cover"
+                                />
+                            </View>
+                            <View className="flex-col ml-4 flex-1">
+                                <Text className="font-bold text-xl">
+                                    {roomOverview.data?.roomName ||
+                                        (roomOverview.isLoading
+                                            ? 'Loading room...'
+                                            : roomOverview.isError
+                                              ? 'Room unavailable'
+                                              : 'No room assigned')}
+                                </Text>
+                                <Text className="font-medium text-gray-400">
+                                    Floor {roomOverview.data?.floor || '-'} ·
+                                    Block {roomOverview.data?.block || '-'}
+                                </Text>
+                            </View>
+                            <Link href="/room" asChild>
+                                <TouchableOpacity className="p-2 rounded-xl border-blue-500 border">
+                                    <Text className="text-blue-500 font-medium text-sm">
+                                        View Detail
+                                    </Text>
+                                </TouchableOpacity>
+                            </Link>
+                        </View>
+                    </SectionCard>
+
+                    <SectionCard className="mt-4 mx-4 flex-col">
+                        <Text className="font-bold">Personal Documents</Text>
+                        <View className="px-2">
+                            <DocumentRow
+                                label="Citizen ID — Front"
+                                type="CCCD_FRONT"
+                                icon={
+                                    <FontAwesome
+                                        name="id-card-o"
+                                        size={18}
+                                        color="black"
+                                    />
+                                }
+                                documents={documents.data}
+                                router={router}
+                            />
+                            <DocumentRow
+                                label="Citizen ID — Back"
+                                type="CCCD_BACK"
+                                icon={
+                                    <FontAwesome
+                                        name="id-card-o"
+                                        size={18}
+                                        color="black"
+                                    />
+                                }
+                                documents={documents.data}
+                                router={router}
+                            />
+                            <DocumentRow
+                                label="Temporary Residence"
+                                type="TEMPORARY_RESIDENCE"
+                                icon={
+                                    <MaterialCommunityIcons
+                                        name="home-city-outline"
+                                        size={18}
+                                        color="black"
+                                    />
+                                }
+                                documents={documents.data}
+                                router={router}
+                                isLast
+                            />
+                        </View>
+                    </SectionCard>
+
+                    <SectionCard className="mt-4 mx-4 flex-col">
+                        <Text className="font-bold">Account Settings</Text>
+                        <View className="px-2">
+                            <ActionRow
+                                label="My tickets"
+                                onPress={() =>
+                                    router.push(
+                                        '/student-request-details/tickets'
+                                    )
+                                }
+                            >
+                                <MaterialCommunityIcons
+                                    name="ticket-outline"
+                                    size={20}
+                                    color="#2563EB"
+                                    style={{ marginRight: 10 }}
+                                />
+                            </ActionRow>
+                            <ActionRow
+                                label="My transfers"
+                                onPress={() =>
+                                    router.push(
+                                        '/student-request-details/transfers'
+                                    )
+                                }
+                            >
+                                <MaterialCommunityIcons
+                                    name="swap-horizontal"
+                                    size={20}
+                                    color="#2563EB"
+                                />
+                            </ActionRow>
+                            <ActionRow
+                                label="Stay & contract"
+                                onPress={() =>
+                                    router.push(
+                                        '/student-request-details/contract'
+                                    )
+                                }
+                            >
+                                <MaterialCommunityIcons
+                                    name="file-document-outline"
+                                    size={20}
+                                    color="#2563EB"
+                                />
+                            </ActionRow>
+                            <ActionRow
+                                label="My invoices"
+                                onPress={() =>
+                                    router.push('/student-services/invoices')
+                                }
+                            >
+                                <MaterialCommunityIcons
+                                    name="receipt"
+                                    size={20}
+                                    color="#2563EB"
+                                />
+                            </ActionRow>
+                            <ActionRow
+                                label="Noticeboard"
+                                onPress={() =>
+                                    router.push(
+                                        '/student-services/announcements'
+                                    )
+                                }
+                            >
+                                <MaterialCommunityIcons
+                                    name="bullhorn-outline"
+                                    size={20}
+                                    color="#2563EB"
+                                />
+                            </ActionRow>
+                            <ActionRow
+                                label="Student profile & preferences"
+                                onPress={() =>
+                                    router.push(
+                                        '/student-profile-details/academic'
+                                    )
+                                }
+                            >
+                                <MaterialCommunityIcons
+                                    name="account-edit-outline"
+                                    size={20}
+                                    color="#2563EB"
+                                />
+                            </ActionRow>
+                            <ActionRow
+                                label="Change Password"
+                                onPress={() =>
+                                    router.push(
+                                        '/student-profile-details/change-password'
+                                    )
+                                }
+                            >
+                                <SimpleLineIcons
+                                    name="lock"
+                                    size={20}
+                                    color="black"
+                                    style={{ marginRight: 10 }}
+                                />
+                            </ActionRow>
+                            <TouchableOpacity
+                                activeOpacity={0.7}
+                                className="flex-row items-center py-3.5"
+                                onPress={() => void signOut()}
+                            >
+                                <View className="w-8 items-start justify-center">
+                                    <MaterialCommunityIcons
+                                        name="logout"
+                                        size={20}
+                                        color="red"
+                                    />
+                                </View>
+                                <Text className="flex-1 text-sm font-medium text-red-500">
+                                    Log out
+                                </Text>
+                                <Entypo
+                                    name="chevron-right"
+                                    size={20}
+                                    color="#EF4444"
+                                />
+                            </TouchableOpacity>
+                        </View>
+                    </SectionCard>
+                    <StudentProfileEditModal
+                        visible={isEditModalVisible}
+                        form={editForm}
+                        onChange={setEditForm}
+                        onClose={() => setEditModalVisible(false)}
+                        onSave={() => updateProfile.mutate()}
+                        pending={updateProfile.isPending}
+                    />
+                </HeaderScrollView>
+            </>
+        </ScrollHeaderScope>
     );
 }
 
@@ -429,4 +513,3 @@ function formatDateOfBirth(value?: string | null) {
         date.getFullYear(),
     ].join('/');
 }
-

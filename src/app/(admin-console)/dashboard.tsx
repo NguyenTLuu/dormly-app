@@ -1,16 +1,27 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+import MetricTile from '@/components/manager-dashboard/MetricTile';
 import { getAdminDashboard } from '@/api/adminApi';
 import { AdminHeader } from '@/components/admin';
-import MetricTile from '@/components/manager-dashboard/MetricTile';
+import SectionCard from '@/components/SectionCard';
+import AsyncState from '@/components/AsyncState';
+import {
+    DormlyColors as colors,
+    DormlySpacing,
+    DormlyRadius,
+    DormlyTypography,
+} from '@/constants/theme';
 import { Href, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import {
-    ActivityIndicator,
     RefreshControl,
-    ScrollView,
     Text,
     TouchableOpacity,
     View,
+    Pressable,
+    useWindowDimensions,
 } from 'react-native';
 
 const quickActions = [
@@ -47,198 +58,337 @@ export default function AdminDashboardScreen() {
         queryFn: getAdminDashboard,
     });
 
+    const { width, fontScale } = useWindowDimensions();
+    const stacked = width < 360 || fontScale > 1.3;
+    const metricLayout = {
+        flexDirection: stacked ? 'column' : 'row',
+        gap: DormlySpacing[16],
+    } as const;
+
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <AdminHeader
-                title="Admin Overview"
-                subtitle="Dormitory admin operations at a glance"
-                rightAction={
-                    <View className="flex-row items-center">
-                        <TouchableOpacity
-                            onPress={() =>
-                                router.push('/(admin-console)/announcements' as Href)
-                            }
-                            className="w-11 h-11 rounded-full bg-white/20 items-center justify-center"
-                            accessibilityRole="button"
-                            accessibilityLabel="Open notices"
-                        >
-                            <Ionicons
-                                name="notifications-outline"
-                                size={24}
-                                color="white"
-                            />
-                            <View className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-sky-400 items-center justify-center">
-                                <Text className="text-white text-[10px] font-bold">
-                                    3
-                                </Text>
-                            </View>
-                        </TouchableOpacity>
-                    </View>
-                }
-            />
-            <ScrollView
-                className="-mt-8 px-4"
-                contentContainerStyle={{ paddingBottom: 32 }}
-                showsVerticalScrollIndicator={false}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={dashboard.isRefetching}
-                        onRefresh={() => void dashboard.refetch()}
-                        tintColor="#2563EB"
-                        colors={['#2563EB']}
-                    />
-                }
-            >
-                {dashboard.isLoading ? (
-                    <View className="bg-white rounded-2xl p-8 items-center">
-                        <ActivityIndicator color="#2563EB" />
-                        <Text className="text-slate-500 text-sm mt-3">
-                            Loading system data...
-                        </Text>
-                    </View>
-                ) : dashboard.isError ? (
-                    <ErrorCard />
-                ) : dashboard.data ? (
-                    <>
-                        <View className="flex-row justify-between gap-3">
-                            <MetricTile
-                                className="flex-1"
-                                label="Total users"
-                                value={dashboard.data.users.toLocaleString()}
-                                caption={`${dashboard.data.activeUsers.toLocaleString()} active accounts`}
-                                icon="people-outline"
-                                color="#2563EB"
-                                bgColor="#E8F1FF"
-                            />
-                            <MetricTile
-                                className="flex-1"
-                                label="Active accounts"
-                                value={dashboard.data.activeUsers.toLocaleString()}
-                                caption="Currently enabled"
-                                icon="person-outline"
-                                color="#2563EB"
-                                bgColor="#E8F1FF"
-                            />
-                        </View>
-                        <View className="flex-row justify-between gap-2 mt-3">
-                            <MetricTile
-                                className="flex-1"
-                                compact
-                                label="Tickets"
-                                value={String(dashboard.data.openTickets)}
-                                caption="Open + active"
-                                icon="ticket-outline"
-                                color="#2563EB"
-                                bgColor="#E8F1FF"
-                            />
-                            <MetricTile
-                                className="flex-1"
-                                compact
-                                label="Invoices"
-                                value={String(dashboard.data.invoices)}
-                                caption="Total"
-                                icon="receipt-outline"
-                                color="#16A34A"
-                                bgColor="#EAF8EE"
-                            />
-                            <MetricTile
-                                className="flex-1"
-                                compact
-                                label="Unpaid"
-                                value={String(dashboard.data.unpaidInvoices)}
-                                caption="Needs action"
-                                icon="wallet-outline"
-                                color="#EA580C"
-                                bgColor="#FFF1E5"
-                            />
-                            <MetricTile
-                                className="flex-1"
-                                compact
-                                label="Notices"
-                                value={String(dashboard.data.announcements)}
-                                caption="Published"
-                                icon="megaphone-outline"
-                                color="#7C3AED"
-                                bgColor="#F1EAFE"
-                            />
-                        </View>
-                        <Text className="text-[#1E293B] text-lg font-bold mt-6 mb-3">
-                            Quick Actions
-                        </Text>
-                        <View className="flex-row flex-wrap justify-between gap-y-3">
-                            {quickActions.map((action) => (
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-dormly-canvas">
+                <HeaderChrome>
+                    <AdminHeader
+                        title="Admin Overview"
+                        subtitle="Dormitory admin operations at a glance"
+                        rightAction={
+                            <View className="flex-row items-center">
                                 <TouchableOpacity
-                                    key={action.label}
                                     onPress={() =>
-                                        router.push(action.href as Href)
+                                        router.push(
+                                            '/(admin-console)/announcements' as Href
+                                        )
                                     }
-                                    className="w-[48.5%] bg-white rounded-2xl border border-slate-100 p-4 items-center"
+                                    className="w-[48px] h-[48px] rounded-full bg-white/20 items-center justify-center"
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Open notices"
                                 >
-                                    <View className="w-12 h-12 rounded-full bg-[#E8F1FF] items-center justify-center">
-                                        <Ionicons
-                                            name={action.icon}
-                                            size={25}
-                                            color="#2563EB"
-                                        />
-                                    </View>
-                                    <Text className="text-[#1E293B] font-bold mt-3">
-                                        {action.label}
-                                    </Text>
-                                    <Text className="text-[#64748B] text-xs mt-1">
-                                        {action.subtitle}
-                                    </Text>
                                     <Ionicons
-                                        name="chevron-forward"
-                                        size={16}
-                                        color="#2563EB"
-                                        style={{ marginTop: 8 }}
+                                        name="notifications-outline"
+                                        size={24}
+                                        color="white"
                                     />
+                                    <View className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-sky-400 items-center justify-center">
+                                        <Text className="text-white text-[10px] font-bold">
+                                            3
+                                        </Text>
+                                    </View>
                                 </TouchableOpacity>
-                            ))}
-                        </View>
-                        <Text className="text-[#1E293B] text-lg font-bold mt-6">
-                            System States
-                        </Text>
-                        <Text className="text-[#64748B] text-sm mt-1 mb-3">
-                            Current connection and operational status
-                        </Text>
-                        <View className="bg-white rounded-2xl border border-slate-100 p-4 flex-row items-center">
-                            <View className="w-10 h-10 rounded-full bg-emerald-50 items-center justify-center">
+                            </View>
+                        }
+                    />
+                </HeaderChrome>
+                <HeaderScrollView
+                    className="mt-dormly-8 px-dormly-screen"
+                    contentContainerStyle={{
+                        paddingBottom: DormlySpacing[32],
+                        gap: DormlySpacing[16],
+                    }}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={dashboard.isRefetching}
+                            onRefresh={() => void dashboard.refetch()}
+                            tintColor={colors.action.primary}
+                            colors={[colors.action.primary]}
+                        />
+                    }
+                >
+                    {dashboard.isLoading ? (
+                        <AsyncState
+                            kind="loading"
+                            title="Loading system data..."
+                        />
+                    ) : dashboard.isError ? (
+                        <AsyncState
+                            kind={dashboard.data ? 'refresh-error' : 'error'}
+                            title={
+                                dashboard.data
+                                    ? 'Unable to refresh system data'
+                                    : 'Unable to load system data'
+                            }
+                            message="Check your connection and try again."
+                            action={{
+                                label: 'Try again',
+                                onPress: () => void dashboard.refetch(),
+                            }}
+                        />
+                    ) : dashboard.data ? (
+                        <>
+                            <SectionCard
+                                variant="grouped"
+                                className="gap-dormly-12"
+                            >
+                                <SectionHeading title="Accounts" />
+                                <View style={metricLayout}>
+                                    <OverviewMetric
+                                        label="Total users"
+                                        value={displayCount(
+                                            dashboard.data.users,
+                                            true
+                                        )}
+                                        caption={
+                                            typeof dashboard.data
+                                                .activeUsers === 'number' &&
+                                            Number.isFinite(
+                                                dashboard.data.activeUsers
+                                            )
+                                                ? `${dashboard.data.activeUsers.toLocaleString()} active accounts`
+                                                : 'Active count unavailable'
+                                        }
+                                        stacked={stacked}
+                                    />
+                                    <OverviewMetric
+                                        label="Active accounts"
+                                        value={displayCount(
+                                            dashboard.data.activeUsers,
+                                            true
+                                        )}
+                                        caption="Currently enabled"
+                                        stacked={stacked}
+                                    />
+                                </View>
+                            </SectionCard>
+                            <SectionCard
+                                variant="grouped"
+                                className="gap-dormly-12"
+                            >
+                                <SectionHeading title="Operations" />
+                                <View style={metricLayout}>
+                                    <OverviewMetric
+                                        label="Tickets"
+                                        value={displayCount(
+                                            dashboard.data.openTickets
+                                        )}
+                                        caption="Open + active"
+                                        stacked={stacked}
+                                    />
+                                    <OverviewMetric
+                                        label="Invoices"
+                                        value={displayCount(
+                                            dashboard.data.invoices
+                                        )}
+                                        caption="Total"
+                                        stacked={stacked}
+                                    />
+                                </View>
+                                <View style={metricLayout}>
+                                    <OverviewMetric
+                                        label="Unpaid"
+                                        value={displayCount(
+                                            dashboard.data.unpaidInvoices
+                                        )}
+                                        caption="Needs action"
+                                        stacked={stacked}
+                                    />
+                                    <OverviewMetric
+                                        label="Notices"
+                                        value={displayCount(
+                                            dashboard.data.announcements
+                                        )}
+                                        caption="Published"
+                                        stacked={stacked}
+                                    />
+                                </View>
+                            </SectionCard>
+                            <SectionHeading title="Quick Actions" />
+                            <View className="flex-row flex-wrap justify-between gap-y-dormly-12">
+                                {quickActions.map((action) => (
+                                    <OverviewAction
+                                        key={action.label}
+                                        action={action}
+                                        stacked={stacked}
+                                        onPress={() =>
+                                            router.push(action.href as Href)
+                                        }
+                                    />
+                                ))}
+                            </View>
+                            <View className="rounded-dormly-control bg-dormly-status-info p-dormly-12 flex-row items-start gap-dormly-12">
                                 <Ionicons
                                     name="checkmark-circle-outline"
-                                    size={24}
-                                    color="#16A34A"
+                                    size={22}
+                                    color={colors.status.onInfo}
+                                    accessible={false}
                                 />
+                                <View className="flex-1 gap-dormly-4">
+                                    <Text
+                                        style={[
+                                            DormlyTypography.fieldLabel,
+                                            { color: colors.status.onInfo },
+                                        ]}
+                                    >
+                                        Dashboard data loaded
+                                    </Text>
+                                    <Text
+                                        style={[
+                                            DormlyTypography.caption,
+                                            { color: colors.status.onInfo },
+                                        ]}
+                                    >
+                                        Live administrative data is available
+                                        from the latest successful response.
+                                    </Text>
+                                </View>
                             </View>
-                            <View className="flex-1 ml-3">
-                                <Text className="text-[#1E293B] font-bold">
-                                    Backend connected
-                                </Text>
-                                <Text className="text-[#64748B] text-xs mt-1">
-                                    Live administrative data is available.
-                                </Text>
-                            </View>
-                            <View className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                        </View>
-                    </>
-                ) : null}
-            </ScrollView>
-        </View>
+                        </>
+                    ) : (
+                        <AsyncState
+                            kind="unavailable"
+                            title="Dashboard data unavailable"
+                            message="No dashboard response is available. Pull to refresh or try again."
+                            action={{
+                                label: 'Try again',
+                                onPress: () => void dashboard.refetch(),
+                            }}
+                        />
+                    )}
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }
 
-function ErrorCard() {
+/** Presentation-only missing-value guard; no new count or metric calculation. */
+function displayCount(value: number | undefined, locale = false) {
+    return typeof value === 'number' && Number.isFinite(value)
+        ? locale
+            ? value.toLocaleString()
+            : String(value)
+        : 'Not available';
+}
+
+function SectionHeading({ title }: { title: string }) {
     return (
-        <View className="bg-red-50 border border-red-200 rounded-2xl p-5 flex-row items-center">
-            <Ionicons name="warning-outline" size={28} color="#DC2626" />
-            <View className="flex-1 ml-3">
-                <Text className="text-red-700 font-bold">
-                    Unable to load system data
-                </Text>
-                <Text className="text-red-600 text-xs mt-1 leading-4">
-                    Check your connection and try again.
-                </Text>
-            </View>
-        </View>
+        <Text
+            accessibilityRole="header"
+            style={[DormlyTypography.section, { color: colors.text.primary }]}
+        >
+            {title}
+        </Text>
+    );
+}
+
+function OverviewMetric({
+    label,
+    value,
+    caption,
+    stacked,
+}: {
+    label: string;
+    value: string;
+    caption: string;
+    stacked: boolean;
+}) {
+    return (
+        <MetricTile
+            presentation="everyday"
+            label={label}
+            value={value}
+            caption={caption}
+            icon="grid-outline"
+            color={colors.action.primary}
+            bgColor={colors.action.secondary}
+            className={stacked ? 'w-full' : 'flex-1'}
+        />
+    );
+}
+
+function OverviewAction({
+    action,
+    stacked,
+    onPress,
+}: {
+    action: (typeof quickActions)[number];
+    stacked: boolean;
+    onPress: () => void;
+}) {
+    return (
+        <Pressable
+            cssInterop={false}
+            accessibilityRole="button"
+            accessibilityLabel={`${action.label}, ${action.subtitle}`}
+            onPress={onPress}
+            style={({ pressed }) => ({
+                width: stacked ? '100%' : '48%',
+                minHeight: 64,
+                padding: DormlySpacing[12],
+                borderRadius: DormlyRadius.card,
+                backgroundColor: pressed
+                    ? colors.action.secondary
+                    : colors.surface.default,
+            })}
+        >
+            {({ pressed }) => (
+                <View className="flex-row items-center gap-dormly-8">
+                    <View
+                        accessible={false}
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                        style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: 8,
+                            backgroundColor: pressed
+                                ? colors.action.secondaryPressed
+                                : colors.action.secondary,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                        }}
+                    >
+                        <Ionicons
+                            name={action.icon}
+                            size={20}
+                            color={colors.action.primary}
+                        />
+                    </View>
+                    <View className="flex-1 min-w-0 gap-dormly-4">
+                        <Text
+                            style={[
+                                DormlyTypography.fieldLabel,
+                                { color: colors.text.primary },
+                            ]}
+                        >
+                            {action.label}
+                        </Text>
+                        <Text
+                            style={[
+                                DormlyTypography.caption,
+                                { color: colors.text.secondary },
+                            ]}
+                        >
+                            {action.subtitle}
+                        </Text>
+                    </View>
+                    <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={colors.action.onSecondary}
+                        accessible={false}
+                    />
+                </View>
+            )}
+        </Pressable>
     );
 }

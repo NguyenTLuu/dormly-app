@@ -1,0 +1,270 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ts = require('typescript');
+const React = require('react');
+const tokens = require('../src/constants/dormly-tokens');
+function load(file, mocks, warnings = []) {
+    const module = { exports: {} };
+    const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+        compilerOptions: {
+            module: ts.ModuleKind.CommonJS,
+            jsx: ts.JsxEmit.ReactJSX,
+            esModuleInterop: true,
+        },
+    }).outputText;
+    vm.runInNewContext(code, {
+        module,
+        exports: module.exports,
+        console: { warn: (message) => warnings.push(message) },
+        require(name) {
+            if (name in mocks) return mocks[name];
+            const shellMocks = require('./helpers/header-shell-mocks.cjs')(
+                mocks
+            );
+            if (name in shellMocks) return shellMocks[name];
+            if (name === 'react' || name === 'react/jsx-runtime')
+                return require(name);
+            throw Error(`Unexpected import ${name}`);
+        },
+    });
+    return module.exports.default;
+}
+function nodes(node) {
+    return React.isValidElement(node)
+        ? [node, ...React.Children.toArray(node.props.children).flatMap(nodes)]
+        : [];
+}
+const theme = {
+    ...tokens,
+    DormlyTypography: tokens.DormlyTypographyPlatforms.default,
+};
+const native = {
+    ...Object.fromEntries(
+        [
+            'View',
+            'Text',
+            'TouchableOpacity',
+            'ScrollView',
+            'RefreshControl',
+            'StatusBar',
+            'ActivityIndicator',
+        ].map((n) => [n, n])
+    ),
+    useWindowDimensions: () => ({ width: 390, fontScale: 1 }),
+};
+
+test('ADMIN and STAFF actually land on the operational Dashboard, not Admin Console Overview', () => {
+    for (const role of ['ADMIN', 'STAFF']) {
+        const Index = load('src/app/index.tsx', {
+            '@/auth/AuthContext': {
+                useAuth: () => ({
+                    isBootstrapping: false,
+                    isAuthenticated: true,
+                    hasRole: (...roles) => roles.includes(role),
+                    signOut() {},
+                }),
+            },
+            'expo-router': { Redirect: 'Redirect' },
+            'react-native': native,
+        });
+        assert.equal(Index().props.href, '/(admin)/dashboard');
+    }
+});
+
+test('Operational Dashboard retains both queries, real summaries, all nine links, notification inbox and refetches', () => {
+    const options = [],
+        calls = [];
+    const api = { getManagerTickets() {}, getManagerTransfers() {} };
+    const Dashboard = load('src/app/(admin)/dashboard.tsx', {
+        react: { ...React, useMemo: (fn) => fn() },
+        'react-native': native,
+        '@/constants/theme': theme,
+        '@/components/AsyncState': 'AsyncState',
+        '@/components/SectionCard': 'Card',
+        '@/components/manager-dashboard': {
+            ManagerHeader: 'Header',
+            MetricTile: 'Metric',
+            SectionTitle: 'Section',
+            DetailLinkCard: 'Link',
+        },
+        '@/contexts/AppNotificationsContext': {
+            useAppNotifications: () => ({ unread: 7 }),
+        },
+        '@expo/vector-icons': { Ionicons: 'Icon' },
+        'expo-router': {
+            useRouter: () => ({ push: (href) => calls.push(href) }),
+        },
+        '@/api/managerRequestsApi': api,
+        '@tanstack/react-query': {
+            useQuery: (o) => {
+                options.push(o);
+                return {
+                    data:
+                        o.queryKey[0] === 'manager-tickets'
+                            ? [
+                                  { status: 'OPEN' },
+                                  { status: 'IN_PROGRESS' },
+                                  { status: 'CLOSED' },
+                              ]
+                            : [{ status: 'PENDING' }, { status: 'APPROVED' }],
+                    isLoading: false,
+                    isError: false,
+                    refetch: () => calls.push(o.queryKey[0]),
+                };
+            },
+        },
+    });
+    const tree = nodes(Dashboard());
+    assert.deepEqual(
+        options.map((o) => Array.from(o.queryKey)),
+        [['manager-tickets'], ['manager-transfers']]
+    );
+    assert.equal(options[0].queryFn, api.getManagerTickets);
+    assert.equal(options[1].queryFn, api.getManagerTransfers);
+    const metrics = tree.filter((n) => n.type === 'Metric');
+    assert.deepEqual(
+        metrics.map((n) => n.props.value),
+        ['2', '1']
+    );
+    assert.ok(metrics.every((n) => n.props.presentation === undefined));
+    assert.equal(metrics[0].props.caption, '1 pending · 1 in progress');
+    const links = tree.filter((n) => n.type === 'Link');
+    assert.deepEqual(
+        links.map((n) => n.props.href),
+        [
+            '/(admin)/requests',
+            '/(admin)/requests',
+            '/manager-dashboard-details/report-summary',
+            '/manager-dashboard-details/room-overview',
+            '/manager-dashboard-details/issue-complaint-stats',
+            '/admin-details/invoices',
+            '/manager-dashboard-details/notifications',
+            '/manager-dashboard-details/noticeboard',
+            '/manager-dashboard-details/account-requests',
+        ]
+    );
+    assert.ok(links.every((n) => n.props.presentation === undefined));
+    assert.ok(
+        tree
+            .filter((n) => n.type === 'Card')
+            .every((n) => n.props.variant === undefined)
+    );
+    const bell = tree.find((n) => n.type === 'Header').props.rightAction;
+    assert.ok(
+        nodes(bell).some((n) => n.type === 'Text' && n.props.children === 7)
+    );
+    bell.props.onPress();
+    assert.equal(calls.pop(), '/manager-dashboard-details/notification-inbox');
+    tree.find(
+        (n) => n.type === 'ScrollView'
+    ).props.refreshControl.props.onRefresh();
+    assert.deepEqual(calls, ['manager-tickets', 'manager-transfers']);
+});
+
+test('Actual SVG gradient parser reproduces .57 string warning and accepts both corrected header stops', () => {
+    const warnings = [];
+    const extract = load(
+        'node_modules/react-native-svg/src/lib/extract/extractGradient.ts',
+        {
+            'react-native': { processColor: () => 0xff000000 },
+            './extractOpacity': () => 1,
+            './extractTransform': () => [],
+            '../units': { objectBoundingBox: 0 },
+        },
+        warnings
+    );
+    extract(
+        {
+            id: 'broken',
+            children: [
+                React.createElement('Stop', {
+                    offset: '.57',
+                    stopColor: '#3474CB',
+                }),
+            ],
+        },
+        {}
+    );
+    assert.ok(
+        warnings.some((w) =>
+            w.includes('".57" is not a valid number or percentage string.')
+        )
+    );
+    warnings.length = 0;
+    const Header = load('src/components/DormlyHeader.tsx', {
+        react: {
+            ...React,
+            useId: () => 'gradient-id',
+            useState: (initial) => [
+                typeof initial === 'function' ? initial() : initial,
+                () => {},
+            ],
+            useEffect() {},
+            useCallback: (fn) => fn,
+        },
+        'react-native': {
+            ...native,
+            StyleSheet: { create: (styles) => styles, absoluteFill: {} },
+        },
+        '@expo/vector-icons': { Ionicons: 'Icon' },
+        'expo-router': { useFocusEffect() {} },
+        './ScrollHeaderScope': { useScrollHeader: () => null },
+        'react-native-safe-area-context': {
+            useSafeAreaInsets: () => ({ top: 24, bottom: 0 }),
+        },
+        'react-native-svg': {
+            __esModule: true,
+            default: 'Svg',
+            Defs: 'Defs',
+            LinearGradient: 'LinearGradient',
+            Stop: 'Stop',
+            Path: 'Path',
+            Rect: 'Rect',
+        },
+    });
+    const gradients = nodes(Header({ title: 'Dashboard' })).filter(
+        (n) => n.type === 'LinearGradient'
+    );
+    assert.equal(gradients.length, 2);
+    for (const gradient of gradients) {
+        const stops = React.Children.toArray(gradient.props.children);
+        assert.equal(stops[1].props.offset, 0.57);
+        const parsed = extract({ ...gradient.props, children: stops }, {});
+        assert.deepEqual(
+            Array.from(parsed.gradient).filter((_, index) => index % 2 === 0),
+            [0, 0.57, 1]
+        );
+    }
+    assert.deepEqual(warnings, []);
+});
+
+test('Restored DetailLinkCard keeps legacy visual and original Link/asChild destination', () => {
+    const Card = load('src/components/manager-dashboard/DetailLinkCard.tsx', {
+        'react-native': native,
+        'expo-router': { Link: 'Link' },
+        '@expo/vector-icons': { Ionicons: 'Icon' },
+    });
+    const props = {
+        href: '/(admin)/requests',
+        title: 'Tickets',
+        subtitle: 'Maintenance',
+        icon: 'ticket-outline',
+        accentColor: '#F97316',
+        rightText: '2 open',
+    };
+    const card = Card(props);
+    assert.equal(
+        card.props.children.props.className,
+        'flex-row items-center py-3.5 border-b border-gray-100'
+    );
+    assert.equal(card.props.href, props.href);
+    assert.equal(card.props.asChild, true);
+    const text = nodes(card)
+        .filter((n) => n.type === 'Text')
+        .map((n) => n.props.children)
+        .join(' ');
+    for (const value of ['Tickets', 'Maintenance', '2 open'])
+        assert.ok(text.includes(value));
+});

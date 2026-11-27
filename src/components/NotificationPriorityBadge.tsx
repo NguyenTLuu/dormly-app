@@ -1,3 +1,4 @@
+import DomainStatusBadge from '@/components/DomainStatusBadge';
 import {
     notificationPalette,
     type InboxPriority,
@@ -7,10 +8,13 @@ import { Text, View } from 'react-native';
 
 export default function NotificationPriorityBadge({
     priority,
+    variant = 'legacy',
 }: {
     priority?: InboxPriority;
+    variant?: 'legacy' | 'everyday';
 }) {
     if (!priority) return null;
+    if (variant === 'everyday') return <DomainStatusBadge domain="notificationPriority" value={priority} />;
     const palette = notificationPalette(priority);
     return (
         <View

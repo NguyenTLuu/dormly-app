@@ -1,4 +1,7 @@
-import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+
 import { StudentRequestHeader } from '@/components/student-requests';
 import { changeStudentPassword } from '@/api/studentProfileApi';
 import { useAuth } from '@/auth/AuthContext';
@@ -6,12 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import {
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 export default function StudentChangePasswordScreen() {
@@ -65,71 +63,73 @@ export default function StudentChangePasswordScreen() {
     };
 
     return (
-        <View
-            className="flex-1 bg-[#F4FAFD]"
-        >
-            <ScrollView
-                className="flex-1"
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: 140 }}
-            >
-                <StudentRequestHeader
-                    title="Change password"
-                    subtitle="Create a strong password for your account"
-                    color="#2563EB"
-                />
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <StudentRequestHeader
+                        title="Change password"
+                        subtitle="Create a strong password for your account"
+                        color="#2563EB"
+                    />
+                </HeaderChrome>
+                <HeaderScrollView
+                    keyboardAware
+                    className="flex-1"
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{ paddingBottom: 140 }}
+                >
+                    <View className="px-4 pt-5">
+                        <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl">
+                            <PasswordInput
+                                label="Current password"
+                                value={currentPassword}
+                                visible={visibleFields.includes('current')}
+                                onChangeText={setCurrentPassword}
+                                onToggle={() => toggleVisibility('current')}
+                            />
+                            <PasswordInput
+                                label="New password"
+                                value={newPassword}
+                                visible={visibleFields.includes('new')}
+                                onChangeText={setNewPassword}
+                                onToggle={() => toggleVisibility('new')}
+                            />
+                            <PasswordInput
+                                label="Confirm new password"
+                                value={confirmPassword}
+                                visible={visibleFields.includes('confirm')}
+                                onChangeText={setConfirmPassword}
+                                onToggle={() => toggleVisibility('confirm')}
+                                isLast
+                            />
+                        </View>
 
-                <View className="px-4 pt-5">
-                    <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl">
-                        <PasswordInput
-                            label="Current password"
-                            value={currentPassword}
-                            visible={visibleFields.includes('current')}
-                            onChangeText={setCurrentPassword}
-                            onToggle={() => toggleVisibility('current')}
-                        />
-                        <PasswordInput
-                            label="New password"
-                            value={newPassword}
-                            visible={visibleFields.includes('new')}
-                            onChangeText={setNewPassword}
-                            onToggle={() => toggleVisibility('new')}
-                        />
-                        <PasswordInput
-                            label="Confirm new password"
-                            value={confirmPassword}
-                            visible={visibleFields.includes('confirm')}
-                            onChangeText={setConfirmPassword}
-                            onToggle={() => toggleVisibility('confirm')}
-                            isLast
-                        />
+                        <View className="bg-blue-50 rounded-3xl p-4 mt-4">
+                            <Text className="text-blue-900 text-sm font-bold">
+                                Password requirements
+                            </Text>
+                            <Requirement text="At least 8 characters" />
+                            <Requirement text="Different from your current password" />
+                            <Requirement text="Use letters, numbers, and symbols" />
+                        </View>
+
+                        <TouchableOpacity
+                            activeOpacity={0.8}
+                            onPress={handleChangePassword}
+                            disabled={changePassword.isPending}
+                            className={`rounded-2xl py-4 items-center mt-5 ${changePassword.isPending ? 'bg-blue-300' : 'bg-blue-600'}`}
+                        >
+                            <Text className="text-white text-base font-bold">
+                                {changePassword.isPending
+                                    ? 'Updating password...'
+                                    : 'Update password'}
+                            </Text>
+                        </TouchableOpacity>
                     </View>
-
-                    <View className="bg-blue-50 rounded-3xl p-4 mt-4">
-                        <Text className="text-blue-900 text-sm font-bold">
-                            Password requirements
-                        </Text>
-                        <Requirement text="At least 8 characters" />
-                        <Requirement text="Different from your current password" />
-                        <Requirement text="Use letters, numbers, and symbols" />
-                    </View>
-
-                    <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={handleChangePassword}
-                        disabled={changePassword.isPending}
-                        className={`rounded-2xl py-4 items-center mt-5 ${changePassword.isPending ? 'bg-blue-300' : 'bg-blue-600'}`}
-                    >
-                        <Text className="text-white text-base font-bold">
-                            {changePassword.isPending
-                                ? 'Updating password...'
-                                : 'Update password'}
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-            </ScrollView>
-        </View>
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }
 

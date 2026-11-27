@@ -1,3 +1,8 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+import AsyncState, { type AsyncPresentation } from '@/components/AsyncState';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import { StudentRequestHeader } from '@/components/student-requests';
 import { useRouter } from 'expo-router';
@@ -25,34 +30,39 @@ export default function ServicePage({
 }) {
     const router = useRouter();
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <StudentRequestHeader
-                title={title}
-                subtitle={subtitle}
-                color="#2563EB"
-                onBack={() =>
-                    router.canGoBack()
-                        ? router.back()
-                        : router.replace('/(user)/home')
-                }
-            />
-            <ScrollView
-                contentContainerStyle={{
-                    padding: 16,
-                    paddingBottom: 40,
-                    gap: 16,
-                }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={refreshing}
-                        onRefresh={onRefresh}
-                        tintColor="#2563EB"
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <StudentRequestHeader
+                        title={title}
+                        subtitle={subtitle}
+                        color="#2563EB"
+                        onBack={() =>
+                            router.canGoBack()
+                                ? router.back()
+                                : router.replace('/(user)/home')
+                        }
                     />
-                }
-            >
-                {children}
-            </ScrollView>
-        </View>
+                </HeaderChrome>
+                <HeaderScrollView
+                    keyboardAware
+                    contentContainerStyle={{
+                        padding: 16,
+                        paddingBottom: 40,
+                        gap: 16,
+                    }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={refreshing}
+                            onRefresh={onRefresh}
+                            tintColor="#2563EB"
+                        />
+                    }
+                >
+                    {children}
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }
 
@@ -61,12 +71,29 @@ export function ServiceState({
     title,
     message,
     retry,
+    actionLabel,
+    ...presentation
 }: {
     loading?: boolean;
     title: string;
     message?: string;
     retry?: () => void;
-}) {
+    actionLabel?: string;
+} & AsyncPresentation) {
+    if (presentation.variant === 'everyday')
+        return (
+            <AsyncState
+                kind={presentation.kind}
+                title={title}
+                message={message}
+                announcement={presentation.announcement}
+                action={
+                    retry
+                        ? { label: actionLabel ?? 'Try again', onPress: retry }
+                        : undefined
+                }
+            />
+        );
     return (
         <View className="bg-white rounded-2xl p-5 gap-3">
             {loading ? <ActivityIndicator color="#2563EB" /> : null}
@@ -97,24 +124,28 @@ export function ServiceFilters({
     onChange: (value: string) => void;
 }) {
     return (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View className="flex-row gap-2">
-                {values.map(({ value, label }) => (
-                    <TouchableOpacity
-                        key={value}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: value === selected }}
-                        onPress={() => onChange(value)}
-                        className={`px-4 py-3 rounded-full ${value === selected ? 'bg-blue-600' : 'bg-white'}`}
-                    >
-                        <Text
-                            className={`text-xs font-bold ${value === selected ? 'text-white' : 'text-slate-600'}`}
+        <ScrollHeaderFilters>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View className="flex-row gap-2">
+                    {values.map(({ value, label }) => (
+                        <TouchableOpacity
+                            key={value}
+                            accessibilityRole="button"
+                            accessibilityState={{
+                                selected: value === selected,
+                            }}
+                            onPress={() => onChange(value)}
+                            className={`px-4 py-3 rounded-full ${value === selected ? 'bg-blue-600' : 'bg-white'}`}
                         >
-                            {label}
-                        </Text>
-                    </TouchableOpacity>
-                ))}
-            </View>
-        </ScrollView>
+                            <Text
+                                className={`text-xs font-bold ${value === selected ? 'text-white' : 'text-slate-600'}`}
+                            >
+                                {label}
+                            </Text>
+                        </TouchableOpacity>
+                    ))}
+                </View>
+            </ScrollView>
+        </ScrollHeaderFilters>
     );
 }

@@ -1,3 +1,6 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
 import {
     getStudentDocuments,
     uploadStudentDocument,
@@ -22,7 +25,6 @@ import React, { useState, useCallback } from 'react';
 import {
     ActivityIndicator,
     RefreshControl,
-    ScrollView,
     Text,
     TouchableOpacity,
     View,
@@ -118,82 +120,91 @@ export default function StudentDocumentsScreen() {
     };
 
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <ScrollView
-                className="flex-1"
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: 32 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={documents.isRefetching}
-                        onRefresh={() => void documents.refetch()}
-                        tintColor="#2563EB"
-                        colors={['#2563EB']}
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <StudentRequestHeader
+                        title="Personal documents"
+                        subtitle="Upload and manage required identity documents"
+                        color="#2563EB"
                     />
-                }
-            >
-                <StudentRequestHeader
-                    title="Personal documents"
-                    subtitle="Upload and manage required identity documents"
-                    color="#2563EB"
-                />
-                <View className="px-4 pt-5">
-                    <View className="bg-blue-50 rounded-3xl p-4 flex-row items-start">
-                        <Ionicons
-                            name="shield-checkmark-outline"
-                            size={22}
-                            color="#2563EB"
+                </HeaderChrome>
+                <HeaderScrollView
+                    className="flex-1"
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{ paddingBottom: 32 }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={documents.isRefetching}
+                            onRefresh={() => void documents.refetch()}
+                            tintColor="#2563EB"
+                            colors={['#2563EB']}
                         />
-                        <View className="ml-3 flex-1">
-                            <Text className="text-blue-900 text-sm font-bold">
-                                Secure document upload
-                            </Text>
-                            <Text className="text-blue-700 text-xs font-medium leading-5 mt-1">
-                                View your submitted images below. Upload PNG,
-                                JPEG, GIF or WebP images up to 5 MB. New files
-                                are submitted as pending until dormitory staff
-                                review them.
-                            </Text>
+                    }
+                >
+                    <View className="px-4 pt-5">
+                        <View className="bg-blue-50 rounded-3xl p-4 flex-row items-start">
+                            <Ionicons
+                                name="shield-checkmark-outline"
+                                size={22}
+                                color="#2563EB"
+                            />
+                            <View className="ml-3 flex-1">
+                                <Text className="text-blue-900 text-sm font-bold">
+                                    Secure document upload
+                                </Text>
+                                <Text className="text-blue-700 text-xs font-medium leading-5 mt-1">
+                                    View your submitted images below. Upload
+                                    PNG, JPEG, GIF or WebP images up to 5 MB.
+                                    New files are submitted as pending until
+                                    dormitory staff review them.
+                                </Text>
+                            </View>
                         </View>
-                    </View>
 
-                    {documents.isLoading ? (
-                        <ActivityIndicator color="#2563EB" className="mt-8" />
-                    ) : null}
-                    {documents.isError ? (
-                        <View className="bg-red-50 border border-red-100 rounded-2xl p-4 mt-4">
-                            <Text className="text-red-700 text-sm font-semibold">
-                                Could not load your documents. Pull down to try
-                                again.
-                            </Text>
-                        </View>
-                    ) : null}
-                    {documentDefinitions.map((definition) => (
-                        <DocumentUploadCard
-                            key={definition.type}
-                            definition={definition}
-                            document={documents.data?.find(
-                                (item) => item.documentType === definition.type
-                            )}
-                            busy={upload.isPending}
-                            onUpload={() => handleUpload(definition.type)}
-                            onView={() => {
-                                const document = documents.data?.find(
+                        {documents.isLoading ? (
+                            <ActivityIndicator
+                                color="#2563EB"
+                                className="mt-8"
+                            />
+                        ) : null}
+                        {documents.isError ? (
+                            <View className="bg-red-50 border border-red-100 rounded-2xl p-4 mt-4">
+                                <Text className="text-red-700 text-sm font-semibold">
+                                    Could not load your documents. Pull down to
+                                    try again.
+                                </Text>
+                            </View>
+                        ) : null}
+                        {documentDefinitions.map((definition) => (
+                            <DocumentUploadCard
+                                key={definition.type}
+                                definition={definition}
+                                document={documents.data?.find(
                                     (item) =>
                                         item.documentType === definition.type
-                                );
-                                if (document) setPreview(document);
-                            }}
-                        />
-                    ))}
-                </View>
-            </ScrollView>
-            <ResidentDocumentPreview
-                document={preview}
-                onClose={() => setPreview(null)}
-                personal
-            />
-        </View>
+                                )}
+                                busy={upload.isPending}
+                                onUpload={() => handleUpload(definition.type)}
+                                onView={() => {
+                                    const document = documents.data?.find(
+                                        (item) =>
+                                            item.documentType ===
+                                            definition.type
+                                    );
+                                    if (document) setPreview(document);
+                                }}
+                            />
+                        ))}
+                    </View>
+                </HeaderScrollView>
+                <ResidentDocumentPreview
+                    document={preview}
+                    onClose={() => setPreview(null)}
+                    personal
+                />
+            </View>
+        </ScrollHeaderScope>
     );
 }
 

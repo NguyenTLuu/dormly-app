@@ -1,0 +1,45 @@
+import type { ManagedNode } from '@/types/roomManagement';
+import { ManagementFilterPanel } from './ManagementListControls';
+
+export default function ManagementFilters({
+    blockId,
+    floorId,
+    blocks,
+    floors,
+    onBlockChange,
+    onFloorChange,
+}: {
+    blockId: string;
+    floorId: string;
+    blocks: ManagedNode[];
+    floors: ManagedNode[];
+    onBlockChange: (id: string) => void;
+    onFloorChange: (id: string) => void;
+}) {
+    const options = (items: ManagedNode[]) => [
+        { value: '', label: 'All' },
+        ...items.map((item) => ({ value: item.id, label: item.name })),
+    ];
+    return (
+        <ManagementFilterPanel
+            groups={[
+                {
+                    id: 'building',
+                    label: 'Building / Block',
+                    icon: 'business-outline',
+                    value: blockId,
+                    options: options(blocks),
+                    onChange: onBlockChange,
+                },
+                {
+                    id: 'floor',
+                    label: 'Floor',
+                    icon: 'layers-outline',
+                    value: floorId,
+                    options: options(floors),
+                    onChange: onFloorChange,
+                },
+            ]}
+        />
+    );
+}

@@ -1,3 +1,16 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { HeaderLayout } from '@/components/HeaderMotion';
+import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
+import ScrollHeaderControls from '@/components/ScrollHeaderControls';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+import {
+    ManagementFilterPanel,
+    ManagementListTabs,
+} from '@/components/manager-management/ManagementListControls';
+import { useAuth } from '@/auth/AuthContext';
+import ResidentAccountEditor from '@/components/manager-management/ResidentAccountEditor';
+import { canManageResidentAccount } from '@/utils/resident-account-form';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import {
     getResidentDocuments,
@@ -19,7 +32,6 @@ import { useRouter } from 'expo-router';
 import {
     ActivityIndicator,
     Modal,
-    RefreshControl,
     Text,
     TextInput,
     TouchableOpacity,
@@ -40,6 +52,11 @@ const documentStatuses: DocumentStatusFilter[] = [
 
 export default function ResidentScreen() {
     const router = useRouter();
+    const { hasRole, session } = useAuth();
+    const isAdmin = hasRole('ADMIN');
+    const [accountEditor, setAccountEditor] = useState<{
+        user?: ResidentUser;
+    } | null>(null);
     const [tab, setTab] = useState<ResidentTab>('accounts');
     const [accountQuery, setAccountQuery] = useState('');
     const [accountStatus, setAccountStatus] =
@@ -173,173 +190,289 @@ export default function ResidentScreen() {
     const activeQuery = tab === 'accounts' ? users : documents;
 
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <ManagerHeader
-                title="Residents"
-                subtitle="Manage accounts and verify resident documents"
-            />
-            <ScrollView
-                className="-mt-8 px-4"
-                contentContainerStyle={{ paddingBottom: 32 }}
-                showsVerticalScrollIndicator={false}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={activeQuery.isRefetching}
-                        onRefresh={() => void refresh()}
-                        tintColor={tab === 'accounts' ? '#2563EB' : '#7C3AED'}
-                        colors={[tab === 'accounts' ? '#2563EB' : '#7C3AED']}
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <ManagerHeader
+                        title="Residents"
+                        subtitle="Manage accounts and verify resident documents"
+                        rightAction={
+                            canManageResidentAccount(
+                                isAdmin,
+                                session?.userId
+                            ) ? (
+                                <TouchableOpacity
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Create account"
+                                    activeOpacity={0.75}
+                                    onPress={() => {
+                                        if (hasRole('ADMIN'))
+                                            setAccountEditor({});
+                                    }}
+                                    className="min-h-11 flex-row items-center gap-2 rounded-xl border border-white/40 px-3 py-2"
+                                >
+                                    <Ionicons
+                                        name="person-add-outline"
+                                        size={19}
+                                        color="white"
+                                        accessible={false}
+                                    />
+                                    <Text className="text-white text-sm font-semibold">
+                                        New
+                                    </Text>
+                                </TouchableOpacity>
+                            ) : undefined
+                        }
                     />
-                }
-            >
-                <ResidentTabs value={tab} onChange={setTab} />
-                {tab === 'accounts' ? (
-                    <>
-                        <SearchField
-                            value={accountQuery}
-                            onChangeText={setAccountQuery}
-                            placeholder="Search name, email, phone or role"
-                            accent="#2563EB"
-                        />
-                        <FilterChips
-                            label="Account status"
-                            values={['ALL', 'ACTIVE', 'INACTIVE']}
-                            selected={accountStatus}
-                            onChange={(value) =>
-                                setAccountStatus(value as AccountStatusFilter)
+                    <HeaderLayout
+                        style={{
+                            paddingHorizontal: 16,
+                            paddingTop: 8,
+                            paddingBottom: 8,
+                            backgroundColor: '#F4FAFD',
+                        }}
+                    >
+                        <ResidentTabs value={tab} onChange={setTab} />
+                    </HeaderLayout>
+                    {tab === 'accounts' ? (
+                        <ScrollHeaderControls
+                            search={
+                                <SearchField
+                                    value={accountQuery}
+                                    onChangeText={setAccountQuery}
+                                    placeholder="Search name, email, phone or role"
+                                    accent="#2563EB"
+                                />
                             }
-                            palette={accountPalette}
-                        />
-                        <FilterChips
-                            label="Role"
-                            values={roles}
-                            selected={roleFilter}
-                            onChange={setRoleFilter}
-                            palette={rolePalette}
-                        />
-                        <SectionTitle
-                            label={`Accounts (${accountItems.length})`}
-                        />
-                        {users.isLoading ? <Loading /> : null}
-                        {users.isError ? (
-                            <LoadError label="Could not load resident accounts." />
-                        ) : null}
-                        <View className="gap-3">
-                            {accountItems.map((user) => (
-                                <AccountCard
-                                    key={user.id}
-                                    user={user}
-                                    busy={toggleAccount.isPending}
-                                    onToggle={() =>
-                                        toggleAccount.mutate(user.id)
-                                    }
-                                    onOpen={() =>
-                                        router.push({
-                                            pathname:
-                                                '/manager-details/student/[id]',
-                                            params: { id: user.id },
-                                        })
-                                    }
+                            filters={
+                                <ManagementFilterPanel
+                                    groups={[
+                                        {
+                                            id: 'account-status',
+                                            label: 'Account status',
+                                            icon: 'filter-outline',
+                                            value: accountStatus,
+                                            options: [
+                                                'ALL',
+                                                'ACTIVE',
+                                                'INACTIVE',
+                                            ].map((value) => ({
+                                                value,
+                                                label: formatLabel(value),
+                                            })),
+                                            onChange: (value) =>
+                                                setAccountStatus(
+                                                    value as AccountStatusFilter
+                                                ),
+                                        },
+                                        {
+                                            id: 'role',
+                                            label: 'Role',
+                                            icon: 'people-outline',
+                                            value: roleFilter,
+                                            options: roles.map((value) => ({
+                                                value,
+                                                label: formatLabel(value),
+                                            })),
+                                            onChange: setRoleFilter,
+                                        },
+                                    ]}
                                 />
-                            ))}
-                            {!users.isLoading &&
-                            !users.isError &&
-                            accountItems.length === 0 ? (
-                                <EmptyState
-                                    label="No accounts match these filters."
-                                    icon="people-outline"
-                                />
-                            ) : null}
-                        </View>
-                    </>
-                ) : (
-                    <>
-                        <SearchField
-                            value={documentQuery}
-                            onChangeText={setDocumentQuery}
-                            placeholder="Search resident or document type"
-                            accent="#7C3AED"
-                        />
-                        <FilterChips
-                            label="Review status"
-                            values={documentStatuses}
-                            selected={documentStatus}
-                            onChange={(value) =>
-                                setDocumentStatus(value as DocumentStatusFilter)
                             }
-                            palette={documentStatusPalette}
                         />
-                        <FilterChips
-                            label="Document type"
-                            values={documentTypes}
-                            selected={documentType}
-                            onChange={setDocumentType}
-                            palette={documentTypePalette}
+                    ) : (
+                        <ScrollHeaderControls
+                            search={
+                                <SearchField
+                                    value={documentQuery}
+                                    onChangeText={setDocumentQuery}
+                                    placeholder="Search resident or document type"
+                                    accent="#7C3AED"
+                                />
+                            }
+                            filters={
+                                <ManagementFilterPanel
+                                    tone="purple"
+                                    groups={[
+                                        {
+                                            id: 'review-status',
+                                            label: 'Review status',
+                                            icon: 'filter-outline',
+                                            value: documentStatus,
+                                            options: documentStatuses.map(
+                                                (value) => ({
+                                                    value,
+                                                    label: formatLabel(value),
+                                                })
+                                            ),
+                                            onChange: (value) =>
+                                                setDocumentStatus(
+                                                    value as DocumentStatusFilter
+                                                ),
+                                        },
+                                        {
+                                            id: 'document-type',
+                                            label: 'Document type',
+                                            icon: 'document-outline',
+                                            value: documentType,
+                                            options: documentTypes.map(
+                                                (value) => ({
+                                                    value,
+                                                    label: formatLabel(value),
+                                                })
+                                            ),
+                                            onChange: setDocumentType,
+                                        },
+                                    ]}
+                                />
+                            }
                         />
+                    )}
+                </HeaderChrome>
+                <HeaderScrollView
+                    stickyHeaderIndices={[0]}
+                    keyboardAware
+                    className="mt-2 px-4"
+                    contentContainerStyle={{ paddingBottom: 32 }}
+                    showsVerticalScrollIndicator={false}
+                >
+                    <View
+                        nativeID="resident-refresh-row"
+                        style={{ backgroundColor: '#F4FAFD' }}
+                    >
                         <SectionTitle
-                            label={`Documents (${documentItems.length})`}
+                            label={
+                                tab === 'accounts'
+                                    ? `Accounts (${accountItems.length})`
+                                    : `Documents (${documentItems.length})`
+                            }
+                            onRefresh={() => void refresh()}
+                            busy={activeQuery.isFetching}
+                            tone={tab === 'documents' ? 'purple' : 'blue'}
                         />
-                        {documents.isLoading ? (
-                            <Loading color="#7C3AED" />
-                        ) : null}
-                        {documents.isError ? (
-                            <LoadError label="Could not load resident documents." />
-                        ) : null}
-                        <View className="gap-3">
-                            {documentItems.map((document) => (
-                                <DocumentCard
-                                    key={document.id}
-                                    document={document}
-                                    busy={updateDocument.isPending}
-                                    reviewed={viewedDocuments.has(
-                                        `${document.id}:${document.fileUrl}`
-                                    )}
-                                    onView={() => setPreviewDocument(document)}
-                                    onApprove={() =>
-                                        updateDocument.mutate({
-                                            id: document.id,
-                                            status: 'APPROVED',
-                                        })
-                                    }
-                                    onReject={() =>
-                                        setRejectingDocument(document)
-                                    }
-                                />
-                            ))}
-                            {!documents.isLoading &&
-                            !documents.isError &&
-                            documentItems.length === 0 ? (
-                                <EmptyState
-                                    label="No documents match these filters."
-                                    icon="document-text-outline"
-                                />
+                    </View>
+                    {tab === 'accounts' ? (
+                        <>
+                            {users.isLoading ? <Loading /> : null}
+                            {users.isError ? (
+                                <LoadError label="Could not load resident accounts." />
                             ) : null}
-                        </View>
-                    </>
-                )}
-            </ScrollView>
-            <RejectDocumentModal
-                document={rejectingDocument}
-                busy={updateDocument.isPending}
-                onClose={() => setRejectingDocument(null)}
-                onConfirm={(reason) =>
-                    rejectingDocument &&
-                    updateDocument.mutate({
-                        id: rejectingDocument.id,
-                        status: 'REJECTED',
-                        rejectReason: reason,
-                    })
-                }
-            />
-            <ResidentDocumentPreview
-                document={previewDocument}
-                onClose={() => setPreviewDocument(null)}
-                onViewed={(item) =>
-                    setViewedDocuments((current) =>
-                        new Set(current).add(`${item.id}:${item.fileUrl}`)
-                    )
-                }
-            />
-        </View>
+                            <View className="gap-3">
+                                {accountItems.map((user) => (
+                                    <AccountCard
+                                        key={user.id}
+                                        user={user}
+                                        busy={toggleAccount.isPending}
+                                        onEditRoles={
+                                            canManageResidentAccount(
+                                                isAdmin,
+                                                session?.userId,
+                                                user.id
+                                            )
+                                                ? () => {
+                                                      if (hasRole('ADMIN'))
+                                                          setAccountEditor({
+                                                              user,
+                                                          });
+                                                  }
+                                                : undefined
+                                        }
+                                        onToggle={() =>
+                                            toggleAccount.mutate(user.id)
+                                        }
+                                        onOpen={() =>
+                                            router.push({
+                                                pathname:
+                                                    '/manager-details/student/[id]',
+                                                params: { id: user.id },
+                                            })
+                                        }
+                                    />
+                                ))}
+                                {!users.isLoading &&
+                                !users.isError &&
+                                accountItems.length === 0 ? (
+                                    <EmptyState
+                                        label="No accounts match these filters."
+                                        icon="people-outline"
+                                    />
+                                ) : null}
+                            </View>
+                        </>
+                    ) : (
+                        <>
+                            {documents.isLoading ? (
+                                <Loading color="#7C3AED" />
+                            ) : null}
+                            {documents.isError ? (
+                                <LoadError label="Could not load resident documents." />
+                            ) : null}
+                            <View className="gap-3">
+                                {documentItems.map((document) => (
+                                    <DocumentCard
+                                        key={document.id}
+                                        document={document}
+                                        busy={updateDocument.isPending}
+                                        reviewed={viewedDocuments.has(
+                                            `${document.id}:${document.fileUrl}`
+                                        )}
+                                        onView={() =>
+                                            setPreviewDocument(document)
+                                        }
+                                        onApprove={() =>
+                                            updateDocument.mutate({
+                                                id: document.id,
+                                                status: 'APPROVED',
+                                            })
+                                        }
+                                        onReject={() =>
+                                            setRejectingDocument(document)
+                                        }
+                                    />
+                                ))}
+                                {!documents.isLoading &&
+                                !documents.isError &&
+                                documentItems.length === 0 ? (
+                                    <EmptyState
+                                        label="No documents match these filters."
+                                        icon="document-text-outline"
+                                    />
+                                ) : null}
+                            </View>
+                        </>
+                    )}
+                </HeaderScrollView>
+                <RejectDocumentModal
+                    document={rejectingDocument}
+                    busy={updateDocument.isPending}
+                    onClose={() => setRejectingDocument(null)}
+                    onConfirm={(reason) =>
+                        rejectingDocument &&
+                        updateDocument.mutate({
+                            id: rejectingDocument.id,
+                            status: 'REJECTED',
+                            rejectReason: reason,
+                        })
+                    }
+                />
+                <ResidentDocumentPreview
+                    document={previewDocument}
+                    onClose={() => setPreviewDocument(null)}
+                    onViewed={(item) =>
+                        setViewedDocuments((current) =>
+                            new Set(current).add(`${item.id}:${item.fileUrl}`)
+                        )
+                    }
+                />
+                {isAdmin && accountEditor ? (
+                    <ResidentAccountEditor
+                        key={accountEditor.user?.id ?? 'new-account'}
+                        user={accountEditor.user}
+                        onClose={() => setAccountEditor(null)}
+                    />
+                ) : null}
+            </View>
+        </ScrollHeaderScope>
     );
 }
 
@@ -350,53 +483,24 @@ function ResidentTabs({
     value: ResidentTab;
     onChange: (value: ResidentTab) => void;
 }) {
-    const tabs: {
-        value: ResidentTab;
-        label: string;
-        icon: keyof typeof Ionicons.glyphMap;
-        color: string;
-    }[] = [
-        {
-            value: 'accounts',
-            label: 'Accounts',
-            icon: 'people-outline',
-            color: '#2563EB',
-        },
-        {
-            value: 'documents',
-            label: 'Documents',
-            icon: 'document-text-outline',
-            color: '#7C3AED',
-        },
-    ];
     return (
-        <View className="bg-white rounded-2xl p-1.5 flex-row border border-slate-100">
-            {tabs.map((tab) => {
-                const active = value === tab.value;
-                return (
-                    <TouchableOpacity
-                        key={tab.value}
-                        onPress={() => onChange(tab.value)}
-                        className="flex-1 rounded-xl py-3 flex-row items-center justify-center"
-                        style={{
-                            backgroundColor: active ? tab.color : 'transparent',
-                        }}
-                    >
-                        <Ionicons
-                            name={tab.icon}
-                            size={18}
-                            color={active ? '#FFFFFF' : tab.color}
-                        />
-                        <Text
-                            className="ml-2 font-bold"
-                            style={{ color: active ? '#FFFFFF' : tab.color }}
-                        >
-                            {tab.label}
-                        </Text>
-                    </TouchableOpacity>
-                );
-            })}
-        </View>
+        <ManagementListTabs
+            value={value}
+            onChange={onChange}
+            options={[
+                {
+                    value: 'accounts',
+                    label: 'Accounts',
+                    icon: 'people-outline',
+                },
+                {
+                    value: 'documents',
+                    label: 'Documents',
+                    tone: 'purple',
+                    icon: 'document-text-outline',
+                },
+            ]}
+        />
     );
 }
 
@@ -412,7 +516,7 @@ function SearchField({
     accent: string;
 }) {
     return (
-        <View className="bg-white rounded-2xl px-3 py-1.5 mt-4 border border-slate-100 flex-row items-center">
+        <View className="bg-white rounded-2xl px-3 py-1.5 border border-slate-100 flex-row items-center">
             <Ionicons name="search-outline" size={21} color={accent} />
             <TextInput
                 value={value}
@@ -425,69 +529,24 @@ function SearchField({
     );
 }
 
-function FilterChips({
+function SectionTitle({
     label,
-    values,
-    selected,
-    onChange,
-    palette,
+    onRefresh,
+    busy,
+    tone = 'blue',
 }: {
     label: string;
-    values: string[];
-    selected: string;
-    onChange: (value: string) => void;
-    palette: (value: string) => {
-        background: string;
-        border: string;
-        text: string;
-    };
+    onRefresh: () => void;
+    busy: boolean;
+    tone?: 'blue' | 'purple';
 }) {
     return (
-        <View className="mt-4">
-            <Text className="text-[#475569] text-xs font-bold mb-2">
+        <View className="flex-row items-center justify-between gap-2 py-2">
+            <Text className="text-[#1E293B] text-lg font-bold flex-1">
                 {label}
             </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View className="flex-row gap-2">
-                    {values.map((value) => {
-                        const colors = palette(value);
-                        const active = selected === value;
-                        return (
-                            <TouchableOpacity
-                                key={value}
-                                onPress={() => onChange(value)}
-                                className="rounded-full px-3 py-2 border"
-                                style={{
-                                    backgroundColor: active
-                                        ? colors.background
-                                        : '#FFFFFF',
-                                    borderColor: active
-                                        ? colors.border
-                                        : '#E2E8F0',
-                                }}
-                            >
-                                <Text
-                                    className="text-xs font-bold"
-                                    style={{
-                                        color: active ? colors.text : '#64748B',
-                                    }}
-                                >
-                                    {formatLabel(value)}
-                                </Text>
-                            </TouchableOpacity>
-                        );
-                    })}
-                </View>
-            </ScrollView>
+            <ListRefreshButton onPress={onRefresh} busy={busy} tone={tone} />
         </View>
-    );
-}
-
-function SectionTitle({ label }: { label: string }) {
-    return (
-        <Text className="text-[#1E293B] text-lg font-bold mt-5 mb-3">
-            {label}
-        </Text>
     );
 }
 
@@ -496,11 +555,13 @@ function AccountCard({
     busy,
     onToggle,
     onOpen,
+    onEditRoles,
 }: {
     user: ResidentUser;
     busy: boolean;
     onToggle: () => void;
     onOpen: () => void;
+    onEditRoles?: () => void;
 }) {
     const role = normalizeRole(user.roles[0]);
     const status = user.isActive
@@ -526,7 +587,19 @@ function AccountCard({
                     ) : null}
                 </View>
                 <View className="items-end gap-2">
-                    <Badge label={role} palette={rolePalette(role)} />
+                    {[
+                        ...new Set(
+                            user.roles.length
+                                ? user.roles.map(normalizeRole)
+                                : [role]
+                        ),
+                    ].map((name) => (
+                        <Badge
+                            key={name}
+                            label={name}
+                            palette={rolePalette(name)}
+                        />
+                    ))}
                     <Badge
                         label={user.isActive ? 'ACTIVE' : 'INACTIVE'}
                         palette={status}
@@ -555,12 +628,51 @@ function AccountCard({
                     </Text>
                 </TouchableOpacity>
             </View>
+            {onEditRoles ? (
+                <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit roles for ${user.fullName || user.email}`}
+                    activeOpacity={0.7}
+                    onPress={onEditRoles}
+                    className="min-h-11 rounded-xl border border-blue-200 px-3 py-2.5 mt-3"
+                    style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                    }}
+                >
+                    <Ionicons
+                        name="shield-checkmark-outline"
+                        size={18}
+                        color="#1D4ED8"
+                        accessible={false}
+                    />
+                    <Text
+                        className="text-blue-700 font-bold"
+                        style={{
+                            fontSize: 14,
+                            lineHeight: 20,
+                            textAlign: 'center',
+                        }}
+                    >
+                        Edit roles
+                    </Text>
+                </TouchableOpacity>
+            ) : null}
             {user.roles.map(normalizeRole).includes('USER') ? (
                 <TouchableOpacity
                     onPress={onOpen}
                     className="items-center rounded-xl bg-blue-50 py-2.5 mt-3"
                 >
-                    <Text className="text-blue-700 font-bold">
+                    <Text
+                        className="text-blue-700 font-bold"
+                        style={{
+                            fontSize: 14,
+                            lineHeight: 20,
+                            textAlign: 'center',
+                        }}
+                    >
                         View resident profile
                     </Text>
                 </TouchableOpacity>
@@ -705,7 +817,10 @@ function RejectDocumentModal({
             onRequestClose={onClose}
         >
             <View className="flex-1 bg-slate-900/40 items-center justify-center px-6">
-                <ScrollView className="bg-white rounded-3xl w-full max-h-[90%]" contentContainerStyle={{ padding: 20 }}>
+                <ScrollView
+                    className="bg-white rounded-3xl w-full max-h-[90%]"
+                    contentContainerStyle={{ padding: 20 }}
+                >
                     <Text className="text-[#1E293B] text-lg font-bold">
                         Reject document
                     </Text>
@@ -816,9 +931,4 @@ function documentStatusPalette(value: string) {
           : value === 'PENDING'
             ? { background: '#FEF3C7', border: '#FCD34D', text: '#A16207' }
             : { background: '#F3E8FF', border: '#D8B4FE', text: '#7E22CE' };
-}
-function documentTypePalette(value: string) {
-    return value === 'ALL'
-        ? { background: '#F3E8FF', border: '#D8B4FE', text: '#7E22CE' }
-        : { background: '#F8FAFC', border: '#CBD5E1', text: '#475569' };
 }

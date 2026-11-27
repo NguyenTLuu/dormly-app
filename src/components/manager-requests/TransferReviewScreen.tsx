@@ -4,15 +4,19 @@ import {
 } from '@/api/managerRequestsApi';
 import { assignResident, getRoomManagementData } from '@/api/roomManagementApi';
 import { useAuth } from '@/auth/AuthContext';
+import ActionButton from '@/components/ActionButton';
+import DomainStatusBadge from '@/components/DomainStatusBadge';
+import FormField from '@/components/FormField';
+import HeaderChrome from '@/components/HeaderChrome';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { ManagerHeader } from '@/components/manager-dashboard';
 import {
-    ManagementButton,
-    ManagementChoice,
     ManagementConfirm,
-    ManagementInput,
     ManagementQueryState,
 } from '@/components/manager-management/ManagementFormControls';
 import { managementError } from '@/components/manager-management/managementError';
+import { DormlyColors, DormlyTypography } from '@/constants/theme';
 import {
     useRefreshRoomManagement,
     useRoomManagement,
@@ -25,17 +29,19 @@ import {
     roomAllowsAssignment,
 } from '@/utils/room-management';
 import { transferDestinationError } from '@/utils/transfer-review';
+import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-    RefreshControl,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { RefreshControl, Text, View } from 'react-native';
 import { toast } from 'sonner-native';
+import {
+    DestinationRooms,
+    ReviewActions,
+    ReviewCard,
+    ReviewFact,
+    ReviewHeading,
+} from './TransferReviewPresentation';
 
 type Action = 'approve' | 'reject';
 
@@ -176,182 +182,315 @@ export default function TransferReviewScreen() {
     });
 
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <ManagerHeader
-                title="Transfer Review"
-                subtitle="Review and assign a destination room"
-                onBack={() => router.back()}
-            />
-            <ScrollView
-                className="-mt-8 px-4"
-                contentContainerStyle={{ paddingBottom: 48, gap: 14 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={
-                            transfer.isRefetching || management.isRefetching
-                        }
-                        onRefresh={() => void refresh()}
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <ManagerHeader
+                        title="Transfer Review"
+                        onBack={() => router.back()}
                     />
-                }
-            >
-                <ManagementQueryState
-                    loading={transfer.isLoading || management.isLoading}
-                    error={transfer.isError || management.isError}
-                    retry={() => void refresh()}
-                />
-                {request && data ? (
-                    <>
-                        <View className="bg-white border border-slate-100 rounded-2xl p-4 gap-2">
-                            <Text className="text-slate-900 text-lg font-bold">
-                                {resident?.fullName || 'Resident'}
-                            </Text>
-                            <Text className="text-slate-500">
-                                {resident?.email || request.userId}
-                            </Text>
-                            <Text className="text-slate-700 font-semibold">
-                                Status: {request.status}
-                            </Text>
-                            <Text className="text-slate-600">
-                                From:{' '}
-                                {fromRoom
-                                    ? nodePath(fromRoom, data)
-                                    : request.fromRoomId || 'Unknown room'}
-                            </Text>
-                            <Text className="text-slate-600">
-                                Current:{' '}
-                                {currentRoom
-                                    ? nodePath(currentRoom, data)
-                                    : 'No current room'}
-                            </Text>
-                            <Text className="text-slate-500 text-xs">
-                                Requested {formatDate(request.createdAt)}
-                            </Text>
-                        </View>
-                        <View className="bg-white border border-slate-100 rounded-2xl p-4 gap-2">
-                            <Text className="text-slate-800 font-bold">
-                                Resident reason
-                            </Text>
-                            <Text className="text-slate-700 leading-6">
-                                {request.reason || 'No reason provided'}
-                            </Text>
-                        </View>
-                        {request.status === 'PENDING' ? (
-                            <View className="bg-white border border-slate-100 rounded-2xl p-4 gap-4">
-                                <Text className="text-slate-800 font-bold text-base">
-                                    Decision
-                                </Text>
-                                <Text className="text-slate-600">
-                                    Select the destination for approval.
-                                    Rejection requires a reason.
-                                </Text>
-                                {currentRoom &&
-                                currentRoom.id !== request.fromRoomId ? (
-                                    <Text className="text-amber-700 bg-amber-50 p-3 rounded-xl">
-                                        The resident has already moved. Choose
-                                        their current room to finish this
-                                        review.
-                                    </Text>
-                                ) : null}
-                                <ManagementChoice
-                                    label="Destination room"
-                                    value={roomId}
-                                    onChange={setRoomId}
-                                    disabled={mutation.isPending}
-                                    options={rooms
-                                        .filter(
-                                            (item) =>
-                                                item.id !== request.fromRoomId
-                                        )
-                                        .map((item) => ({
-                                            value: item.id,
-                                            label: `${nodePath(item, data)} · ${data.assignments.filter((assignment) => assignment.roomNodeId === item.id && activeAssignment(assignment, data.asOf)).length}/${item.maxCapacity ?? '—'}`,
-                                        }))}
-                                />
-                                <ManagementInput
-                                    label="Review note (required for rejection)"
-                                    value={note}
-                                    onChangeText={setNote}
-                                    editable={!mutation.isPending}
-                                    multiline
-                                />
-                                <ManagementButton
-                                    label="Approve and move resident"
-                                    disabled={mutation.isPending}
-                                    onPress={() => {
-                                        if (!data || !request) return;
-                                        const error = transferDestinationError(
-                                            request,
-                                            data,
-                                            selectedRoom,
-                                            localDateTime()
-                                        );
-                                        if (error) return toast.error(error);
-                                        setConfirm('approve');
+                </HeaderChrome>
+                <HeaderScrollView
+                    keyboardAware
+                    className="mt-2 px-4"
+                    contentContainerStyle={{ paddingBottom: 32, gap: 12 }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={
+                                transfer.isRefetching || management.isRefetching
+                            }
+                            onRefresh={() => void refresh()}
+                        />
+                    }
+                >
+                    <ManagementQueryState
+                        loading={transfer.isLoading || management.isLoading}
+                        error={transfer.isError || management.isError}
+                        retry={() => void refresh()}
+                    />
+                    {request && data ? (
+                        <>
+                            <ReviewCard>
+                                <View className="flex-row items-start gap-dormly-8">
+                                    <View
+                                        style={{
+                                            width: 40,
+                                            height: 40,
+                                            borderRadius: 20,
+                                            backgroundColor:
+                                                DormlyColors.selection
+                                                    .background,
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                        }}
+                                    >
+                                        <Ionicons
+                                            name="person-outline"
+                                            size={24}
+                                            color={DormlyColors.action.primary}
+                                            accessible={false}
+                                        />
+                                    </View>
+                                    <View className="min-w-0 flex-1 gap-dormly-4">
+                                        <View className="flex-row flex-wrap items-center justify-between gap-dormly-8">
+                                            <Text
+                                                style={[
+                                                    DormlyTypography.body,
+                                                    {
+                                                        color: DormlyColors.text
+                                                            .primary,
+                                                        fontWeight: '700',
+                                                        flexShrink: 1,
+                                                    },
+                                                ]}
+                                            >
+                                                {resident?.fullName ||
+                                                    'Resident'}
+                                            </Text>
+                                            <DomainStatusBadge
+                                                domain="transfer"
+                                                value={request.status}
+                                            />
+                                        </View>
+                                        <Text
+                                            style={[
+                                                DormlyTypography.caption,
+                                                {
+                                                    color: DormlyColors.text
+                                                        .secondary,
+                                                },
+                                            ]}
+                                        >
+                                            {resident?.email || request.userId}
+                                        </Text>
+                                    </View>
+                                </View>
+                                <View
+                                    style={{
+                                        height: 1,
+                                        backgroundColor:
+                                            DormlyColors.border.decorative,
                                     }}
                                 />
-                                {!movedWhilePending ? (
-                                    <ManagementButton
-                                        label="Reject request"
-                                        destructive
-                                        disabled={mutation.isPending}
-                                        onPress={() => {
-                                            if (!note.trim())
-                                                return toast.error(
-                                                    'Enter a rejection reason.'
-                                                );
-                                            setConfirm('reject');
-                                        }}
+                                <View className="gap-dormly-8">
+                                    <ReviewFact
+                                        icon="business-outline"
+                                        label="From room"
+                                        value={
+                                            fromRoom
+                                                ? nodePath(fromRoom, data)
+                                                : request.fromRoomId ||
+                                                  'Unknown room'
+                                        }
                                     />
-                                ) : null}
-                            </View>
-                        ) : (
-                            <View className="bg-white border border-slate-100 rounded-2xl p-4 gap-2">
-                                <Text className="text-slate-800 font-bold">
-                                    Review outcome
-                                </Text>
-                                <Text className="text-slate-600">
-                                    Reviewed by {request.reviewedBy || 'Staff'}{' '}
-                                    · {formatDate(request.reviewedAt)}
-                                </Text>
-                                {request.reviewNote ? (
-                                    <Text className="text-slate-700">
-                                        {request.reviewNote}
+                                    <ReviewFact
+                                        icon="location-outline"
+                                        label="Current room"
+                                        value={
+                                            currentRoom
+                                                ? nodePath(currentRoom, data)
+                                                : 'No current room'
+                                        }
+                                    />
+                                    <ReviewFact
+                                        icon="calendar-outline"
+                                        label="Requested"
+                                        value={formatDate(request.createdAt)}
+                                    />
+                                </View>
+                            </ReviewCard>
+                            <ReviewCard>
+                                <ReviewHeading
+                                    icon="chatbubble-outline"
+                                    title="Resident reason"
+                                    subtitle={
+                                        request.reason || 'No reason provided'
+                                    }
+                                />
+                            </ReviewCard>
+                            {request.status === 'PENDING' ? (
+                                <ReviewCard>
+                                    <ReviewHeading
+                                        icon="checkbox-outline"
+                                        title="Decision"
+                                        subtitle="Select the destination room for approval."
+                                    />
+                                    {currentRoom &&
+                                    currentRoom.id !== request.fromRoomId ? (
+                                        <Text className="text-amber-700 bg-amber-50 p-3 rounded-xl">
+                                            The resident has already moved.
+                                            Choose their current room to finish
+                                            this review.
+                                        </Text>
+                                    ) : null}
+                                    <DestinationRooms
+                                        value={roomId}
+                                        onChange={setRoomId}
+                                        disabled={mutation.isPending}
+                                        options={rooms
+                                            .filter(
+                                                (item) =>
+                                                    item.id !==
+                                                    request.fromRoomId
+                                            )
+                                            .map((item) => ({
+                                                value: item.id,
+                                                label: `${nodePath(item, data)} · ${data.assignments.filter((assignment) => assignment.roomNodeId === item.id && activeAssignment(assignment, data.asOf)).length}/${item.maxCapacity ?? '—'}`,
+                                            }))}
+                                    />
+                                    <FormField
+                                        label="Review note (required for rejection)"
+                                        focusAppearance="border"
+                                        value={note}
+                                        onChangeText={setNote}
+                                        editable={!mutation.isPending}
+                                        placeholder="Enter a reason for rejection..."
+                                        labelStyle={{
+                                            ...DormlyTypography.fieldLabel,
+                                            fontWeight: '600',
+                                        }}
+                                        style={{
+                                            ...DormlyTypography.supporting,
+                                            minHeight: 72,
+                                        }}
+                                        multiline
+                                    />
+                                    <ReviewActions>
+                                        <ActionButton
+                                            variant="secondary"
+                                            style={{
+                                                minHeight: 48,
+                                                paddingVertical: 8,
+                                                paddingHorizontal: 12,
+                                            }}
+                                            textStyle={{
+                                                ...DormlyTypography.supporting,
+                                                fontWeight: '600',
+                                            }}
+                                            icon={(color) => (
+                                                <Ionicons
+                                                    name="checkmark-outline"
+                                                    size={20}
+                                                    color={color}
+                                                    accessible={false}
+                                                />
+                                            )}
+                                            label="Approve"
+                                            disabled={mutation.isPending}
+                                            onPress={() => {
+                                                if (!data || !request) return;
+                                                const error =
+                                                    transferDestinationError(
+                                                        request,
+                                                        data,
+                                                        selectedRoom,
+                                                        localDateTime()
+                                                    );
+                                                if (error)
+                                                    return toast.error(error);
+                                                setConfirm('approve');
+                                            }}
+                                        />
+                                        {!movedWhilePending ? (
+                                            <ActionButton
+                                                variant="outline"
+                                                icon={() => (
+                                                    <Ionicons
+                                                        name="close-outline"
+                                                        size={20}
+                                                        color={
+                                                            mutation.isPending
+                                                                ? DormlyColors
+                                                                      .action
+                                                                      .onDisabled
+                                                                : DormlyColors
+                                                                      .status
+                                                                      .onDanger
+                                                        }
+                                                        accessible={false}
+                                                    />
+                                                )}
+                                                textStyle={{
+                                                    ...DormlyTypography.supporting,
+                                                    fontWeight: '600',
+                                                    color: mutation.isPending
+                                                        ? DormlyColors.action
+                                                              .onDisabled
+                                                        : DormlyColors.status
+                                                              .onDanger,
+                                                }}
+                                                style={({ pressed }) => ({
+                                                    minHeight: 48,
+                                                    paddingVertical: 8,
+                                                    paddingHorizontal: 12,
+                                                    borderWidth: 0,
+                                                    backgroundColor:
+                                                        mutation.isPending
+                                                            ? DormlyColors
+                                                                  .action
+                                                                  .disabled
+                                                            : pressed
+                                                              ? '#FECACA'
+                                                              : DormlyColors
+                                                                    .status
+                                                                    .danger,
+                                                })}
+                                                label="Reject"
+                                                disabled={mutation.isPending}
+                                                onPress={() => {
+                                                    if (!note.trim())
+                                                        return toast.error(
+                                                            'Enter a rejection reason.'
+                                                        );
+                                                    setConfirm('reject');
+                                                }}
+                                            />
+                                        ) : null}
+                                    </ReviewActions>
+                                </ReviewCard>
+                            ) : (
+                                <ReviewCard>
+                                    <ReviewHeading
+                                        icon="checkmark-done-outline"
+                                        title="Review outcome"
+                                    />
+                                    <Text className="text-slate-600">
+                                        Reviewed by{' '}
+                                        {request.reviewedBy || 'Staff'} ·{' '}
+                                        {formatDate(request.reviewedAt)}
                                     </Text>
-                                ) : null}
-                            </View>
-                        )}
-                        <TouchableOpacity
-                            onPress={() => void refresh()}
-                            className="items-center py-3"
-                        >
-                            <Text className="text-blue-600 font-bold">
-                                Refresh request and rooms
-                            </Text>
-                        </TouchableOpacity>
-                    </>
+                                    {request.reviewNote ? (
+                                        <Text className="text-slate-700">
+                                            {request.reviewNote}
+                                        </Text>
+                                    ) : null}
+                                </ReviewCard>
+                            )}
+                        </>
+                    ) : null}
+                </HeaderScrollView>
+                {confirm ? (
+                    <ManagementConfirm
+                        title={
+                            confirm === 'approve'
+                                ? 'Approve transfer?'
+                                : 'Reject transfer?'
+                        }
+                        message={
+                            confirm === 'approve'
+                                ? movedWhilePending
+                                    ? `Confirm ${resident?.fullName || 'this resident'} is now in ${selectedRoom?.name || 'the selected room'} and mark this request approved?`
+                                    : `Move ${resident?.fullName || 'this resident'} from ${fromRoom?.name || 'the current room'} to ${selectedRoom?.name || 'the selected room'}, then mark this request approved?`
+                                : `Reject this request with reason: ${note.trim()}`
+                        }
+                        onConfirm={() => mutation.mutate(confirm)}
+                        onCancel={() => setConfirm(null)}
+                        busy={mutation.isPending}
+                        destructive={confirm === 'reject'}
+                    />
                 ) : null}
-            </ScrollView>
-            {confirm ? (
-                <ManagementConfirm
-                    title={
-                        confirm === 'approve'
-                            ? 'Approve transfer?'
-                            : 'Reject transfer?'
-                    }
-                    message={
-                        confirm === 'approve'
-                            ? movedWhilePending
-                                ? `Confirm ${resident?.fullName || 'this resident'} is now in ${selectedRoom?.name || 'the selected room'} and mark this request approved?`
-                                : `Move ${resident?.fullName || 'this resident'} from ${fromRoom?.name || 'the current room'} to ${selectedRoom?.name || 'the selected room'}, then mark this request approved?`
-                            : `Reject this request with reason: ${note.trim()}`
-                    }
-                    onConfirm={() => mutation.mutate(confirm)}
-                    onCancel={() => setConfirm(null)}
-                    busy={mutation.isPending}
-                    destructive={confirm === 'reject'}
-                />
-            ) : null}
-        </View>
+            </View>
+        </ScrollHeaderScope>
     );
 }
 

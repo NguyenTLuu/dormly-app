@@ -12,6 +12,12 @@ function load(file, mocks = {}) {
         const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
         vm.runInNewContext(source, { module, exports: module.exports, FormData, Blob, fetch: async () => ({ok: true, blob: async () => new Blob(['evidence'], {type: 'image/png'})}), require(name) {
             if (name in mocks) return mocks[name];
+            if (name === '@/components/FormSheet') return {__esModule: true, default: ({title, children, footer}) => React.createElement('section', {'data-modal': title}, children, footer)};
+            if (name === '@/components/ActionButton') return {__esModule: true, default: ({label, onPress, disabled}) => React.createElement('button', {onClick: onPress, disabled}, label)};
+            if (name === '@/components/FormField') return {__esModule: true, default: ({label, value}) => React.createElement('label', null, label, React.createElement('textarea', {value, readOnly: true}))};
+
+            if (name === '@expo/vector-icons') return {Ionicons: () => null};
+            if (name === '@/constants/theme') { const tokens = require('../src/constants/dormly-tokens'); return {...tokens, DormlyTypography: tokens.DormlyTypographyPlatforms.default}; }
             if (name === '@/api/axiosClient' || name === './axiosClient') { if (mocks['@/api/axiosClient']) return mocks['@/api/axiosClient']; throw Error('Real transport forbidden in tests'); }
             if (name.startsWith('@/') || name.startsWith('.')) {
                 let target = name.startsWith('@/') ? path.resolve('src', name.slice(2)) : path.resolve(path.dirname(filename), name);
@@ -114,7 +120,7 @@ function workflowUI(role, allowedActions, callbacks = {}) {
         '@tanstack/react-query': {useQuery: () => ({data: []}), useMutation: options => {mutation = options; return {isPending: false};}},
         'react-native': native, 'sonner-native': {toast: {error: () => {}, success: () => {}}},
     });
-    const html = renderToStaticMarkup(React.createElement(Panel, {ticket: {id: 'ticket', status: 'RESOLVED', version: 7, phase3EnabledAt: callbacks.legacy ? null : '2026-11-16T00:00:00Z', allowedActions}, reporter: role === 'USER', onChanged: callbacks.changed || (() => {})}));
+    const html = renderToStaticMarkup(React.createElement(Panel, {ticket: {id: 'ticket', status: 'RESOLVED', version: 7, phase3EnabledAt: callbacks.legacy ? null : '2026-11-16T00:00:00Z', allowedActions, cycleNo: callbacks.cycleNo}, reporter: role === 'USER', presentation: callbacks.presentation, onChanged: callbacks.changed || (() => {})}));
     return {html, mutation};
 }
 test('actual workflow UI obeys allowedActions and never exposes admin controls to Staff', () => {
@@ -186,4 +192,73 @@ test('legacy tickets do not expose workflow commands that require migrated proce
     assert.ok(!user.html.includes('>Confirm completed work<')); assert.ok(user.html.includes('older ticket'));
     const admin = workflowUI('ADMIN', ['ASSIGN', 'RESOLVE', 'UPDATE_DEADLINES'], {legacy: true});
     assert.ok(admin.html.includes('>Assign staff<')); assert.ok(!admin.html.includes('>Submit resolution<')); assert.ok(admin.html.includes('migration preflight'));
+});
+
+
+test('manager ticket action presentation preserves allowed commands and processing-cycle context', () => {
+    const admin = workflowUI('ADMIN', ['START', 'REJECT', 'ASSIGN', 'UPDATE_PRIORITY', 'UPDATE_DEADLINES'], {presentation: 'manager', cycleNo: 1});
+    for (const label of ['Start work', 'Reject ticket', 'Assign staff', 'Change priority', 'Adjust SLA deadlines']) assert.ok(admin.html.includes(label), label);
+    assert.ok(admin.html.includes('Processing cycle: 1'));
+    assert.ok(!admin.html.includes('Submit resolution'));
+    const staff = workflowUI('STAFF', ['START', 'ASSIGN', 'UPDATE_PRIORITY'], {presentation: 'manager'});
+    assert.ok(staff.html.includes('Start work'));
+    assert.ok(!staff.html.includes('Assign staff'));
+    assert.ok(!staff.html.includes('Change priority'));
+});
+
+
+test('START and ASSIGN may omit notes per backend contract; supplied notes and other commands still validate', () => {
+    for (const action of ['START', 'ASSIGN']) {
+        const empty = workflowCommand(ticket(action), false, {...draft(action), reason: '   ', assigneeIds: []});
+        assert.equal(empty.body.reason, undefined);
+        assert.equal(empty.body.expectedVersion, 7);
+        if (action === 'ASSIGN') assert.deepEqual(Array.from(empty.body.userIds), []);
+        for (const reason of ['short', 'x'.repeat(4001)]) assert.throws(() => workflowCommand(ticket(action), false, {...draft(action), reason}), /10 and 4000/);
+    }
+    for (const action of ['REJECT', 'UPDATE_PRIORITY']) assert.throws(() => workflowCommand(ticket(action), false, {...draft(action), reason: ''}), /10 and 4000/);
+});
+
+test('manager actions open a modal, submit through the same command path, and keep timeout recovery inside it', async () => {
+    let cursor = 0, options; const hooks = [], sent = [];
+    const fakeReact = {...React,
+        useState(initial) {const index = cursor++; if (!(index in hooks)) hooks[index] = initial; return [hooks[index], next => {hooks[index] = typeof next === 'function' ? next(hooks[index]) : next;}];},
+        useRef(initial) {const index = cursor++; return hooks[index] ??= {current: initial};},
+    };
+    const {default: Panel} = load('src/components/ticket-workflow/TicketWorkflowPanel.tsx', {
+        react: fakeReact, '@/api/adminApi': {}, '@/api/ticketWorkflowApi': {},
+        '@/auth/AuthContext': {useAuth: () => ({session: {userId: 'staff'}, hasRole: () => false})},
+        '@/components/student-requests/AttachmentPicker': wrap(Box),
+        '@tanstack/react-query': {useQuery: () => ({data: []}), useMutation: value => {options = value; return {isPending: false, mutate: command => sent.push(command)};}},
+        'react-native': {View: 'View', Text: 'Text', TouchableOpacity: 'Button', TextInput: 'Input'},
+        'sonner-native': {toast: {error() {}, success() {}}},
+    });
+    let value = {...ticket('START'), status: 'OPEN'};
+    const render = () => {cursor = 0; return Panel({ticket: value, presentation: 'manager', onChanged() {}});};
+    const nodes = node => React.isValidElement(node) ? [node, ...React.Children.toArray(node.props.children).flatMap(nodes)] : [];
+    assert.ok(!nodes(render()).some(n => n.type?.name === 'TicketActionModal'));
+    nodes(render()).find(n => n.type === 'Button' && n.props.accessibilityRole === 'button').props.onPress();
+    let modal = nodes(render()).find(n => n.type?.name === 'TicketActionModal');
+    assert.equal(modal.props.action, 'START');
+    assert.ok(!nodes(render()).some(n => n.props.children === 'Submit start work'));
+    modal.props.onClose(); assert.ok(!nodes(render()).some(n => n.type?.name === 'TicketActionModal'));
+    nodes(render()).find(n => n.type === 'Button' && n.props.accessibilityRole === 'button').props.onPress();
+    modal = nodes(render()).find(n => n.type?.name === 'TicketActionModal');
+    nodes(modal).find(n => n.props.label === 'Reason (optional)').props.onChangeText('short');
+    modal = nodes(render()).find(n => n.type?.name === 'TicketActionModal');
+    modal.props.onSubmit(); assert.equal(sent.length, 0);
+    modal = nodes(render()).find(n => n.type?.name === 'TicketActionModal');
+    assert.ok(modal.props.error, 'validation failure is visible inside the modal');
+    nodes(modal).find(n => n.props.label === 'Reason (optional)').props.onChangeText('');
+    modal = nodes(render()).find(n => n.type?.name === 'TicketActionModal');
+    modal.props.onSubmit(); assert.equal(sent.length, 1); assert.equal(sent[0].body.status, 'IN_PROGRESS');
+    await options.onError({isAxiosError: true}); options.onSettled();
+    value = {...value, version: 8, allowedActions: []};
+    modal = nodes(render()).find(n => n.type?.name === 'TicketActionModal');
+    assert.ok(modal.props.recovery); assert.equal(modal.props.busy, true);
+    modal.props.onClose(); assert.ok(!nodes(render()).some(n => n.type?.name === 'TicketActionModal'));
+    const retry = nodes(render()).find(n => n.type === 'Button' && nodes(n).some(child => child.props.children === 'Retry previous submission'));
+    assert.ok(retry, 'closing an uncertain modal keeps recovery available in the panel');
+    retry.props.onPress(); assert.equal(sent.length, 2); assert.equal(sent[1], sent[0]);
+    await options.onSuccess({replayed: true}); options.onSettled();
+    assert.ok(!nodes(render()).some(n => n.type?.name === 'TicketActionModal'));
 });

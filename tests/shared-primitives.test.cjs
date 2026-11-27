@@ -1,0 +1,521 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+const ts = require('typescript');
+const React = require('react');
+const tokens = require('../src/constants/dormly-tokens');
+
+test('SectionCard opt-in classes compile to approved native dimensions', async () => {
+    const postcss = require('postcss');
+    const tailwind = require('tailwindcss');
+    const {
+        cssToReactNativeRuntime,
+    } = require('react-native-css-interop/css-to-rn');
+    const config = require('../tailwind.config');
+    const { css } = await postcss([
+        tailwind({
+            ...config,
+            content: [
+                {
+                    raw: fs.readFileSync(
+                        'src/components/SectionCard.tsx',
+                        'utf8'
+                    ),
+                    extension: 'tsx',
+                },
+            ],
+        }),
+    ]).process('@tailwind utilities;', { from: undefined });
+    const native = cssToReactNativeRuntime(css, { inlineRem: 14 });
+    for (const [name, property, value] of [
+        ['p-dormly-card', 'padding', 16],
+        ['rounded-dormly-grouped-surface', 'borderRadius', 16],
+        ['gap-dormly-section', 'rowGap', 24],
+    ]) {
+        const rule = native.rules[name];
+        assert.ok(rule, name);
+        assert.equal(rule.warnings, undefined);
+        const compiled = Object.assign(
+            {},
+            ...rule.n.flatMap((entry) => entry.d ?? []).map(([style]) => style)
+        );
+        assert.equal(compiled[property], value);
+    }
+});
+
+function harness(platform = 'default') {
+    const states = [];
+    let cursor = 0;
+    const cache = new Map();
+    const theme = {
+        ...tokens,
+        DormlyTypography: tokens.DormlyTypographyPlatforms[platform],
+    };
+    const react = {
+        ...React,
+        useState(initial) {
+            const index = cursor++;
+            if (!(index in states)) states[index] = initial;
+            return [
+                states[index],
+                (value) => {
+                    states[index] =
+                        typeof value === 'function'
+                            ? value(states[index])
+                            : value;
+                },
+            ];
+        },
+    };
+    const mocks = {
+        react,
+        'react/jsx-runtime': require('react/jsx-runtime'),
+        'react-native': Object.fromEntries(
+            [
+                'View',
+                'Text',
+                'TextInput',
+                'ScrollView',
+                'Modal',
+                'Pressable',
+                'TouchableOpacity',
+                'ActivityIndicator',
+            ].map((name) => [name, name])
+        ),
+        '@expo/vector-icons': { Ionicons: 'Icon', Entypo: 'Icon' },
+        '@/constants/theme': theme,
+        'react-native-safe-area-context': {
+            useSafeAreaInsets: () => ({
+                top: 24,
+                bottom: 20,
+                left: 0,
+                right: 0,
+            }),
+        },
+        '@/components/KeyboardAwareScrollView': {
+            KeyboardAwareScrollView: 'KeyboardScrollView',
+        },
+    };
+    function load(file) {
+        const absolute = path.resolve(file);
+        if (cache.has(absolute)) return cache.get(absolute);
+        const module = { exports: {} };
+        const output = ts.transpileModule(fs.readFileSync(absolute, 'utf8'), {
+            compilerOptions: {
+                module: ts.ModuleKind.CommonJS,
+                jsx: ts.JsxEmit.ReactJSX,
+                esModuleInterop: true,
+            },
+        }).outputText;
+        new Function('require', 'module', 'exports', output)(
+            (name) => {
+                if (name in mocks) return mocks[name];
+                const target = name.startsWith('@/')
+                    ? path.resolve('src', name.slice(2))
+                    : path.resolve(path.dirname(absolute), name);
+                const resolved = ['.tsx', '.ts']
+                    .map((ext) => target + ext)
+                    .find(fs.existsSync);
+                assert.ok(resolved, `Unexpected import ${name}`);
+                return load(resolved);
+            },
+            module,
+            module.exports
+        );
+        cache.set(absolute, module.exports);
+        return module.exports;
+    }
+    function expand(element) {
+        if (!React.isValidElement(element)) return element;
+        if (typeof element.type === 'function')
+            return expand(element.type(element.props));
+        return React.cloneElement(
+            element,
+            {},
+            ...React.Children.toArray(element.props.children).map(expand)
+        );
+    }
+    return {
+        load,
+        theme,
+        render(Component, props) {
+            cursor = 0;
+            return expand(React.createElement(Component, props));
+        },
+    };
+}
+function nodes(tree) {
+    return React.isValidElement(tree)
+        ? [tree, ...React.Children.toArray(tree.props.children).flatMap(nodes)]
+        : [];
+}
+function style(value) {
+    return Object.assign({}, ...[value].flat(Infinity).filter(Boolean));
+}
+function textNodes(tree) {
+    return nodes(tree).filter((node) => node.type === 'Text');
+}
+const root = 'src/components/';
+
+for (const platform of ['default', 'ios']) {
+    test(`${platform}: button variants retain labels, callbacks, states and native typography`, () => {
+        const h = harness(platform);
+        const Button = h.load(root + 'ActionButton.tsx').default;
+        let presses = 0;
+        for (const [variant, fill, pressedFill] of [
+            ['primary', 'primary', 'primaryPressed'],
+            ['secondary', 'secondary', 'secondaryPressed'],
+            ['destructive', 'destructive', 'destructivePressed'],
+            ['outline', 'ghost', 'secondary'],
+            ['ghost', 'ghost', 'secondary'],
+        ]) {
+            const label =
+                'Xác nhận yêu cầu của Nguyễn Thị Ánh với nội dung rất dài';
+            let button = h.render(Button, {
+                label,
+                variant,
+                onPress: () => presses++,
+            });
+            assert.equal(button.props.accessibilityRole, 'button');
+            assert.equal(button.props.accessibilityLabel, label);
+            assert.equal(
+                style(button.props.style).backgroundColor,
+                tokens.DormlyColors.action[fill]
+            );
+            button.props.onPressIn('press-in');
+            button = h.render(Button, {
+                label,
+                variant,
+                onPress: () => presses++,
+            });
+            assert.equal(
+                style(button.props.style).backgroundColor,
+                tokens.DormlyColors.action[pressedFill]
+            );
+            assert.equal(style(button.props.style).minHeight, 52);
+            assert.equal(style(button.props.style).borderRadius, 12);
+            button.props.onPressOut('press-out');
+            button = h.render(Button, {
+                label,
+                variant,
+                onPress: () => presses++,
+            });
+            assert.equal(
+                style(button.props.style).backgroundColor,
+                tokens.DormlyColors.action[fill]
+            );
+            const text = textNodes(button)[0];
+            assert.equal(text.props.children, label);
+            assert.equal(
+                style(text.props.style).fontSize,
+                h.theme.DormlyTypography.button.fontSize
+            );
+            assert.equal(text.props.numberOfLines, undefined);
+            assert.notEqual(text.props.allowFontScaling, false);
+            button.props.onPress();
+        }
+        assert.equal(presses, 5);
+        for (const props of [
+            { disabled: true },
+            { busy: true },
+            { disabled: true, busy: true },
+        ]) {
+            const button = h.render(Button, {
+                ...props,
+                label: 'Save',
+                accessibilityState: { selected: true },
+            });
+            assert.equal(button.props.disabled, true);
+            assert.equal(button.props.accessibilityState.selected, true);
+            assert.equal(
+                button.props.accessibilityState.busy,
+                Boolean(props.busy)
+            );
+            assert.equal(button.props.accessibilityState.disabled, true);
+            assert.equal(textNodes(button)[0].props.children, 'Save');
+            assert.equal(
+                style(button.props.style).backgroundColor,
+                tokens.DormlyColors.action.disabled
+            );
+            assert.equal(
+                nodes(button).some((node) => node.type === 'ActivityIndicator'),
+                Boolean(props.busy)
+            );
+        }
+    });
+}
+
+test('button focus, style functions, native props and ref are preserved', () => {
+    const h = harness();
+    const Button = h.load(root + 'ActionButton.tsx').default;
+    const events = [];
+    const ref = { current: null };
+    const props = {
+        label: 'Save',
+        ref,
+        testID: 'save',
+        className: 'mx-2',
+        onFocus: (event) => events.push(event),
+        onBlur: (event) => events.push(event),
+        onPressIn: (event) => events.push(event),
+        onPressOut: (event) => events.push(event),
+        onHoverIn: (event) => events.push(event),
+        onHoverOut: (event) => events.push(event),
+        style: ({ pressed, hovered }) => ({
+            marginTop: pressed ? 8 : 4,
+            opacity: hovered ? 0.9 : 1,
+        }),
+    };
+    let button = h.render(Button, props);
+    assert.equal(button.props.ref, ref);
+    assert.equal(button.props.testID, 'save');
+    assert.equal(button.props.className, 'mx-2');
+    button.props.onPressIn('press-in');
+    button = h.render(Button, props);
+    assert.equal(style(button.props.style).marginTop, 8);
+    button.props.onPressOut('press-out');
+    button = h.render(Button, props);
+    assert.equal(style(button.props.style).marginTop, 4);
+    button.props.onHoverIn('hover-in');
+    button = h.render(Button, props);
+    assert.equal(style(button.props.style).opacity, 0.9);
+    button.props.onHoverOut('hover-out');
+    button = h.render(Button, props);
+    assert.equal(style(button.props.style).opacity, 1);
+    assert.equal(style(button.props.style).outlineWidth, 0);
+    button.props.onFocus('focus-event');
+    button = h.render(Button, props);
+    assert.equal(style(button.props.style).outlineWidth, 2);
+    button.props.onBlur('blur-event');
+    button = h.render(Button, props);
+    assert.equal(style(button.props.style).outlineWidth, 0);
+    assert.deepEqual(events, [
+        'press-in',
+        'press-out',
+        'hover-in',
+        'hover-out',
+        'focus-event',
+        'blur-event',
+    ]);
+});
+
+test('icon button requires a persistent name and minimum48 target including busy state', () => {
+    const h = harness();
+    const { IconButton } = h.load(root + 'ActionButton.tsx');
+    for (const busy of [false, true]) {
+        const button = h.render(IconButton, {
+            accessibilityLabel: 'Open notifications',
+            icon: (color) => React.createElement('Artwork', { color }),
+            busy,
+        });
+        assert.equal(button.props.accessibilityLabel, 'Open notifications');
+        assert.equal(style(button.props.style).minWidth, 48);
+        assert.equal(style(button.props.style).minHeight, 48);
+        assert.equal(button.props.disabled, busy);
+        assert.equal(textNodes(button).length, 0);
+    }
+});
+
+test('ManagementButton legacy contract and explicit Everyday adapter remain compatible', () => {
+    const h = harness();
+    const { ManagementButton } = h.load(
+        root + 'manager-management/ManagementFormControls.tsx'
+    );
+    let calls = 0;
+    const onPress = () => calls++;
+    const legacy = h.render(ManagementButton, {
+        label: 'Confirm',
+        onPress,
+        disabled: true,
+        destructive: true,
+    });
+    assert.equal(legacy.type, 'TouchableOpacity');
+    assert.equal(
+        legacy.props.className,
+        'rounded-xl py-3 px-4 items-center bg-slate-300'
+    );
+    assert.equal(legacy.props.onPress, onPress);
+    assert.equal(legacy.props.disabled, true);
+    assert.equal(
+        nodes(legacy).some((node) => node.type === 'ActivityIndicator'),
+        false
+    );
+    const legacyBusy = h.render(ManagementButton, {
+        label: 'Save',
+        onPress: () => {},
+        busy: true,
+    });
+    assert.equal(legacyBusy.props.disabled, true);
+    assert.equal(legacyBusy.props.accessibilityState.busy, true);
+    assert.equal(textNodes(legacyBusy)[0].props.children, 'Save');
+    assert.equal(
+        style(legacyBusy.props.style).backgroundColor,
+        tokens.DormlyColors.action.disabled
+    );
+    const everyday = h.render(ManagementButton, {
+        label: 'Confirm',
+        onPress,
+        variant: 'everyday',
+        tone: 'outline',
+        destructive: true,
+        busy: true,
+    });
+    assert.equal(everyday.type, 'Pressable');
+    assert.equal(everyday.props.disabled, true);
+    assert.equal(everyday.props.accessibilityState.busy, true);
+    const enabled = h.render(ManagementButton, {
+        label: 'Confirm',
+        onPress,
+        variant: 'everyday',
+        destructive: true,
+    });
+    assert.equal(
+        style(enabled.props.style).backgroundColor,
+        tokens.DormlyColors.action.destructive
+    );
+    enabled.props.onPress();
+    assert.equal(calls, 1);
+});
+
+test('SectionCard preserves legacy classes/children/View props and opt-in style precedence', () => {
+    const h = harness();
+    const Card = h.load(root + 'SectionCard.tsx').default;
+    const onLayout = () => {};
+    const custom = { marginTop: 24, padding: 32 };
+    for (const variant of [undefined, 'section', 'grouped', 'elevated']) {
+        const card = h.render(Card, {
+            variant,
+            style: custom,
+            onLayout,
+            testID: 'card',
+            className: 'mx-4',
+            children: React.createElement('Content'),
+        });
+        assert.equal(card.type, 'View');
+        assert.equal(card.props.onLayout, onLayout);
+        assert.equal(card.props.testID, 'card');
+        assert.equal(style(card.props.style).padding, 32);
+        assert.ok(nodes(card).some((node) => node.type === 'Content'));
+        assert.equal(
+            nodes(card).some((node) => node.type === 'Pressable'),
+            false
+        );
+        assert.ok(card.props.className.endsWith('mx-4'));
+        if (variant === undefined)
+            assert.equal(
+                card.props.className,
+                'bg-white rounded-2xl p-4 border-gray-900 shadow-xl mx-4'
+            );
+        else assert.equal(card.props.className.includes('shadow-xl'), false);
+    }
+});
+
+test('readonly/metadata/history rows wrap complete strings and retain numeric fontVariant', () => {
+    const h = harness();
+    const Row = h.load(root + 'DataRow.tsx').default;
+    for (const variant of ['information', 'metadata', 'history']) {
+        const row = h.render(Row, {
+            variant,
+            title: 'Nguyễn Thị Ánh — tên dài',
+            value: '123.456.789.000 ₫',
+            numeric: true,
+            supportingText: 'Thông tin bổ sung',
+            metadata: '2026-11-18 • original date string',
+        });
+        assert.equal(
+            nodes(row).some(
+                (node) => node.type === 'Pressable' || node.type === 'Icon'
+            ),
+            false
+        );
+        assert.equal(textNodes(row).length, 4);
+        assert.ok(
+            textNodes(row).every(
+                (node) =>
+                    node.props.numberOfLines === undefined &&
+                    node.props.allowFontScaling !== false
+            )
+        );
+        assert.equal(textNodes(row)[1].props.children, '123.456.789.000 ₫');
+        assert.deepEqual(style(textNodes(row)[1].props.style).fontVariant, [
+            'tabular-nums',
+        ]);
+    }
+});
+
+test('navigation action and trailing control are sibling targets, with separate callbacks', () => {
+    const h = harness();
+    const Row = h.load(root + 'DataRow.tsx').default;
+    let main = 0;
+    let trailing = 0;
+    const trailingAction = React.createElement('Pressable', {
+        testID: 'trailing',
+        onPress: () => trailing++,
+    });
+    const props = {
+        variant: 'navigation',
+        title: 'Open resident',
+        value: 'Nguyễn Thị Ánh',
+        onPress: () => main++,
+        trailingAction,
+        navigationProps: {
+            accessibilityState: { expanded: true },
+            disabled: false,
+        },
+    };
+    const row = h.render(Row, props);
+    const targets = nodes(row).filter((node) => node.type === 'Pressable');
+    assert.equal(targets.length, 2);
+    assert.equal(nodes(targets[0]).includes(targets[1]), false);
+    assert.equal(
+        targets[0].props.accessibilityLabel,
+        'Open resident, Nguyễn Thị Ánh'
+    );
+    assert.equal(targets[0].props.accessibilityState.expanded, true);
+    targets[1].props.onPress();
+    assert.equal(main, 0);
+    assert.equal(trailing, 1);
+    targets[0].props.onPress();
+    assert.equal(main, 1);
+    assert.equal(
+        style(targets[0].props.style({ pressed: true })).minHeight,
+        48
+    );
+});
+
+test('InfoRow and ActionRow keep legacy defaults and map opt-in slots without inventing navigation', () => {
+    const h = harness();
+    const Info = h.load(root + 'InfoRow.tsx').default;
+    const Action = h.load(root + 'ActionRow.tsx').default;
+    const info = h.render(Info, {
+        label: 'Reference',
+        value: 'long-reference',
+        children: null,
+    });
+    assert.equal(textNodes(info)[1].props.numberOfLines, 1);
+    const modern = h.render(Info, {
+        variant: 'everyday',
+        label: 'Reference',
+        value: 'long-reference',
+        children: null,
+    });
+    assert.ok(
+        textNodes(modern).every(
+            (node) => node.props.numberOfLines === undefined
+        )
+    );
+    const oldAction = h.render(Action, { label: 'Settings' });
+    assert.equal(oldAction.type, 'TouchableOpacity');
+    assert.ok(nodes(oldAction).some((node) => node.type === 'Icon'));
+    const readonly = h.render(Action, {
+        variant: 'everyday',
+        label: 'Information',
+    });
+    assert.equal(
+        nodes(readonly).some(
+            (node) => node.type === 'Pressable' || node.type === 'Icon'
+        ),
+        false
+    );
+});

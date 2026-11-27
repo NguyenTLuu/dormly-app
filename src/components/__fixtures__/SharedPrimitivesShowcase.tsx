@@ -1,0 +1,139 @@
+import ActionButton, {
+    IconButton,
+    type ButtonVariant,
+} from '@/components/ActionButton';
+import ActionRow from '@/components/ActionRow';
+import DataRow from '@/components/DataRow';
+import InfoRow from '@/components/InfoRow';
+import SectionCard from '@/components/SectionCard';
+import { ManagementButton } from '@/components/manager-management/ManagementFormControls';
+import {
+    DormlyColors,
+    DormlyLayout,
+    DormlySpacing,
+    DormlyTypography,
+} from '@/constants/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { ScrollView, Text } from 'react-native';
+
+// Isolated native preview only. Deliberately not registered as an Expo Router route.
+export default function SharedPrimitivesShowcase() {
+    const [presses, setPresses] = useState(0);
+    const recordPress = () => setPresses((count) => count + 1);
+    return (
+        <ScrollView
+            contentContainerStyle={{
+                padding: DormlyLayout.screen,
+                gap: DormlyLayout.section,
+                backgroundColor: DormlyColors.background.canvas,
+            }}
+        >
+            <Text accessibilityRole="header" style={DormlyTypography.section}>
+                I04 preview — local interactions only
+            </Text>
+            <Text style={DormlyTypography.body}>Presses: {presses}</Text>
+            <SectionCard variant="section">
+                {(
+                    [
+                        'primary',
+                        'secondary',
+                        'outline',
+                        'ghost',
+                        'destructive',
+                    ] as ButtonVariant[]
+                ).map((variant) => (
+                    <ActionButton
+                        key={variant}
+                        variant={variant}
+                        label={`${variant}: Xác nhận thông tin của Nguyễn Thị Ánh`}
+                        onPress={recordPress}
+                    />
+                ))}
+                <ActionButton
+                    label="Saving information"
+                    busy
+                    onPress={recordPress}
+                />
+                <ActionButton
+                    label="Unavailable action"
+                    disabled
+                    onPress={recordPress}
+                />
+                <IconButton
+                    accessibilityLabel="Preview notifications"
+                    icon={(color) => (
+                        <Ionicons
+                            name="notifications-outline"
+                            size={24}
+                            color={color}
+                        />
+                    )}
+                    onPress={recordPress}
+                />
+                <ManagementButton
+                    variant="everyday"
+                    tone="outline"
+                    label="Management adapter"
+                    onPress={recordPress}
+                />
+                <ManagementButton
+                    label="Legacy comparison"
+                    onPress={recordPress}
+                />
+            </SectionCard>
+            <SectionCard variant="grouped">
+                <InfoRow
+                    variant="everyday"
+                    label="Full name"
+                    value="Nguyễn Thị Ánh — tên dài để kiểm tra xuống dòng"
+                >
+                    {null}
+                </InfoRow>
+                <DataRow
+                    title="Invoice amount"
+                    value="123.456.789.000 ₫"
+                    numeric
+                    metadata="Original display string; no formatter changes"
+                />
+                <DataRow
+                    variant="metadata"
+                    title="Reference"
+                    value="DORMLY-2026-11-RESIDENT-VERY-LONG-IDENTIFIER"
+                />
+                <DataRow
+                    variant="history"
+                    title="History presentation"
+                    value="Example event"
+                    metadata="Preview data only"
+                />
+                <ActionRow
+                    variant="everyday"
+                    label="Open preview"
+                    onPress={recordPress}
+                    supportingText="Main row and trailing action have separate targets"
+                    rightElement={
+                        <IconButton
+                            accessibilityLabel="Preview row action"
+                            icon={(color) => (
+                                <Ionicons
+                                    name="ellipsis-horizontal"
+                                    size={24}
+                                    color={color}
+                                />
+                            )}
+                            onPress={recordPress}
+                        />
+                    }
+                    isLast
+                />
+            </SectionCard>
+            <SectionCard variant="elevated" style={{ gap: DormlySpacing[8] }}>
+                <Text style={DormlyTypography.section}>Optional elevation</Text>
+                <Text style={DormlyTypography.supporting}>
+                    Use only where an elevated surface is justified.
+                </Text>
+            </SectionCard>
+        </ScrollView>
+    );
+}

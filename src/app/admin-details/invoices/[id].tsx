@@ -1,3 +1,6 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
 import { getInvoiceDetail } from '@/api/adminApi';
 import { useAuth } from '@/auth/AuthContext';
 import { AdminHeader } from '@/components/admin';
@@ -16,13 +19,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { isAxiosError } from 'axios';
-import {
-    RefreshControl,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function InvoiceDetailScreen() {
@@ -60,103 +57,110 @@ export default function InvoiceDetailScreen() {
             client.invalidateQueries({ queryKey: ['student-service'] }),
         ]);
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <AdminHeader
-                title="Invoice details"
-                subtitle={
-                    item
-                        ? billingMonth(item.month) + ' · Resident billing'
-                        : 'Resident billing and payment record'
-                }
-                onBack={() => router.back()}
-            />
-            <ScrollView
-                className="flex-1"
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{
-                    padding: 16,
-                    paddingBottom: 24,
-                    gap: 16,
-                }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={invoice.isRefetching}
-                        onRefresh={() => void refetch()}
-                        tintColor="#2563EB"
-                    />
-                }
-            >
-                {invoice.isPending && (
-                    <InvoiceState
-                        loading
-                        title="Loading invoice"
-                        message="Fetching the billing and payment record…"
-                    />
-                )}
-                {invoice.isError && (
-                    <InvoiceState
-                        error
-                        title={
-                            inaccessible
-                                ? 'Invoice unavailable'
-                                : 'Could not refresh invoice'
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <AdminHeader
+                        title="Invoice details"
+                        subtitle={
+                            item
+                                ? billingMonth(item.month) +
+                                  ' · Resident billing'
+                                : 'Resident billing and payment record'
                         }
-                        message={
-                            inaccessible
-                                ? 'This record was removed or is unavailable to your account.'
-                                : 'Check your connection and reload the invoice before recording payment.'
-                        }
-                        onRetry={() => void refetch()}
+                        onBack={() => router.back()}
                     />
-                )}
-                {item && <InvoiceDetailContent invoice={item} />}
-            </ScrollView>
-            {canRecord && item && (
-                <View
-                    className="bg-white border-t border-slate-200 px-4 pt-3 gap-3"
-                    style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+                </HeaderChrome>
+                <HeaderScrollView
+                    className="flex-1"
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{
+                        padding: 16,
+                        paddingBottom: 24,
+                        gap: 16,
+                    }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={invoice.isRefetching}
+                            onRefresh={() => void refetch()}
+                            tintColor="#2563EB"
+                        />
+                    }
                 >
-                    <View className="flex-row flex-wrap items-center gap-3">
-                        <View className="flex-1 min-w-[120px] gap-1">
-                            <Text className="text-slate-600 text-xs">
-                                Outstanding
-                            </Text>
-                            <Text className="text-slate-900 font-bold text-base">
-                                {formatVnd(Number(item.amount))}
-                            </Text>
+                    {invoice.isPending && (
+                        <InvoiceState
+                            loading
+                            title="Loading invoice"
+                            message="Fetching the billing and payment record…"
+                        />
+                    )}
+                    {invoice.isError && (
+                        <InvoiceState
+                            error
+                            title={
+                                inaccessible
+                                    ? 'Invoice unavailable'
+                                    : 'Could not refresh invoice'
+                            }
+                            message={
+                                inaccessible
+                                    ? 'This record was removed or is unavailable to your account.'
+                                    : 'Check your connection and reload the invoice before recording payment.'
+                            }
+                            onRetry={() => void refetch()}
+                        />
+                    )}
+                    {item && <InvoiceDetailContent invoice={item} />}
+                </HeaderScrollView>
+                {canRecord && item && (
+                    <View
+                        className="bg-white border-t border-slate-200 px-4 pt-3 gap-3"
+                        style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+                    >
+                        <View className="flex-row flex-wrap items-center gap-3">
+                            <View className="flex-1 min-w-[120px] gap-1">
+                                <Text className="text-slate-600 text-xs">
+                                    Outstanding
+                                </Text>
+                                <Text className="text-slate-900 font-bold text-base">
+                                    {formatVnd(Number(item.amount))}
+                                </Text>
+                            </View>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                disabled={
+                                    invoice.isError || invoice.isRefetching
+                                }
+                                onPress={() => setConfirmPayment(true)}
+                                className={`flex-row items-center justify-center gap-2 rounded-xl p-4 flex-1 min-w-[160px] ${invoice.isError || invoice.isRefetching ? 'bg-slate-300' : 'bg-blue-600'}`}
+                            >
+                                <Ionicons
+                                    name="checkmark-circle-outline"
+                                    size={20}
+                                    color="white"
+                                />
+                                <Text className="text-white font-bold">
+                                    Record payment
+                                </Text>
+                            </TouchableOpacity>
                         </View>
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            disabled={invoice.isError || invoice.isRefetching}
-                            onPress={() => setConfirmPayment(true)}
-                            className={`flex-row items-center justify-center gap-2 rounded-xl p-4 flex-1 min-w-[160px] ${invoice.isError || invoice.isRefetching ? 'bg-slate-300' : 'bg-blue-600'}`}
-                        >
-                            <Ionicons
-                                name="checkmark-circle-outline"
-                                size={20}
-                                color="white"
-                            />
-                            <Text className="text-white font-bold">
-                                Record payment
-                            </Text>
-                        </TouchableOpacity>
                     </View>
-                </View>
-            )}
-            {confirmPayment && item && (
-                <InvoicePaymentForm
-                    invoice={item}
-                    onClose={() => setConfirmPayment(false)}
-                    onConflict={async () => {
-                        await refetch();
-                        await refreshLists();
-                    }}
-                    onSaved={async (saved) => {
-                        client.setQueryData(['admin-invoice', id], saved);
-                        await refreshLists();
-                    }}
-                />
-            )}
-        </View>
+                )}
+                {confirmPayment && item && (
+                    <InvoicePaymentForm
+                        invoice={item}
+                        onClose={() => setConfirmPayment(false)}
+                        onConflict={async () => {
+                            await refetch();
+                            await refreshLists();
+                        }}
+                        onSaved={async (saved) => {
+                            client.setQueryData(['admin-invoice', id], saved);
+                            await refreshLists();
+                        }}
+                    />
+                )}
+            </View>
+        </ScrollHeaderScope>
     );
 }

@@ -1,3 +1,6 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
 import { deleteManagedNode } from '@/api/roomManagementApi';
 import { ManagerHeader } from '@/components/manager-dashboard';
 import {
@@ -13,13 +16,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-    RefreshControl,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 import { toast } from 'sonner-native';
 import BuildingNodeEditor from './BuildingNodeEditor';
 import RoomAssignmentEditor from './RoomAssignmentEditor';
@@ -67,177 +64,182 @@ export default function LiveRoomDetailScreen() {
             ),
     });
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <ManagerHeader
-                title={node?.name || 'Location Detail'}
-                subtitle="Room information and assignments"
-                onBack={() => router.back()}
-            />
-            <ScrollView
-                className="-mt-8 px-4"
-                contentContainerStyle={{ paddingBottom: 36, gap: 14 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={query.isRefetching}
-                        onRefresh={() => void query.refetch()}
-                        tintColor="#2563EB"
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <ManagerHeader
+                        title={node?.name || 'Location Detail'}
+                        subtitle="Room information and assignments"
+                        onBack={() => router.back()}
                     />
-                }
-            >
-                <ManagementQueryState
-                    loading={query.isLoading}
-                    error={query.isError}
-                    retry={() => void query.refetch()}
-                />
-                {!query.isLoading && !query.isError && !node ? (
-                    <Text className="text-slate-600 bg-white p-5 rounded-2xl">
-                        Location not found.
-                    </Text>
-                ) : null}
-                {node && data ? (
-                    <>
-                        <View className="bg-white border border-slate-100 rounded-2xl p-5 gap-3">
-                            <Text className="text-slate-800 font-bold text-xl">
-                                {node.name}
-                            </Text>
-                            <Text className="text-slate-500">
-                                {nodePath(node, data)}
-                            </Text>
-                            <Text className="text-slate-700">
-                                Type:{' '}
-                                {data.nodeTypes.find(
-                                    (item) => item.id === node.nodeTypeId
-                                )?.name || 'Unknown'}
-                            </Text>
-                            <Text className="text-slate-700">
-                                Status: {node.status || 'Not set'}
-                            </Text>
-                            <Text className="text-slate-700">
-                                Gender policy:{' '}
-                                {effectiveGender(node, data) ||
-                                    'No restriction'}
-                            </Text>
-                            {isRoom(node, data) ? (
-                                <Text className="text-blue-700 font-bold">
-                                    {current.length}/{node.maxCapacity ?? '—'}{' '}
-                                    current residents
+                </HeaderChrome>
+                <HeaderScrollView
+                    className="mt-2 px-4"
+                    contentContainerStyle={{ paddingBottom: 36, gap: 14 }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={query.isRefetching}
+                            onRefresh={() => void query.refetch()}
+                            tintColor="#2563EB"
+                        />
+                    }
+                >
+                    <ManagementQueryState
+                        loading={query.isLoading}
+                        error={query.isError}
+                        retry={() => void query.refetch()}
+                    />
+                    {!query.isLoading && !query.isError && !node ? (
+                        <Text className="text-slate-600 bg-white p-5 rounded-2xl">
+                            Location not found.
+                        </Text>
+                    ) : null}
+                    {node && data ? (
+                        <>
+                            <View className="bg-white border border-slate-100 rounded-2xl p-5 gap-3">
+                                <Text className="text-slate-800 font-bold text-xl">
+                                    {node.name}
                                 </Text>
-                            ) : null}
-                            {node.description ? (
-                                <Text className="text-slate-600">
-                                    {node.description}
+                                <Text className="text-slate-500">
+                                    {nodePath(node, data)}
                                 </Text>
-                            ) : null}
-                            <ManagementButton
-                                label="Edit location"
-                                onPress={() => setEditing(true)}
-                            />
-                            {isRoom(node, data) ? (
+                                <Text className="text-slate-700">
+                                    Type:{' '}
+                                    {data.nodeTypes.find(
+                                        (item) => item.id === node.nodeTypeId
+                                    )?.name || 'Unknown'}
+                                </Text>
+                                <Text className="text-slate-700">
+                                    Status: {node.status || 'Not set'}
+                                </Text>
+                                <Text className="text-slate-700">
+                                    Gender policy:{' '}
+                                    {effectiveGender(node, data) ||
+                                        'No restriction'}
+                                </Text>
+                                {isRoom(node, data) ? (
+                                    <Text className="text-blue-700 font-bold">
+                                        {current.length}/
+                                        {node.maxCapacity ?? '—'} current
+                                        residents
+                                    </Text>
+                                ) : null}
+                                {node.description ? (
+                                    <Text className="text-slate-600">
+                                        {node.description}
+                                    </Text>
+                                ) : null}
                                 <ManagementButton
-                                    label="Assign resident"
-                                    onPress={() => setAssigning(true)}
+                                    label="Edit location"
+                                    onPress={() => setEditing(true)}
                                 />
-                            ) : null}
-                            <TouchableOpacity
-                                disabled={!canDelete}
-                                onPress={() => setDeleting(true)}
-                                className="p-3 items-center"
-                            >
-                                <Text
-                                    className={
-                                        canDelete
-                                            ? 'text-red-600 font-bold'
-                                            : 'text-slate-400'
-                                    }
+                                {isRoom(node, data) ? (
+                                    <ManagementButton
+                                        label="Assign resident"
+                                        onPress={() => setAssigning(true)}
+                                    />
+                                ) : null}
+                                <TouchableOpacity
+                                    disabled={!canDelete}
+                                    onPress={() => setDeleting(true)}
+                                    className="p-3 items-center"
                                 >
-                                    Delete location
-                                </Text>
-                            </TouchableOpacity>
-                            {!canDelete ? (
-                                <Text className="text-slate-500 text-xs">
-                                    Locations with child locations, occupancy,
-                                    or assignment history cannot be deleted
-                                    here. Disable the location to retain its
-                                    records.
-                                </Text>
-                            ) : null}
-                        </View>
-                        {children.length ? (
-                            <View className="bg-white rounded-2xl p-4 gap-3">
-                                <Text className="text-slate-800 font-bold">
-                                    Child locations
-                                </Text>
-                                {children.map((child) => (
-                                    <TouchableOpacity
-                                        key={child.id}
-                                        onPress={() =>
-                                            router.push({
-                                                pathname:
-                                                    '/manager-details/room/[code]',
-                                                params: { code: child.id },
-                                            })
+                                    <Text
+                                        className={
+                                            canDelete
+                                                ? 'text-red-600 font-bold'
+                                                : 'text-slate-400'
                                         }
                                     >
-                                        <Text className="text-blue-600 font-semibold">
-                                            {child.name}
-                                        </Text>
-                                    </TouchableOpacity>
-                                ))}
-                            </View>
-                        ) : null}
-                        {isRoom(node, data) ? (
-                            <>
-                                <View className="flex-row items-center justify-between">
-                                    <Text className="text-slate-800 font-bold text-lg">
-                                        {history
-                                            ? 'Assignment history'
-                                            : 'Current residents'}
+                                        Delete location
                                     </Text>
-                                    <TouchableOpacity
-                                        onPress={() => setHistory(!history)}
-                                    >
-                                        <Text className="text-blue-600 font-semibold">
-                                            {history
-                                                ? 'Current only'
-                                                : 'View history'}
-                                        </Text>
-                                    </TouchableOpacity>
+                                </TouchableOpacity>
+                                {!canDelete ? (
+                                    <Text className="text-slate-500 text-xs">
+                                        Locations with child locations,
+                                        occupancy, or assignment history cannot
+                                        be deleted here. Disable the location to
+                                        retain its records.
+                                    </Text>
+                                ) : null}
+                            </View>
+                            {children.length ? (
+                                <View className="bg-white rounded-2xl p-4 gap-3">
+                                    <Text className="text-slate-800 font-bold">
+                                        Child locations
+                                    </Text>
+                                    {children.map((child) => (
+                                        <TouchableOpacity
+                                            key={child.id}
+                                            onPress={() =>
+                                                router.push({
+                                                    pathname:
+                                                        '/manager-details/room/[code]',
+                                                    params: { code: child.id },
+                                                })
+                                            }
+                                        >
+                                            <Text className="text-blue-600 font-semibold">
+                                                {child.name}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    ))}
                                 </View>
-                                <ResidentAssignments
-                                    data={data}
-                                    assignments={
-                                        history ? assignments : current
-                                    }
-                                />
-                            </>
-                        ) : null}
-                    </>
+                            ) : null}
+                            {isRoom(node, data) ? (
+                                <>
+                                    <View className="flex-row items-center justify-between">
+                                        <Text className="text-slate-800 font-bold text-lg">
+                                            {history
+                                                ? 'Assignment history'
+                                                : 'Current residents'}
+                                        </Text>
+                                        <TouchableOpacity
+                                            onPress={() => setHistory(!history)}
+                                        >
+                                            <Text className="text-blue-600 font-semibold">
+                                                {history
+                                                    ? 'Current only'
+                                                    : 'View history'}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    </View>
+                                    <ResidentAssignments
+                                        data={data}
+                                        assignments={
+                                            history ? assignments : current
+                                        }
+                                    />
+                                </>
+                            ) : null}
+                        </>
+                    ) : null}
+                </HeaderScrollView>
+                {node && data && editing ? (
+                    <BuildingNodeEditor
+                        data={data}
+                        node={node}
+                        onClose={() => setEditing(false)}
+                    />
                 ) : null}
-            </ScrollView>
-            {node && data && editing ? (
-                <BuildingNodeEditor
-                    data={data}
-                    node={node}
-                    onClose={() => setEditing(false)}
-                />
-            ) : null}
-            {node && data && assigning ? (
-                <RoomAssignmentEditor
-                    data={data}
-                    initialRoomId={node.id}
-                    onClose={() => setAssigning(false)}
-                />
-            ) : null}
-            {node && deleting ? (
-                <ManagementConfirm
-                    title="Delete location?"
-                    message={`Delete ${node.name}? This action removes the location from the database.`}
-                    destructive
-                    busy={remove.isPending}
-                    onConfirm={() => remove.mutate()}
-                    onCancel={() => setDeleting(false)}
-                />
-            ) : null}
-        </View>
+                {node && data && assigning ? (
+                    <RoomAssignmentEditor
+                        data={data}
+                        initialRoomId={node.id}
+                        onClose={() => setAssigning(false)}
+                    />
+                ) : null}
+                {node && deleting ? (
+                    <ManagementConfirm
+                        title="Delete location?"
+                        message={`Delete ${node.name}? This action removes the location from the database.`}
+                        destructive
+                        busy={remove.isPending}
+                        onConfirm={() => remove.mutate()}
+                        onCancel={() => setDeleting(false)}
+                    />
+                ) : null}
+            </View>
+        </ScrollHeaderScope>
     );
 }

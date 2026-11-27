@@ -1,3 +1,5 @@
+import AsyncState, { type AsyncPresentation } from '@/components/AsyncState';
+import DomainStatusBadge from '@/components/DomainStatusBadge';
 import { Ionicons } from '@expo/vector-icons';
 import type { AdminInvoice } from '@/types/admin';
 import {
@@ -27,7 +29,8 @@ export function feeIcon(category: string): keyof typeof Ionicons.glyphMap {
     };
     return icons[category] || 'receipt-outline';
 }
-export function InvoiceStatusBadge({ status }: { status: string }) {
+export function InvoiceStatusBadge({ status, variant = 'legacy' }: { status: string; variant?: 'legacy' | 'everyday' }) {
+    if (variant === 'everyday') return <DomainStatusBadge domain="invoice" value={status} />;
     const tone =
         status === 'PAID'
             ? {
@@ -191,15 +194,20 @@ export function InvoiceState({
     loading,
     error,
     onRetry,
+    actionLabel,
     title,
     message,
+    ...presentation
 }: {
     loading?: boolean;
     error?: boolean;
     onRetry?: () => void;
     title: string;
     message: string;
-}) {
+    actionLabel?: string;
+} & AsyncPresentation) {
+    if (presentation.variant === 'everyday') return <AsyncState kind={presentation.kind} title={title} message={message} announcement={presentation.announcement}
+        action={onRetry ? { label: actionLabel ?? (error ? 'Try again' : 'Clear filters'), onPress: onRetry } : undefined} />;
     return (
         <View className="rounded-2xl bg-white border border-slate-200 p-5 gap-3 items-center">
             <Ionicons

@@ -8,6 +8,49 @@ import type {
     ResidentUser,
 } from '@/types/managerResident';
 
+export interface ResidentAccountRole {
+    id: string;
+    name: string;
+}
+
+export interface CreateResidentAccountInput {
+    fullName: string;
+    email: string;
+    password: string;
+    phoneNumber?: string;
+    roles: string[];
+}
+
+export async function getResidentAccountRoles(): Promise<
+    ResidentAccountRole[]
+> {
+    const response =
+        await axiosClient.get<ApiResponse<ResidentAccountRole[]>>('/api/roles');
+    return response.data.result;
+}
+
+export async function createResidentAccount(
+    input: CreateResidentAccountInput
+): Promise<ResidentUser> {
+    const response = await axiosClient.post<ApiResponse<ResidentUser>>(
+        '/api/users',
+        input
+    );
+    return response.data.result;
+}
+
+export async function updateResidentAccountRoles(
+    id: string,
+    roles: string[]
+): Promise<ResidentUser> {
+    // Role membership only: do not send profile/password/activation fields.
+    const response = await axiosClient.put<ApiResponse<ResidentUser>>(
+        `/api/users/${id}`,
+        { roles }
+    );
+    return response.data.result;
+}
+
 export async function getResidentUsers(): Promise<ResidentUser[]> {
     const response =
         await axiosClient.get<ApiResponse<ResidentUser[]>>('/api/users');

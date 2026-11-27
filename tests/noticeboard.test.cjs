@@ -13,7 +13,7 @@ function load(path, mocks) {
     const module = { exports: {} };
     const source = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(source, { module, exports: module.exports, require: name => {
-        if (name in mocks) return mocks[name];
+        if (name in mocks) return mocks[name]; const shellMocks = require('./helpers/header-shell-mocks.cjs')(mocks); if (name in shellMocks) return shellMocks[name];
         if (name === 'react' || name === 'react/jsx-runtime') return require(name);
         throw new Error(`Unexpected import: ${name}`);
     } });

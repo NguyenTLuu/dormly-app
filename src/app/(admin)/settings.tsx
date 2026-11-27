@@ -1,4 +1,7 @@
-import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+
 import { getStaffProfile, updateStaffProfile } from '@/api/staffProfileApi';
 import { useAuth } from '@/auth/AuthContext';
 import { ManagerHeader } from '@/components/manager-dashboard';
@@ -54,7 +57,9 @@ export default function ManagerSettingScreen() {
             queryClient.setQueryData(['staff-profile', userId], updated);
             setDraft(null);
             void updateProfileName(updated.fullName).catch(() =>
-                toast.error('Profile saved, but the session name could not refresh')
+                toast.error(
+                    'Profile saved, but the session name could not refresh'
+                )
             );
             void Promise.all(
                 [
@@ -94,8 +99,7 @@ export default function ManagerSettingScreen() {
         }
         if (
             phoneNumber &&
-            (!/^\+?[0-9]{10,15}$/.test(phoneNumber) ||
-                phoneNumber.length > 15)
+            (!/^\+?[0-9]{10,15}$/.test(phoneNumber) || phoneNumber.length > 15)
         ) {
             toast.error('Enter a phone number with 10–15 digits');
             return;
@@ -117,188 +121,244 @@ export default function ManagerSettingScreen() {
     };
 
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <StatusBar
-                translucent
-                backgroundColor="transparent"
-                barStyle="light-content"
-            />
-            <ScrollView
-                showsVerticalScrollIndicator={false}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={profile.isRefetching}
-                        onRefresh={() => void profile.refetch()}
-                        tintColor="#2563EB"
-                    />
-                }
-            >
-                <ManagerHeader
-                    title="Settings"
-                    subtitle="Manage account and review activity"
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <StatusBar
+                    translucent
+                    backgroundColor="transparent"
+                    barStyle="light-content"
                 />
-                <View className="-mt-8 px-4 pb-8 gap-4">
-                    <View className="bg-white rounded-3xl p-4 border border-gray-100 shadow-xl">
-                        <SettingTitle
-                            title="My Profile"
-                            icon="person-outline"
-                            color="#2563EB"
-                            actionLabel={
-                                current ? (editing ? 'Cancel' : 'Edit') : undefined
-                            }
-                            onAction={() => {
-                                if (!current || save.isPending) return;
-                                setDraft(
-                                    editing ? null : draftFromProfile(current)
-                                );
+                <HeaderChrome>
+                    <ManagerHeader
+                        title="Settings"
+                        subtitle="Manage account and review activity"
+                    />
+                </HeaderChrome>
+                <HeaderScrollView
+                    keyboardAware
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={profile.isRefetching}
+                            onRefresh={() => void profile.refetch()}
+                            tintColor="#2563EB"
+                        />
+                    }
+                >
+                    <View className="mt-2 px-4 pb-8 gap-4">
+                        <View className="bg-white rounded-3xl p-4 border border-gray-100 shadow-xl">
+                            <SettingTitle
+                                title="My Profile"
+                                icon="person-outline"
+                                color="#2563EB"
+                                actionLabel={
+                                    current
+                                        ? editing
+                                            ? 'Cancel'
+                                            : 'Edit'
+                                        : undefined
+                                }
+                                onAction={() => {
+                                    if (!current || save.isPending) return;
+                                    setDraft(
+                                        editing
+                                            ? null
+                                            : draftFromProfile(current)
+                                    );
+                                }}
+                            />
+                            {profile.isLoading ? (
+                                <ActivityIndicator color="#2563EB" />
+                            ) : null}
+                            {profile.isError ? (
+                                <TouchableOpacity
+                                    onPress={() => void profile.refetch()}
+                                    className="bg-red-50 rounded-xl p-3"
+                                >
+                                    <Text className="text-red-700 font-semibold">
+                                        Could not load your profile. Tap to
+                                        retry.
+                                    </Text>
+                                </TouchableOpacity>
+                            ) : null}
+                            {current ? (
+                                <>
+                                    <View className="flex-row items-center mb-4">
+                                        <View className="w-16 h-16 rounded-full bg-blue-50 items-center justify-center">
+                                            <Text className="text-[#2563EB] text-xl font-bold">
+                                                {name
+                                                    .split(' ')
+                                                    .filter(Boolean)
+                                                    .slice(-2)
+                                                    .map((part) => part[0])
+                                                    .join('')
+                                                    .toUpperCase()}
+                                            </Text>
+                                        </View>
+                                        <View className="ml-3 flex-1">
+                                            <Text className="text-[#1E293B] text-lg font-bold">
+                                                {name}
+                                            </Text>
+                                            <Text className="text-[#64748B] text-xs font-semibold mt-1">
+                                                {role}
+                                            </Text>
+                                        </View>
+                                    </View>
+                                    <View className="gap-3">
+                                        <ProfileField
+                                            label="Full name"
+                                            value={
+                                                draft?.name ?? current.fullName
+                                            }
+                                            editable={
+                                                editing && !save.isPending
+                                            }
+                                            onChangeText={(value) =>
+                                                setDraft((previous) =>
+                                                    previous
+                                                        ? {
+                                                              ...previous,
+                                                              name: value,
+                                                          }
+                                                        : previous
+                                                )
+                                            }
+                                        />
+                                        <ProfileField
+                                            label="Email"
+                                            value={current.email}
+                                            editable={false}
+                                        />
+                                        <ProfileField
+                                            label="Phone"
+                                            value={
+                                                draft?.phone ??
+                                                current.phoneNumber ??
+                                                ''
+                                            }
+                                            editable={
+                                                editing && !save.isPending
+                                            }
+                                            keyboardType="phone-pad"
+                                            onChangeText={(value) =>
+                                                setDraft((previous) =>
+                                                    previous
+                                                        ? {
+                                                              ...previous,
+                                                              phone: value,
+                                                          }
+                                                        : previous
+                                                )
+                                            }
+                                        />
+                                        <ProfileField
+                                            label="Birth date (YYYY-MM-DD)"
+                                            value={
+                                                draft?.birthDate ??
+                                                current.dateOfBirth?.slice(
+                                                    0,
+                                                    10
+                                                ) ??
+                                                ''
+                                            }
+                                            editable={
+                                                editing && !save.isPending
+                                            }
+                                            placeholder="YYYY-MM-DD"
+                                            onChangeText={(value) =>
+                                                setDraft((previous) =>
+                                                    previous
+                                                        ? {
+                                                              ...previous,
+                                                              birthDate: value,
+                                                          }
+                                                        : previous
+                                                )
+                                            }
+                                        />
+                                    </View>
+                                    {editing ? (
+                                        <TouchableOpacity
+                                            activeOpacity={0.75}
+                                            disabled={save.isPending}
+                                            onPress={saveProfile}
+                                            className="bg-blue-600 rounded-xl py-3 items-center mt-4"
+                                        >
+                                            <Text className="text-white text-sm font-bold">
+                                                {save.isPending
+                                                    ? 'Saving...'
+                                                    : 'Save Profile'}
+                                            </Text>
+                                        </TouchableOpacity>
+                                    ) : null}
+                                </>
+                            ) : null}
+                        </View>
+
+                        <View className="bg-white rounded-3xl p-4 border border-gray-100 shadow-xl">
+                            <SettingTitle
+                                title="System Settings"
+                                icon="options-outline"
+                                color="#7C3AED"
+                            />
+                            {hasRole('ADMIN') ? (
+                                <SettingsLink
+                                    title="System administration"
+                                    subtitle="Roles, permissions and system configuration"
+                                    icon="shield-checkmark-outline"
+                                    color="#7C3AED"
+                                    onPress={() =>
+                                        router.push(
+                                            '/admin-details/system' as Href
+                                        )
+                                    }
+                                />
+                            ) : null}
+                            <SettingsLink
+                                title="Change password"
+                                subtitle="Update your account password"
+                                icon="lock-closed-outline"
+                                color="#2563EB"
+                                onPress={() =>
+                                    router.push(
+                                        '/manager-settings-details/change-password' as Href
+                                    )
+                                }
+                            />
+                            <SettingsLink
+                                title="Activity Log"
+                                subtitle="Review staff, student, and system activity"
+                                icon="time-outline"
+                                color="#0F766E"
+                                onPress={() =>
+                                    router.push(
+                                        '/manager-settings-details/activity-log'
+                                    )
+                                }
+                                last
+                            />
+                        </View>
+
+                        <TouchableOpacity
+                            activeOpacity={0.75}
+                            onPress={() => {
+                                void signOut();
                             }}
-                        />
-                        {profile.isLoading ? (
-                            <ActivityIndicator color="#2563EB" />
-                        ) : null}
-                        {profile.isError ? (
-                            <TouchableOpacity
-                                onPress={() => void profile.refetch()}
-                                className="bg-red-50 rounded-xl p-3"
-                            >
-                                <Text className="text-red-700 font-semibold">
-                                    Could not load your profile. Tap to retry.
-                                </Text>
-                            </TouchableOpacity>
-                        ) : null}
-                        {current ? (
-                            <>
-                                <View className="flex-row items-center mb-4">
-                                    <View className="w-16 h-16 rounded-full bg-blue-50 items-center justify-center">
-                                        <Text className="text-[#2563EB] text-xl font-bold">
-                                            {name
-                                                .split(' ')
-                                                .filter(Boolean)
-                                                .slice(-2)
-                                                .map((part) => part[0])
-                                                .join('')
-                                                .toUpperCase()}
-                                        </Text>
-                                    </View>
-                                    <View className="ml-3 flex-1">
-                                        <Text className="text-[#1E293B] text-lg font-bold">
-                                            {name}
-                                        </Text>
-                                        <Text className="text-[#64748B] text-xs font-semibold mt-1">
-                                            {role}
-                                        </Text>
-                                    </View>
-                                </View>
-                                <View className="gap-3">
-                                    <ProfileField
-                                        label="Full name"
-                                        value={draft?.name ?? current.fullName}
-                                        editable={editing && !save.isPending}
-                                        onChangeText={(value) =>
-                                            setDraft((previous) =>
-                                                previous
-                                                    ? { ...previous, name: value }
-                                                    : previous
-                                            )
-                                        }
-                                    />
-                                    <ProfileField
-                                        label="Email"
-                                        value={current.email}
-                                        editable={false}
-                                    />
-                                    <ProfileField
-                                        label="Phone"
-                                        value={draft?.phone ?? current.phoneNumber ?? ''}
-                                        editable={editing && !save.isPending}
-                                        keyboardType="phone-pad"
-                                        onChangeText={(value) =>
-                                            setDraft((previous) =>
-                                                previous
-                                                    ? { ...previous, phone: value }
-                                                    : previous
-                                            )
-                                        }
-                                    />
-                                    <ProfileField
-                                        label="Birth date (YYYY-MM-DD)"
-                                        value={draft?.birthDate ?? current.dateOfBirth?.slice(0, 10) ?? ''}
-                                        editable={editing && !save.isPending}
-                                        placeholder="YYYY-MM-DD"
-                                        onChangeText={(value) =>
-                                            setDraft((previous) =>
-                                                previous
-                                                    ? { ...previous, birthDate: value }
-                                                    : previous
-                                            )
-                                        }
-                                    />
-                                </View>
-                                {editing ? (
-                                    <TouchableOpacity
-                                        activeOpacity={0.75}
-                                        disabled={save.isPending}
-                                        onPress={saveProfile}
-                                        className="bg-blue-600 rounded-xl py-3 items-center mt-4"
-                                    >
-                                        <Text className="text-white text-sm font-bold">
-                                            {save.isPending
-                                                ? 'Saving...'
-                                                : 'Save Profile'}
-                                        </Text>
-                                    </TouchableOpacity>
-                                ) : null}
-                            </>
-                        ) : null}
+                            className="bg-red-50 border border-red-100 rounded-2xl py-4 flex-row items-center justify-center"
+                        >
+                            <Ionicons
+                                name="log-out-outline"
+                                size={20}
+                                color="#DC2626"
+                            />
+                            <Text className="text-[#DC2626] text-sm font-bold ml-2">
+                                Log out
+                            </Text>
+                        </TouchableOpacity>
                     </View>
-
-                    <View className="bg-white rounded-3xl p-4 border border-gray-100 shadow-xl">
-                        <SettingTitle
-                            title="System Settings"
-                            icon="options-outline"
-                            color="#7C3AED"
-                        />
-                        {hasRole('ADMIN') ? <SettingsLink title="System administration" subtitle="Accounts, roles and system configuration" icon="shield-checkmark-outline" color="#7C3AED" onPress={() => router.push('/admin-details/system' as Href)} /> : null}
-                        <SettingsLink
-                            title="Change password"
-                            subtitle="Update your account password"
-                            icon="lock-closed-outline"
-                            color="#2563EB"
-                            onPress={() => router.push('/manager-settings-details/change-password' as Href)}
-                        />
-                        <SettingsLink
-                            title="Activity Log"
-                            subtitle="Review staff, student, and system activity"
-                            icon="time-outline"
-                            color="#0F766E"
-                            onPress={() =>
-                                router.push(
-                                    '/manager-settings-details/activity-log'
-                                )
-                            }
-                            last
-                        />
-                    </View>
-
-                    <TouchableOpacity
-                        activeOpacity={0.75}
-                        onPress={() => {
-                            void signOut();
-                        }}
-                        className="bg-red-50 border border-red-100 rounded-2xl py-4 flex-row items-center justify-center"
-                    >
-                        <Ionicons
-                            name="log-out-outline"
-                            size={20}
-                            color="#DC2626"
-                        />
-                        <Text className="text-[#DC2626] text-sm font-bold ml-2">
-                            Log out
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-            </ScrollView>
-        </View>
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }
 

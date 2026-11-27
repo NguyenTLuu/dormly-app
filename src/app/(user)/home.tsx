@@ -1,3 +1,16 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+import {
+    DormlyColors as colors,
+    DormlyTypography,
+    DormlySpacing,
+    DormlyRadius,
+} from '@/constants/theme';
+import SectionCard from '@/components/SectionCard';
+import SemanticBadge from '@/components/SemanticBadge';
+import AsyncState from '@/components/AsyncState';
+import DormlyHeader from '@/components/DormlyHeader';
 import { useAppNotifications } from '@/contexts/AppNotificationsContext';
 import { useMyTickets } from '@/hooks/useMyTickets';
 import { useStudentServiceQuery } from '@/hooks/useStudentServiceQuery';
@@ -26,20 +39,18 @@ import HomeRoomCard from '@/components/student-home/HomeRoomCard';
 import HomeBills from '@/components/student-home/HomeBills';
 import HomeTicketsStatus from '@/components/student-home/HomeTicketsStatus';
 import {
-    ScrollView,
     RefreshControl,
     useWindowDimensions,
     Linking,
     StatusBar,
     Text,
     TouchableOpacity,
+    Pressable,
     View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toast } from 'sonner-native';
 
 export default function HomeScreen() {
-    const insets = useSafeAreaInsets();
     const { width, fontScale } = useWindowDimensions();
     const wideActions = width < 360 && fontScale > 1.2;
     const router = useRouter();
@@ -125,276 +136,320 @@ export default function HomeScreen() {
     };
 
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <StatusBar barStyle="light-content" />
-            <ScrollView
-                className="flex-1"
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: 28 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={refreshing}
-                        onRefresh={() => void refresh()}
-                        tintColor="#2563EB"
-                    />
-                }
-            >
-                <View
-                    className="bg-blue-600 rounded-b-[32px] px-5 pb-20"
-                    style={{ paddingTop: insets.top + 18 }}
-                >
-                    <View className="flex-row items-center">
-                        <Link href="/profile" asChild>
-                            <TouchableOpacity
-                                activeOpacity={0.8}
-                                className="w-12 h-12 rounded-full bg-white/20 items-center justify-center border border-white/30"
-                            >
-                                <Image
-                                    source={require('@/assets/icons/user-icon.png')}
-                                    style={{ width: 40, height: 40 }}
-                                    contentFit="contain"
-                                />
-                            </TouchableOpacity>
-                        </Link>
-                        <View className="ml-3 flex-1">
-                            <Text className="text-blue-100 text-sm font-medium">
-                                {homeGreeting(new Date(now).getHours())}
-                            </Text>
-                            <Text className="text-white text-xl font-bold mt-0.5">
-                                {profileName}
-                            </Text>
-                        </View>
-                        <Link href="/notification" asChild>
-                            <TouchableOpacity
-                                activeOpacity={0.8}
-                                className="w-11 h-11 rounded-full bg-white/15 items-center justify-center"
-                            >
-                                <Ionicons
-                                    name="notifications-outline"
-                                    size={22}
-                                    color="white"
-                                />
-                                {inbox.unread > 0 && (
-                                    <View className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-blue-600" />
-                                )}
-                            </TouchableOpacity>
-                        </Link>
-                    </View>
-
-                    <View className="flex-row flex-wrap items-center gap-2 mt-5">
-                        <View className="max-w-full flex-row items-center bg-white/15 rounded-full px-3 py-1.5">
-                            <Ionicons
-                                name="id-card-outline"
-                                size={14}
-                                color="#DBEAFE"
-                            />
-                            <Text
-                                numberOfLines={1}
-                                className="shrink text-blue-50 text-xs font-semibold ml-1.5"
-                            >
-                                {studentCode}
-                            </Text>
-                        </View>
-                        <View className="max-w-full flex-row items-center bg-white/15 rounded-full px-3 py-1.5">
-                            <Ionicons
-                                name="school-outline"
-                                size={14}
-                                color="#DBEAFE"
-                            />
-                            <Text
-                                className="text-blue-50 text-xs font-semibold ml-1.5"
-                                numberOfLines={1}
-                            >
-                                {major}
-                            </Text>
-                        </View>
-                    </View>
-                </View>
-
-                <View className="-mt-14 px-4">
-                    <HomeRoomCard query={room} />
-                </View>
-                {(user.isError || academic.isError) && (
-                    <View className="mx-4 mt-3 rounded-xl bg-amber-50 px-4 py-2">
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            onPress={() => {
-                                void user.refetch();
-                                void academic.refetch();
-                            }}
-                            className="min-h-11 justify-center"
-                        >
-                            <Text className="text-sm text-amber-800">
-                                Profile could not be refreshed. Tap to retry.
-                            </Text>
-                        </TouchableOpacity>
-                    </View>
-                )}
-                <View className="px-4 mt-5">
-                    <HomeBills query={invoices} now={now} />
-                </View>
-
-                <View className="px-4 mt-6">
-                    <SectionHeader title="Quick actions" />
-                    <View className="flex-row flex-wrap justify-between gap-y-3">
-                        <QuickAction
-                            wide={wideActions}
-                            label="Issue ticket"
-                            icon="construct-outline"
-                            color="#EA580C"
-                            backgroundColor="#FFEDD5"
-                            onPress={() =>
-                                router.push('/student-request-details/issue')
-                            }
-                        />
-                        <QuickAction
-                            wide={wideActions}
-                            label="My tickets"
-                            icon="ticket-outline"
-                            color="#2563EB"
-                            backgroundColor="#DBEAFE"
-                            onPress={() =>
-                                router.push('/student-request-details/tickets')
-                            }
-                        />
-                        <QuickAction
-                            wide={wideActions}
-                            label="My invoices"
-                            icon="receipt-outline"
-                            color="#0F766E"
-                            backgroundColor="#CCFBF1"
-                            onPress={() =>
-                                router.push('/student-services/invoices')
-                            }
-                        />
-                        <QuickAction
-                            wide={wideActions}
-                            label="Noticeboard"
-                            icon="megaphone-outline"
-                            color="#B45309"
-                            backgroundColor="#FEF3C7"
-                            onPress={() =>
-                                router.push('/student-services/announcements')
-                            }
-                        />
-                        <QuickAction
-                            wide={wideActions}
-                            label="Student preferences"
-                            icon="people-outline"
-                            color="#7C3AED"
-                            backgroundColor="#EDE9FE"
-                            onPress={() =>
-                                router.push('/student-profile-details/academic')
-                            }
-                        />
-                        <QuickAction
-                            wide={wideActions}
-                            label="Emergency"
-                            icon="call-outline"
-                            color="#DC2626"
-                            backgroundColor="#FEE2E2"
-                            onPress={callDormitoryHotline}
-                        />
-                    </View>
-                </View>
-
-                <View className="px-4 mt-6">
-                    <SectionHeader title="Your status" />
-                    <View className="bg-white rounded-2xl p-4 border border-slate-100">
-                        <HomeTicketsStatus query={tickets} />
-                        <View className="h-px bg-slate-100 my-4" />
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            onPress={() => {
-                                if (transfers.isError) void transfers.refetch();
-                                else
-                                    router.push(
-                                        '/student-request-details/transfers'
-                                    );
-                            }}
-                            className="flex-row items-center"
-                        >
-                            <View className="w-10 h-10 rounded-xl bg-blue-50 items-center justify-center">
-                                <Ionicons
-                                    name="swap-horizontal"
-                                    size={20}
-                                    color="#2563EB"
-                                />
-                            </View>
-                            <View className="ml-3 flex-1">
-                                <Text className="text-[#1E293B] text-sm font-bold">
-                                    Room transfer request
-                                </Text>
-                                <Text className="text-[#64748B] text-xs font-medium mt-0.5">
-                                    {transfers.isError
-                                        ? 'Could not refresh. Tap to retry.'
-                                        : latestTransfer
-                                          ? 'View your latest request and review note'
-                                          : transfers.isLoading
-                                            ? 'Loading requests...'
-                                            : 'View history or create a request'}
-                                </Text>
-                            </View>
-                            <View
-                                className={`rounded-full px-3 py-1.5 ${latestTransfer?.status === 'APPROVED' ? 'bg-green-100' : latestTransfer?.status === 'REJECTED' ? 'bg-red-100' : 'bg-amber-100'}`}
-                            >
-                                <Text
-                                    className={`text-[10px] font-bold ${latestTransfer?.status === 'APPROVED' ? 'text-green-800' : latestTransfer?.status === 'REJECTED' ? 'text-red-800' : 'text-amber-800'}`}
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-dormly-background-canvas">
+                <StatusBar barStyle="light-content" />
+                <HeaderChrome>
+                    <DormlyHeader
+                        canvasColor={colors.background.canvas}
+                        title={profileName}
+                        subtitle={homeGreeting(new Date(now).getHours())}
+                        subtitleAboveTitle
+                        titleTextStyle={{
+                            ...DormlyTypography.detailTitle,
+                            fontWeight: '700',
+                        }}
+                        compactTitleTextStyle={{
+                            ...DormlyTypography.section,
+                            fontWeight: '700',
+                        }}
+                        leadingAction={
+                            <Link href="/profile" asChild>
+                                <TouchableOpacity
+                                    activeOpacity={0.8}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Open your profile"
+                                    style={{ width: 48, height: 48 }}
+                                    className="rounded-full bg-white/20 items-center justify-center"
                                 >
-                                    {transfers.isError
-                                        ? 'Retry'
-                                        : latestTransfer
-                                          ? serviceLabel(latestTransfer.status)
-                                          : transfers.isLoading
-                                            ? 'Loading'
-                                            : 'No requests'}
-                                </Text>
+                                    <Image
+                                        source={require('@/assets/icons/user-icon.png')}
+                                        style={{ width: 40, height: 40 }}
+                                        contentFit="contain"
+                                    />
+                                </TouchableOpacity>
+                            </Link>
+                        }
+                        rightAction={
+                            <Link href="/notification" asChild>
+                                <TouchableOpacity
+                                    activeOpacity={0.8}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Notifications, ${inbox.unread} unread`}
+                                    className="w-[48px] h-[48px] rounded-full bg-white/15 items-center justify-center"
+                                >
+                                    <Ionicons
+                                        name="notifications-outline"
+                                        size={22}
+                                        color="white"
+                                    />
+                                    {inbox.unread > 0 && (
+                                        <View className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-blue-600" />
+                                    )}
+                                </TouchableOpacity>
+                            </Link>
+                        }
+                        expandedFooter={
+                            <View className="flex-row flex-wrap items-center gap-dormly-8 mt-2">
+                                <View className="max-w-full flex-row items-center bg-white/15 rounded-full px-dormly-12 py-1.5">
+                                    <Ionicons
+                                        name="id-card-outline"
+                                        size={14}
+                                        color="#DBEAFE"
+                                    />
+                                    <Text className="shrink text-white text-dormly-caption font-semibold ml-1.5">
+                                        {studentCode}
+                                    </Text>
+                                </View>
+                                <View className="max-w-full flex-row items-center bg-white/15 rounded-full px-dormly-12 py-1.5">
+                                    <Ionicons
+                                        name="school-outline"
+                                        size={14}
+                                        color="#DBEAFE"
+                                    />
+                                    <Text className="text-white text-dormly-caption font-semibold ml-1.5">
+                                        {major}
+                                    </Text>
+                                </View>
                             </View>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-
-                <View className="px-4 mt-6">
-                    <SectionHeader
-                        title="New notifications"
-                        badge={inbox.unread}
-                        actionLabel="View all"
-                        href="/notification"
+                        }
                     />
-                    <View className="bg-white rounded-2xl p-4 border border-slate-100">
-                        {inbox.loading ? (
-                            <Text className="text-slate-500">
-                                Loading notifications...
-                            </Text>
-                        ) : null}
-                        {inbox.error ? (
-                            <Text
-                                className="text-red-700"
-                                onPress={inbox.refresh}
+                </HeaderChrome>
+                <HeaderScrollView
+                    className="flex-1"
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={{ paddingBottom: 28 }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={refreshing}
+                            onRefresh={() => void refresh()}
+                            tintColor="#2563EB"
+                        />
+                    }
+                >
+                    <View className="-mt-2 px-dormly-screen">
+                        <HomeRoomCard query={room} />
+                    </View>
+                    {(user.isError || academic.isError) && (
+                        <View className="mx-4 mt-dormly-12 rounded-dormly-control bg-amber-50 px-dormly-screen py-dormly-8">
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                onPress={() => {
+                                    void user.refetch();
+                                    void academic.refetch();
+                                }}
+                                className="min-h-[48px] justify-center"
                             >
-                                Could not refresh notifications. Tap to retry.
-                            </Text>
-                        ) : null}
-                        {!inbox.loading &&
-                        !inbox.error &&
-                        latestNotifications.length === 0 ? (
-                            <Text className="text-slate-500">
-                                No notifications yet.
-                            </Text>
-                        ) : null}
-                        {latestNotifications.map((notification, index) => (
-                            <NotificationPreview
-                                key={notification.id}
-                                notification={notification}
-                                isLast={
-                                    index === latestNotifications.length - 1
+                                <Text className="text-dormly-supporting text-amber-800">
+                                    Profile could not be refreshed. Tap to
+                                    retry.
+                                </Text>
+                            </TouchableOpacity>
+                        </View>
+                    )}
+                    <View className="px-dormly-screen mt-dormly-section">
+                        <HomeBills query={invoices} now={now} />
+                    </View>
+
+                    <View className="px-dormly-screen mt-dormly-section">
+                        <SectionHeader title="Quick actions" />
+                        <View className="flex-row flex-wrap justify-between gap-y-dormly-12">
+                            <QuickAction
+                                wide={wideActions}
+                                label="Issue ticket"
+                                icon="construct-outline"
+                                color={colors.action.primary}
+                                backgroundColor={colors.action.secondary}
+                                onPress={() =>
+                                    router.push(
+                                        '/student-request-details/issue'
+                                    )
                                 }
                             />
-                        ))}
+                            <QuickAction
+                                wide={wideActions}
+                                label="My tickets"
+                                icon="ticket-outline"
+                                color={colors.action.primary}
+                                backgroundColor={colors.action.secondary}
+                                onPress={() =>
+                                    router.push(
+                                        '/student-request-details/tickets'
+                                    )
+                                }
+                            />
+                            <QuickAction
+                                wide={wideActions}
+                                label="My invoices"
+                                icon="receipt-outline"
+                                color={colors.action.primary}
+                                backgroundColor={colors.action.secondary}
+                                onPress={() =>
+                                    router.push('/student-services/invoices')
+                                }
+                            />
+                            <QuickAction
+                                wide={wideActions}
+                                label="Noticeboard"
+                                icon="megaphone-outline"
+                                color={colors.action.primary}
+                                backgroundColor={colors.action.secondary}
+                                onPress={() =>
+                                    router.push(
+                                        '/student-services/announcements'
+                                    )
+                                }
+                            />
+                            <QuickAction
+                                wide={wideActions}
+                                label="Student preferences"
+                                icon="people-outline"
+                                color={colors.action.primary}
+                                backgroundColor={colors.action.secondary}
+                                onPress={() =>
+                                    router.push(
+                                        '/student-profile-details/academic'
+                                    )
+                                }
+                            />
+                            <QuickAction
+                                wide={wideActions}
+                                label="Emergency"
+                                icon="call-outline"
+                                color={colors.status.onDanger}
+                                backgroundColor={colors.status.danger}
+                                onPress={callDormitoryHotline}
+                            />
+                        </View>
                     </View>
-                </View>
-            </ScrollView>
-        </View>
+
+                    <View className="px-dormly-screen mt-dormly-section">
+                        <SectionHeader title="Your status" />
+                        <SectionCard variant="grouped">
+                            <HomeTicketsStatus query={tickets} />
+                            <View className="h-px bg-dormly-border-decorative my-dormly-16" />
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                onPress={() => {
+                                    if (transfers.isError)
+                                        void transfers.refetch();
+                                    else
+                                        router.push(
+                                            '/student-request-details/transfers'
+                                        );
+                                }}
+                                className="gap-dormly-12 min-h-[48px]"
+                                style={{
+                                    flexDirection:
+                                        width < 360 || fontScale > 1.2
+                                            ? 'column'
+                                            : 'row',
+                                    alignItems: 'flex-start',
+                                }}
+                            >
+                                <View className="w-10 h-10 rounded-dormly-control bg-dormly-status-info items-center justify-center">
+                                    <Ionicons
+                                        name="swap-horizontal"
+                                        size={20}
+                                        color={colors.action.primary}
+                                    />
+                                </View>
+                                <View
+                                    style={{
+                                        minWidth: 0,
+                                        flex:
+                                            width < 360 || fontScale > 1.2
+                                                ? undefined
+                                                : 1,
+                                    }}
+                                >
+                                    <Text className="text-dormly-text-primary text-dormly-supporting font-bold">
+                                        Room transfer request
+                                    </Text>
+                                    <Text className="text-dormly-text-secondary text-dormly-caption font-medium mt-dormly-4">
+                                        {transfers.isError
+                                            ? 'Could not refresh. Tap to retry.'
+                                            : latestTransfer
+                                              ? 'View your latest request and review note'
+                                              : transfers.isLoading
+                                                ? 'Loading requests...'
+                                                : 'View history or create a request'}
+                                    </Text>
+                                </View>
+                                <SemanticBadge
+                                    label={
+                                        transfers.isError
+                                            ? 'Retry'
+                                            : latestTransfer
+                                              ? serviceLabel(
+                                                    latestTransfer.status
+                                                )
+                                              : transfers.isLoading
+                                                ? 'Loading'
+                                                : 'No requests'
+                                    }
+                                    tone={
+                                        transfers.isError || !latestTransfer
+                                            ? 'neutral'
+                                            : latestTransfer.status ===
+                                                'APPROVED'
+                                              ? 'success'
+                                              : latestTransfer.status ===
+                                                  'REJECTED'
+                                                ? 'danger'
+                                                : 'warning'
+                                    }
+                                />
+                            </TouchableOpacity>
+                        </SectionCard>
+                    </View>
+
+                    <View className="px-dormly-screen mt-dormly-section">
+                        <SectionHeader
+                            title="New notifications"
+                            badge={inbox.unread}
+                            actionLabel="View all"
+                            href="/notification"
+                        />
+                        <SectionCard variant="grouped">
+                            {inbox.loading ? (
+                                <AsyncState
+                                    kind="loading"
+                                    title="Loading notifications..."
+                                />
+                            ) : null}
+                            {inbox.error ? (
+                                <AsyncState
+                                    kind="error"
+                                    title="Could not refresh notifications."
+                                    action={{
+                                        label: 'Try again',
+                                        onPress: inbox.refresh,
+                                    }}
+                                />
+                            ) : null}
+                            {!inbox.loading &&
+                            !inbox.error &&
+                            latestNotifications.length === 0 ? (
+                                <AsyncState
+                                    kind="empty"
+                                    title="No notifications yet."
+                                />
+                            ) : null}
+                            {latestNotifications.map((notification, index) => (
+                                <NotificationPreview
+                                    key={notification.id}
+                                    notification={notification}
+                                    isLast={
+                                        index === latestNotifications.length - 1
+                                    }
+                                />
+                            ))}
+                        </SectionCard>
+                    </View>
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }
 
@@ -410,24 +465,26 @@ function SectionHeader({
     href?: '/room' | '/notification';
 }) {
     return (
-        <View className="flex-row flex-wrap items-center gap-2 mb-3">
-            <Text className="flex-1 text-[#1E293B] text-lg font-bold">
+        <View className="flex-row flex-wrap items-center gap-dormly-8 mb-dormly-12">
+            <Text
+                accessibilityRole="header"
+                style={[
+                    DormlyTypography.section,
+                    { flex: 1, color: colors.text.primary },
+                ]}
+            >
                 {title}
             </Text>
             {badge !== undefined && badge > 0 && (
-                <View className="bg-red-500 rounded-full min-w-5 h-5 px-1 items-center justify-center ml-2">
-                    <Text className="text-white text-[10px] font-bold">
-                        {badge}
-                    </Text>
-                </View>
+                <SemanticBadge label={String(badge)} tone="info" />
             )}
             {actionLabel && href && (
                 <Link href={href} asChild>
                     <TouchableOpacity
                         activeOpacity={0.7}
-                        className="min-h-11 justify-center"
+                        className="min-h-[48px] justify-center"
                     >
-                        <Text className="text-blue-600 text-sm font-bold">
+                        <Text className="text-dormly-action-primary text-dormly-supporting font-bold">
                             {actionLabel}
                         </Text>
                     </TouchableOpacity>
@@ -457,40 +514,59 @@ function QuickAction({
     wide?: boolean;
 }) {
     return (
-        <TouchableOpacity
-            activeOpacity={0.75}
+        <Pressable
+            cssInterop={false}
             onPress={onPress}
             accessibilityRole="button"
-            className="bg-white rounded-2xl py-3 px-2 items-center border border-slate-100"
-            style={{ width: wide ? '48%' : '31%' }}
+            accessibilityLabel={label}
+            style={({ pressed }) => ({
+                width: wide ? '48%' : '31%',
+                minHeight: 112,
+                padding: DormlySpacing[12],
+                alignItems: 'center',
+                borderRadius: DormlyRadius.card,
+                backgroundColor: pressed
+                    ? colors.action.secondary
+                    : colors.surface.default,
+            })}
         >
-            <View
-                className="w-11 h-11 rounded-2xl items-center justify-center"
-                style={{ backgroundColor }}
-            >
-                {material ? (
-                    <MaterialCommunityIcons
-                        name={
-                            icon as keyof typeof MaterialCommunityIcons.glyphMap
-                        }
-                        size={22}
-                        color={color}
-                    />
-                ) : (
-                    <Ionicons
-                        name={icon as keyof typeof Ionicons.glyphMap}
-                        size={21}
-                        color={color}
-                    />
-                )}
-            </View>
-            <Text
-                className="text-[#475569] text-xs font-bold text-center mt-2"
-                numberOfLines={2}
-            >
-                {label}
-            </Text>
-        </TouchableOpacity>
+            {({ pressed }) => (
+                <>
+                    <View
+                        accessible={false}
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                        className="w-[48px] h-[48px] rounded-dormly-card items-center justify-center"
+                        style={{
+                            backgroundColor:
+                                pressed &&
+                                backgroundColor === colors.action.secondary
+                                    ? colors.action.secondaryPressed
+                                    : backgroundColor,
+                        }}
+                    >
+                        {material ? (
+                            <MaterialCommunityIcons
+                                name={
+                                    icon as keyof typeof MaterialCommunityIcons.glyphMap
+                                }
+                                size={22}
+                                color={color}
+                            />
+                        ) : (
+                            <Ionicons
+                                name={icon as keyof typeof Ionicons.glyphMap}
+                                size={21}
+                                color={color}
+                            />
+                        )}
+                    </View>
+                    <Text className="text-dormly-text-secondary text-dormly-caption font-bold text-center mt-dormly-8">
+                        {label}
+                    </Text>
+                </>
+            )}
+        </Pressable>
     );
 }
 
@@ -507,12 +583,12 @@ function NotificationPreview({
         <Link href="/notification" asChild>
             <TouchableOpacity
                 activeOpacity={0.7}
-                className={`flex-row items-center py-4 ${
-                    isLast ? '' : 'border-b border-slate-100'
+                className={`flex-row items-center py-dormly-16 ${
+                    isLast ? '' : 'border-b border-dormly-border-decorative'
                 }`}
             >
                 <View
-                    className="w-11 h-11 rounded-2xl items-center justify-center"
+                    className="w-[48px] h-[48px] rounded-dormly-card items-center justify-center"
                     style={{ backgroundColor: priority.badge }}
                 >
                     <Ionicons
@@ -521,27 +597,29 @@ function NotificationPreview({
                         color={priority.color}
                     />
                 </View>
-                <View className="ml-3 flex-1">
+                <View className="ml-dormly-12 min-w-0 flex-1">
                     <NotificationPriorityBadge
+                        variant="everyday"
                         priority={notification.priority}
                     />
-                    <Text
-                        className="text-[#1E293B] text-sm font-bold"
-                        numberOfLines={1}
-                    >
+                    <Text className="text-dormly-text-primary text-dormly-supporting font-bold">
                         {notification.title}
                     </Text>
                     <Text
-                        className="text-[#64748B] text-xs font-medium mt-1"
-                        numberOfLines={1}
+                        numberOfLines={3}
+                        className="text-dormly-text-secondary text-dormly-supporting font-medium mt-dormly-4"
                     >
                         {notification.message}
                     </Text>
-                    <Text className="text-[#94A3B8] text-[10px] font-semibold mt-1.5">
+                    <Text className="text-dormly-text-muted text-dormly-caption font-semibold mt-dormly-8">
                         {new Date(notification.createdAt).toLocaleString()}
                     </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color="#CBD5E1" />
+                <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.border.control}
+                />
             </TouchableOpacity>
         </Link>
     );

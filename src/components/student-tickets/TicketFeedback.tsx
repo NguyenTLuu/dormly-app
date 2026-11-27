@@ -1,3 +1,4 @@
+import AsyncState, { type AsyncPresentation } from '@/components/AsyncState';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 
@@ -6,12 +7,17 @@ export default function TicketFeedback({
     title,
     message,
     onRetry,
+    actionLabel,
+    ...presentation
 }: {
     loading?: boolean;
     title: string;
     message?: string;
     onRetry?: () => void;
-}) {
+    actionLabel?: string;
+} & AsyncPresentation) {
+    if (presentation.variant === 'everyday') return <AsyncState kind={presentation.kind} title={title} message={message} announcement={presentation.announcement}
+        action={onRetry ? { label: actionLabel ?? 'Try again', onPress: onRetry } : undefined} />;
     return (
         <View className="bg-white rounded-2xl p-5 items-center gap-3">
             {loading ? (

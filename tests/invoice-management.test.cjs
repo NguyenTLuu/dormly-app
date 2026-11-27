@@ -2,6 +2,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), ts = require('typescript');
 const React = require('react');
+const tokens = require('../src/constants/dormly-tokens');
 const {renderToStaticMarkup} = require('react-dom/server');
 function loader(mocks = {}) {
     const cache = new Map();
@@ -11,7 +12,8 @@ function loader(mocks = {}) {
         const module = {exports: {}}; cache.set(file, module);
         const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX}}).outputText;
         vm.runInNewContext(code, {module, exports: module.exports, Date, require(name) {
-            if (name in mocks) return mocks[name];
+            if (name in mocks) return mocks[name]; const shellMocks = require('./helpers/header-shell-mocks.cjs')(mocks); if (name in shellMocks) return shellMocks[name];
+            if (name === '@/constants/theme') return { ...tokens, DormlyTypography: tokens.DormlyTypographyPlatforms.default };
             if (name.startsWith('@/') || name.startsWith('.')) {
                 const target = name.startsWith('@/') ? path.resolve('src', name.slice(2)) : path.resolve(path.dirname(file), name);
                 return load(target + (fs.existsSync(target + '.ts') ? '.ts' : '.tsx'));

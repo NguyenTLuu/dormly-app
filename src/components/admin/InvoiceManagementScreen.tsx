@@ -1,4 +1,8 @@
-import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
+import HeaderChrome from '@/components/HeaderChrome';
+import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+
 import {
     createAdminInvoice,
     getAdminInvoices,
@@ -132,222 +136,237 @@ export default function InvoiceManagementScreen({
         });
     };
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <AdminHeader
-                onBack={onBack}
-                title="Invoices"
-                subtitle="Resident billing and collections"
-                rightAction={
-                    <TouchableOpacity
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                            showCreate ? 'Close invoice form' : 'Create invoice'
-                        }
-                        disabled={create.isPending}
-                        onPress={() => setShowCreate((value) => !value)}
-                        className="rounded-xl bg-white p-3 flex-row items-center gap-1.5"
-                    >
-                        <Ionicons
-                            name={showCreate ? 'close' : 'add'}
-                            size={20}
-                            color="#2563EB"
-                        />
-                        <Text className="text-blue-700 font-bold text-sm">
-                            {showCreate ? 'Close' : 'New'}
-                        </Text>
-                    </TouchableOpacity>
-                }
-            />
-            <ScrollView
-                className="flex-1"
-                contentContainerStyle={{
-                    padding: 16,
-                    paddingBottom: 40,
-                    gap: 16,
-                }}
-                showsVerticalScrollIndicator={false}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={invoices.isRefetching}
-                        onRefresh={() => {
-                            void invoices.refetch();
-                            if (showCreate) void assignments.refetch();
-                        }}
-                        tintColor="#2563EB"
-                    />
-                }
-            >
-                {showCreate && (
-                    <>
-                        {assignments.isPending && (
-                            <Text className="text-slate-600">
-                                Loading room assignments…
-                            </Text>
-                        )}
-                        {assignments.isError && (
-                            <InvoiceState
-                                error
-                                title="Assignments unavailable"
-                                message="Reload the room assignments before creating an invoice."
-                                onRetry={() => void assignments.refetch()}
-                            />
-                        )}
-                        <InvoiceCreateForm
-                            assignments={assignments.data ?? []}
-                            selectedAssignment={selectedAssignment}
-                            category={category}
-                            amount={amount}
-                            month={month}
-                            notes={notes}
-                            pending={
-                                create.isPending ||
-                                assignments.isPending ||
-                                assignments.isError
-                            }
-                            onAssignment={setSelectedAssignment}
-                            onCategory={setCategory}
-                            onAmount={setAmount}
-                            onMonth={setMonth}
-                            onNotes={setNotes}
-                            onSubmit={submit}
-                        />
-                    </>
-                )}
-                {overview && (
-                    <View className="rounded-2xl bg-blue-50 p-4 gap-3">
-                        <View className="flex-row items-center gap-2">
-                            <Ionicons
-                                name="wallet-outline"
-                                size={20}
-                                color="#1D4ED8"
-                            />
-                            <Text className="text-blue-900 font-bold text-base flex-1">
-                                Billing overview
-                            </Text>
-                            <Text className="text-blue-800 text-xs">
-                                {overview.counts.ALL} invoices
-                            </Text>
-                        </View>
-                        <View className="flex-row flex-wrap items-center justify-between gap-2">
-                            <View>
-                                <Text className="text-blue-800 text-xs mb-1">
-                                    Outstanding balance
-                                </Text>
-                                <Text
-                                    className="text-blue-950 text-2xl font-bold"
-                                    style={{ fontVariant: ['tabular-nums'] }}
-                                >
-                                    {formatVnd(overview.outstanding)}
-                                </Text>
-                            </View>
-                            <View className="flex-row items-center gap-1 bg-white rounded-lg p-2">
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <AdminHeader
+                        onBack={onBack}
+                        title="Invoices"
+                        subtitle="Resident billing and collections"
+                        rightAction={
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                accessibilityLabel={
+                                    showCreate
+                                        ? 'Close invoice form'
+                                        : 'Create invoice'
+                                }
+                                disabled={create.isPending}
+                                onPress={() => setShowCreate((value) => !value)}
+                                className="rounded-xl bg-white p-3 flex-row items-center gap-1.5"
+                            >
                                 <Ionicons
-                                    name="alert-circle-outline"
-                                    color={
-                                        overview.counts.OVERDUE > 0
-                                            ? '#B91C1C'
-                                            : '#64748B'
-                                    }
-                                    size={16}
+                                    name={showCreate ? 'close' : 'add'}
+                                    size={20}
+                                    color="#2563EB"
                                 />
-                                <Text
-                                    className={
-                                        overview.counts.OVERDUE > 0
-                                            ? 'text-red-700 text-xs font-semibold'
-                                            : 'text-slate-600 text-xs'
-                                    }
-                                >
-                                    {overview.counts.OVERDUE} overdue
+                                <Text className="text-blue-700 font-bold text-sm">
+                                    {showCreate ? 'Close' : 'New'}
                                 </Text>
-                            </View>
-                        </View>
-                        <View className="border-t border-blue-200 pt-3 flex-row flex-wrap gap-y-3">
-                            <View className="flex-1 min-w-[120px] gap-1">
-                                <Text className="text-blue-800 text-xs">
-                                    Collected
-                                </Text>
-                                <Text className="text-blue-950 font-bold">
-                                    {formatVnd(overview.collected)}
-                                </Text>
-                            </View>
-                            <View className="flex-1 min-w-[120px] gap-1">
-                                <Text className="text-blue-800 text-xs">
-                                    Past due
-                                </Text>
-                                <Text className="text-blue-950 font-bold">
-                                    {formatVnd(overview.overdue)}
-                                </Text>
-                            </View>
-                        </View>
-                    </View>
-                )}
-                <View className="flex-row items-center rounded-xl bg-white border border-slate-200 px-3 gap-2">
-                    <Ionicons name="search-outline" size={20} color="#64748B" />
-                    <TextInput
-                        accessibilityLabel="Search invoices"
-                        value={search}
-                        onChangeText={setSearch}
-                        placeholder="Resident, room or month"
-                        placeholderTextColor="#64748B"
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        className="flex-1 py-3.5 text-slate-800 text-sm"
+                            </TouchableOpacity>
+                        }
                     />
-                    {search.length > 0 && (
+                </HeaderChrome>
+                <HeaderScrollView
+                    keyboardAware
+                    className="flex-1"
+                    contentContainerStyle={{
+                        padding: 16,
+                        paddingBottom: 40,
+                        gap: 16,
+                    }}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={invoices.isRefetching}
+                            onRefresh={() => {
+                                void invoices.refetch();
+                                if (showCreate) void assignments.refetch();
+                            }}
+                            tintColor="#2563EB"
+                        />
+                    }
+                >
+                    {showCreate && (
+                        <>
+                            {assignments.isPending && (
+                                <Text className="text-slate-600">
+                                    Loading room assignments…
+                                </Text>
+                            )}
+                            {assignments.isError && (
+                                <InvoiceState
+                                    error
+                                    title="Assignments unavailable"
+                                    message="Reload the room assignments before creating an invoice."
+                                    onRetry={() => void assignments.refetch()}
+                                />
+                            )}
+                            <InvoiceCreateForm
+                                assignments={assignments.data ?? []}
+                                selectedAssignment={selectedAssignment}
+                                category={category}
+                                amount={amount}
+                                month={month}
+                                notes={notes}
+                                pending={
+                                    create.isPending ||
+                                    assignments.isPending ||
+                                    assignments.isError
+                                }
+                                onAssignment={setSelectedAssignment}
+                                onCategory={setCategory}
+                                onAmount={setAmount}
+                                onMonth={setMonth}
+                                onNotes={setNotes}
+                                onSubmit={submit}
+                            />
+                        </>
+                    )}
+                    {overview && (
+                        <View className="rounded-2xl bg-blue-50 p-4 gap-3">
+                            <View className="flex-row items-center gap-2">
+                                <Ionicons
+                                    name="wallet-outline"
+                                    size={20}
+                                    color="#1D4ED8"
+                                />
+                                <Text className="text-blue-900 font-bold text-base flex-1">
+                                    Billing overview
+                                </Text>
+                                <Text className="text-blue-800 text-xs">
+                                    {overview.counts.ALL} invoices
+                                </Text>
+                            </View>
+                            <View className="flex-row flex-wrap items-center justify-between gap-2">
+                                <View>
+                                    <Text className="text-blue-800 text-xs mb-1">
+                                        Outstanding balance
+                                    </Text>
+                                    <Text
+                                        className="text-blue-950 text-2xl font-bold"
+                                        style={{
+                                            fontVariant: ['tabular-nums'],
+                                        }}
+                                    >
+                                        {formatVnd(overview.outstanding)}
+                                    </Text>
+                                </View>
+                                <View className="flex-row items-center gap-1 bg-white rounded-lg p-2">
+                                    <Ionicons
+                                        name="alert-circle-outline"
+                                        color={
+                                            overview.counts.OVERDUE > 0
+                                                ? '#B91C1C'
+                                                : '#64748B'
+                                        }
+                                        size={16}
+                                    />
+                                    <Text
+                                        className={
+                                            overview.counts.OVERDUE > 0
+                                                ? 'text-red-700 text-xs font-semibold'
+                                                : 'text-slate-600 text-xs'
+                                        }
+                                    >
+                                        {overview.counts.OVERDUE} overdue
+                                    </Text>
+                                </View>
+                            </View>
+                            <View className="border-t border-blue-200 pt-3 flex-row flex-wrap gap-y-3">
+                                <View className="flex-1 min-w-[120px] gap-1">
+                                    <Text className="text-blue-800 text-xs">
+                                        Collected
+                                    </Text>
+                                    <Text className="text-blue-950 font-bold">
+                                        {formatVnd(overview.collected)}
+                                    </Text>
+                                </View>
+                                <View className="flex-1 min-w-[120px] gap-1">
+                                    <Text className="text-blue-800 text-xs">
+                                        Past due
+                                    </Text>
+                                    <Text className="text-blue-950 font-bold">
+                                        {formatVnd(overview.overdue)}
+                                    </Text>
+                                </View>
+                            </View>
+                        </View>
+                    )}
+                    <View className="flex-row items-center rounded-xl bg-white border border-slate-200 px-3 gap-2">
+                        <Ionicons
+                            name="search-outline"
+                            size={20}
+                            color="#64748B"
+                        />
+                        <TextInput
+                            accessibilityLabel="Search invoices"
+                            value={search}
+                            onChangeText={setSearch}
+                            placeholder="Resident, room or month"
+                            placeholderTextColor="#64748B"
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            className="flex-1 py-3.5 text-slate-800 text-sm"
+                        />
+                        {search.length > 0 && (
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                accessibilityLabel="Clear invoice search"
+                                onPress={() => setSearch('')}
+                                className="p-2"
+                            >
+                                <Ionicons
+                                    name="close-circle"
+                                    size={19}
+                                    color="#64748B"
+                                />
+                            </TouchableOpacity>
+                        )}
+                    </View>
+                    <ScrollHeaderFilters>
+                        <InvoiceFilters
+                            selected={statusFilter}
+                            counts={overview?.counts ?? null}
+                            onChange={setStatusFilter}
+                        />
+                    </ScrollHeaderFilters>
+                    <View className="flex-row flex-wrap justify-between items-center gap-2">
+                        <Text
+                            accessibilityLiveRegion="polite"
+                            className="text-slate-700 font-semibold"
+                        >
+                            {invoices.data
+                                ? `${visible.length} of ${invoices.data.length} invoices`
+                                : 'Invoices'}
+                        </Text>
                         <TouchableOpacity
                             accessibilityRole="button"
-                            accessibilityLabel="Clear invoice search"
-                            onPress={() => setSearch('')}
-                            className="p-2"
+                            accessibilityState={{ expanded: sortOpen }}
+                            accessibilityLabel="Sort invoices"
+                            onPress={() => setSortOpen((value) => !value)}
+                            className="flex-row gap-1.5 items-center py-2"
                         >
                             <Ionicons
-                                name="close-circle"
-                                size={19}
-                                color="#64748B"
+                                name="swap-vertical-outline"
+                                size={17}
+                                color="#2563EB"
+                            />
+                            <Text className="text-blue-700 text-sm font-semibold">
+                                {invoiceSortLabels[sort]}
+                            </Text>
+                            <Ionicons
+                                name={sortOpen ? 'chevron-up' : 'chevron-down'}
+                                size={14}
+                                color="#2563EB"
                             />
                         </TouchableOpacity>
-                    )}
-                </View>
-                <InvoiceFilters
-                    selected={statusFilter}
-                    counts={overview?.counts ?? null}
-                    onChange={setStatusFilter}
-                />
-                <View className="flex-row flex-wrap justify-between items-center gap-2">
-                    <Text
-                        accessibilityLiveRegion="polite"
-                        className="text-slate-700 font-semibold"
-                    >
-                        {invoices.data
-                            ? `${visible.length} of ${invoices.data.length} invoices`
-                            : 'Invoices'}
-                    </Text>
-                    <TouchableOpacity
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: sortOpen }}
-                        accessibilityLabel="Sort invoices"
-                        onPress={() => setSortOpen((value) => !value)}
-                        className="flex-row gap-1.5 items-center py-2"
-                    >
-                        <Ionicons
-                            name="swap-vertical-outline"
-                            size={17}
-                            color="#2563EB"
-                        />
-                        <Text className="text-blue-700 text-sm font-semibold">
-                            {invoiceSortLabels[sort]}
-                        </Text>
-                        <Ionicons
-                            name={sortOpen ? 'chevron-up' : 'chevron-down'}
-                            size={14}
-                            color="#2563EB"
-                        />
-                    </TouchableOpacity>
-                </View>
-                {sortOpen && (
-                    <View className="rounded-xl bg-white border border-slate-200 p-2">
-                        {(Object.keys(invoiceSortLabels) as InvoiceSort[]).map(
-                            (value) => (
+                    </View>
+                    {sortOpen && (
+                        <View className="rounded-xl bg-white border border-slate-200 p-2">
+                            {(
+                                Object.keys(invoiceSortLabels) as InvoiceSort[]
+                            ).map((value) => (
                                 <TouchableOpacity
                                     key={value}
                                     accessibilityRole="radio"
@@ -371,69 +390,69 @@ export default function InvoiceManagementScreen({
                                         />
                                     )}
                                 </TouchableOpacity>
-                            )
-                        )}
-                    </View>
-                )}
-                {invoices.isPending && !invoices.data && (
-                    <InvoiceState
-                        loading
-                        title="Loading invoices"
-                        message="Fetching resident billing records…"
-                    />
-                )}
-                {invoices.isError && (
-                    <InvoiceState
-                        error
-                        title={
-                            invoices.data
-                                ? 'Could not refresh invoices'
-                                : 'Invoices unavailable'
-                        }
-                        message={
-                            invoices.data
-                                ? 'Showing the last loaded records. Retry before making changes.'
-                                : 'Check your connection and reload the billing records.'
-                        }
-                        onRetry={() => void invoices.refetch()}
-                    />
-                )}
-                {visible.map((invoice) => (
-                    <InvoiceListRow
-                        key={invoice.id}
-                        invoice={invoice}
-                        now={now}
-                        onPress={() =>
-                            router.push({
-                                pathname: '/admin-details/invoices/[id]',
-                                params: { id: invoice.id },
-                            })
-                        }
-                    />
-                ))}
-                {invoices.data && visible.length === 0 && (
-                    <InvoiceState
-                        title={
-                            search || statusFilter !== 'ALL'
-                                ? 'No matching invoices'
-                                : 'No invoices yet'
-                        }
-                        message={
-                            search || statusFilter !== 'ALL'
-                                ? 'Try another resident, room, month or status.'
-                                : 'Create an invoice for a resident to start tracking collections.'
-                        }
-                        onRetry={
-                            search || statusFilter !== 'ALL'
-                                ? () => {
-                                      setSearch('');
-                                      setStatusFilter('ALL');
-                                  }
-                                : undefined
-                        }
-                    />
-                )}
-            </ScrollView>
-        </View>
+                            ))}
+                        </View>
+                    )}
+                    {invoices.isPending && !invoices.data && (
+                        <InvoiceState
+                            loading
+                            title="Loading invoices"
+                            message="Fetching resident billing records…"
+                        />
+                    )}
+                    {invoices.isError && (
+                        <InvoiceState
+                            error
+                            title={
+                                invoices.data
+                                    ? 'Could not refresh invoices'
+                                    : 'Invoices unavailable'
+                            }
+                            message={
+                                invoices.data
+                                    ? 'Showing the last loaded records. Retry before making changes.'
+                                    : 'Check your connection and reload the billing records.'
+                            }
+                            onRetry={() => void invoices.refetch()}
+                        />
+                    )}
+                    {visible.map((invoice) => (
+                        <InvoiceListRow
+                            key={invoice.id}
+                            invoice={invoice}
+                            now={now}
+                            onPress={() =>
+                                router.push({
+                                    pathname: '/admin-details/invoices/[id]',
+                                    params: { id: invoice.id },
+                                })
+                            }
+                        />
+                    ))}
+                    {invoices.data && visible.length === 0 && (
+                        <InvoiceState
+                            title={
+                                search || statusFilter !== 'ALL'
+                                    ? 'No matching invoices'
+                                    : 'No invoices yet'
+                            }
+                            message={
+                                search || statusFilter !== 'ALL'
+                                    ? 'Try another resident, room, month or status.'
+                                    : 'Create an invoice for a resident to start tracking collections.'
+                            }
+                            onRetry={
+                                search || statusFilter !== 'ALL'
+                                    ? () => {
+                                          setSearch('');
+                                          setStatusFilter('ALL');
+                                      }
+                                    : undefined
+                            }
+                        />
+                    )}
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }

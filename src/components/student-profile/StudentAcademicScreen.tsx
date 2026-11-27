@@ -1,4 +1,7 @@
-import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
+import HeaderChrome from '@/components/HeaderChrome';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+
 import {
     getStudentAcademicProfile,
     updateStudentAcademicProfile,
@@ -19,12 +22,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import {
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 export default function StudentAcademicScreen() {
@@ -48,41 +46,51 @@ export default function StudentAcademicScreen() {
     const missing =
         isAxiosError(query.error) && query.error.response?.status === 404;
     return (
-        <View
-            className="flex-1 bg-[#F4FAFD]"
-        >
-            <StudentRequestHeader
-                title="Student profile"
-                subtitle="Academic details and roommate preferences"
-                color="#2563EB"
-                onBack={() =>
-                    router.canGoBack()
-                        ? router.back()
-                        : router.replace('/(user)/profile')
-                }
-            />
-            <ScrollView
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ padding: 16, paddingBottom, gap: 16 }}
-            >
-                {query.isLoading ? (
-                    <ServiceState loading title="Loading student profile..." />
-                ) : null}
-                {query.isError && !missing ? (
-                    <ServiceState
-                        title="Could not refresh your profile"
-                        message="Your draft is kept below when a profile was already loaded."
-                        retry={() => void refetch()}
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <StudentRequestHeader
+                        title="Student profile"
+                        subtitle="Academic details and roommate preferences"
+                        color="#2563EB"
+                        onBack={() =>
+                            router.canGoBack()
+                                ? router.back()
+                                : router.replace('/(user)/profile')
+                        }
                     />
-                ) : null}
-                {query.data || missing ? (
-                    <AcademicEditor
-                        key={session?.userId}
-                        profile={query.data ?? null}
-                    />
-                ) : null}
-            </ScrollView>
-        </View>
+                </HeaderChrome>
+                <HeaderScrollView
+                    keyboardAware
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{
+                        padding: 16,
+                        paddingBottom,
+                        gap: 16,
+                    }}
+                >
+                    {query.isLoading ? (
+                        <ServiceState
+                            loading
+                            title="Loading student profile..."
+                        />
+                    ) : null}
+                    {query.isError && !missing ? (
+                        <ServiceState
+                            title="Could not refresh your profile"
+                            message="Your draft is kept below when a profile was already loaded."
+                            retry={() => void refetch()}
+                        />
+                    ) : null}
+                    {query.data || missing ? (
+                        <AcademicEditor
+                            key={session?.userId}
+                            profile={query.data ?? null}
+                        />
+                    ) : null}
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }
 

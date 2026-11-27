@@ -1,3 +1,4 @@
+import AsyncState from '@/components/AsyncState';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 
@@ -11,11 +12,16 @@ export default function HomeQueryFeedback({
     error,
     label,
     retry,
+    variant = 'legacy',
 }: {
     error: boolean;
     label: string;
     retry: () => unknown;
+    variant?: 'legacy' | 'everyday';
 }) {
+    if (variant === 'everyday') return <AsyncState kind={error ? 'error' : 'loading'}
+        title={error ? `Could not refresh ${label}.` : `Loading ${label}…`}
+        action={error ? { label: 'Try again', accessibilityLabel: `Retry ${label}`, onPress: () => { void retry(); } } : undefined} />;
     return (
         <View className="gap-3 py-4">
             <View className="flex-row items-center gap-3">

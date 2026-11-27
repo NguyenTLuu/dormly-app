@@ -7,5 +7,11 @@ export default function TicketWorkEditor({
     ticket: AdminTicketDetail;
     onSaved: () => unknown | Promise<unknown>;
 }) {
-    return <TicketWorkflowPanel ticket={ticket} onChanged={onSaved} />;
+    return (
+        <TicketWorkflowPanel
+            presentation="manager"
+            ticket={ticket}
+            onChanged={onSaved}
+        />
+    );
 }

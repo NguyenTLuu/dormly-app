@@ -1,3 +1,7 @@
+import SearchField from '@/components/SearchField';
+import ActionButton from '@/components/ActionButton';
+import { DormlySpacing } from '@/constants/theme';
+import type { ComponentPropsWithRef } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -7,6 +11,9 @@ interface ManagementSearchBarProps {
     onChangeText: (value: string) => void;
     onFilterPress?: () => void;
     activeFilterCount?: number;
+    variant?: 'legacy' | 'everyday';
+    disabled?: boolean;
+    inputProps?: Omit<ComponentPropsWithRef<typeof TextInput>, 'value' | 'onChangeText'>;
 }
 
 export default function ManagementSearchBar({
@@ -14,7 +21,18 @@ export default function ManagementSearchBar({
     onChangeText,
     onFilterPress,
     activeFilterCount = 0,
+    variant = 'legacy',
+    disabled,
+    inputProps,
 }: ManagementSearchBarProps) {
+    if (variant === 'everyday') return <View style={{ flexDirection: 'row', gap: DormlySpacing[8], alignItems: 'center' }}>
+        <SearchField {...inputProps} value={value} onChangeText={onChangeText} disabled={disabled}
+            accessibilityLabel={inputProps?.accessibilityLabel ?? 'Search name or student ID'} placeholder={inputProps?.placeholder ?? 'Search name or student ID'}
+            containerProps={{ style: { flex: 1, minWidth: 0 } }} />
+        {onFilterPress ? <ActionButton label={`Filters${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`} accessibilityLabel={`Open resident filters${activeFilterCount > 0 ? `, ${activeFilterCount} active` : ''}`}
+            variant="secondary" style={{ maxWidth: '40%' }} disabled={disabled} onPress={onFilterPress} icon={(color) => <Ionicons name="options-outline" size={21} color={color} />} /> : null}
+    </View>;
+
     return (
         <View className="flex-row gap-2">
             <View className="flex-1 bg-white rounded-2xl px-4 py-3 border border-gray-100 flex-row items-center">

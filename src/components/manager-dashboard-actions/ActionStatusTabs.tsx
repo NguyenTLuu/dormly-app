@@ -1,3 +1,4 @@
+import { GroupTabs } from '@/components/SelectionControls';
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 
@@ -6,6 +7,8 @@ interface ActionStatusTabsProps<T extends string> {
     value: T;
     counts: Record<T, number>;
     onChange: (value: T) => void;
+    variant?: 'legacy' | 'everyday';
+    disabled?: boolean;
 }
 
 export default function ActionStatusTabs<T extends string>({
@@ -13,7 +16,12 @@ export default function ActionStatusTabs<T extends string>({
     value,
     counts,
     onChange,
+    variant = 'legacy',
+    disabled,
 }: ActionStatusTabsProps<T>) {
+    if (variant === 'everyday') return <GroupTabs options={options.map((option) => ({ value: option, label: option, count: counts[option] }))}
+        value={value} onChange={onChange} disabled={disabled} accessibilityLabel="Status groups" />;
+
     return (
         <View className="bg-white rounded-2xl p-1.5 flex-row border border-gray-100 shadow-sm shadow-gray-200">
             {options.map((option) => {

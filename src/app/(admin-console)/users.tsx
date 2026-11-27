@@ -1,3 +1,7 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import {
     deleteAdminUser,
@@ -80,84 +84,104 @@ export default function AdminUsersScreen() {
     }, [query, roleFilter, statusFilter, users.data]);
 
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <AdminHeader
-                title="User Management"
-                subtitle="Manage system accounts"
-            />
-            <ScrollView
-                className="-mt-8 px-4"
-                contentContainerStyle={{ paddingBottom: 32 }}
-                showsVerticalScrollIndicator={false}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={users.isRefetching}
-                        onRefresh={() => void users.refetch()}
-                        tintColor="#2563EB"
-                        colors={['#2563EB']}
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <AdminHeader
+                        title="User Management"
+                        subtitle="Manage system accounts"
                     />
-                }
-            >
-                <View className="bg-white rounded-2xl border border-slate-100 p-3 mb-4">
-                    <TouchableOpacity onPress={() => router.push('/admin-details/system' as Href)} className="bg-blue-50 rounded-xl p-3 mb-3"><Text className="text-blue-700 font-bold">Create accounts, assign roles and configure system</Text></TouchableOpacity>
-                    <View className="flex-row items-center border border-slate-200 rounded-xl px-3">
-                        <Ionicons
-                            name="search-outline"
-                            size={22}
-                            color="#64748B"
+                </HeaderChrome>
+                <HeaderScrollView
+                    keyboardAware
+                    className="mt-2 px-4"
+                    contentContainerStyle={{ paddingBottom: 32 }}
+                    showsVerticalScrollIndicator={false}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={users.isRefetching}
+                            onRefresh={() => void users.refetch()}
+                            tintColor="#2563EB"
+                            colors={['#2563EB']}
                         />
-                        <TextInput
-                            value={query}
-                            onChangeText={setQuery}
-                            placeholder="Search name, email or role"
-                            placeholderTextColor="#94A3B8"
-                            className="flex-1 ml-2 py-3 text-[#1E293B]"
-                        />
-                        <Ionicons
-                            name="options-outline"
-                            size={21}
-                            color="#2563EB"
-                        />
-                    </View>
-                    <FilterRow
-                        values={['ALL', 'ADMIN', 'STAFF', 'USER']}
-                        selected={roleFilter}
-                        onChange={(value) => setRoleFilter(value as RoleFilter)}
-                    />
-                    <FilterRow
-                        values={['ALL', 'ACTIVE', 'INACTIVE']}
-                        selected={statusFilter}
-                        onChange={(value) =>
-                            setStatusFilter(value as StatusFilter)
-                        }
-                    />
-                </View>
-                {users.isLoading ? (
-                    <ActivityIndicator color="#2563EB" className="mt-4" />
-                ) : null}
-                {users.isError ? <LoadError /> : null}
-                <View className="gap-3">
-                    {filteredUsers.map((user) => (
-                        <UserCard
-                            key={user.id}
-                            user={user}
-                            onToggle={() => toggle.mutate(user.id)}
-                            onDelete={() => setDeleteTarget(user)}
-                            busy={toggle.isPending || remove.isPending}
-                        />
-                    ))}
-                    {!users.isLoading && filteredUsers.length === 0 ? (
-                        <EmptyUsers />
+                    }
+                >
+                    <ScrollHeaderFilters>
+                        <View className="bg-white rounded-2xl border border-slate-100 p-3 mb-4">
+                            <TouchableOpacity
+                                onPress={() =>
+                                    router.push('/admin-details/system' as Href)
+                                }
+                                className="bg-blue-50 rounded-xl p-3 mb-3"
+                            >
+                                <Text className="text-blue-700 font-bold">
+                                    Configure roles and permissions
+                                </Text>
+                            </TouchableOpacity>
+                            <View className="flex-row items-center border border-slate-200 rounded-xl px-3">
+                                <Ionicons
+                                    name="search-outline"
+                                    size={22}
+                                    color="#64748B"
+                                />
+                                <TextInput
+                                    value={query}
+                                    onChangeText={setQuery}
+                                    placeholder="Search name, email or role"
+                                    placeholderTextColor="#94A3B8"
+                                    className="flex-1 ml-2 py-3 text-[#1E293B]"
+                                />
+                                <Ionicons
+                                    name="options-outline"
+                                    size={21}
+                                    color="#2563EB"
+                                />
+                            </View>
+                            <FilterRow
+                                values={['ALL', 'ADMIN', 'STAFF', 'USER']}
+                                selected={roleFilter}
+                                onChange={(value) =>
+                                    setRoleFilter(value as RoleFilter)
+                                }
+                            />
+                            <FilterRow
+                                values={['ALL', 'ACTIVE', 'INACTIVE']}
+                                selected={statusFilter}
+                                onChange={(value) =>
+                                    setStatusFilter(value as StatusFilter)
+                                }
+                            />
+                        </View>
+                    </ScrollHeaderFilters>
+                    {users.isLoading ? (
+                        <ActivityIndicator color="#2563EB" className="mt-4" />
                     ) : null}
-                </View>
-            </ScrollView>
-            <DeleteUserModal
-                user={deleteTarget}
-                busy={remove.isPending}
-                onCancel={() => setDeleteTarget(null)}
-                onConfirm={() => deleteTarget && remove.mutate(deleteTarget.id)}
-            />
-        </View>
+                    {users.isError ? <LoadError /> : null}
+                    <View className="gap-3">
+                        {filteredUsers.map((user) => (
+                            <UserCard
+                                key={user.id}
+                                user={user}
+                                onToggle={() => toggle.mutate(user.id)}
+                                onDelete={() => setDeleteTarget(user)}
+                                busy={toggle.isPending || remove.isPending}
+                            />
+                        ))}
+                        {!users.isLoading && filteredUsers.length === 0 ? (
+                            <EmptyUsers />
+                        ) : null}
+                    </View>
+                </HeaderScrollView>
+                <DeleteUserModal
+                    user={deleteTarget}
+                    busy={remove.isPending}
+                    onCancel={() => setDeleteTarget(null)}
+                    onConfirm={() =>
+                        deleteTarget && remove.mutate(deleteTarget.id)
+                    }
+                />
+            </View>
+        </ScrollHeaderScope>
     );
 }
 

@@ -1,6 +1,20 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { HeaderLayout } from '@/components/HeaderMotion';
+import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
+import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
+import {
+    DormlyColors,
+    DormlySpacing,
+    DormlyRadius,
+    DormlyTypography,
+} from '@/constants/theme';
+import SectionCard from '@/components/SectionCard';
+import { TicketRequestRow } from '@/components/manager-requests/RequestListRows';
 import SlaReportButton from '@/components/admin/ticket-metrics/SlaReportButton';
 import RequestSearchBar from '@/components/manager-requests/RequestSearchBar';
-import { KeyboardAwareScrollView } from '@/components/KeyboardAwareScrollView';
+
 import {
     matchesTicketSearch,
     matchesTransferSearch,
@@ -15,16 +29,17 @@ import {
 } from '@/api/managerRequestsApi';
 import { ManagerHeader } from '@/components/manager-dashboard';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Path } from 'react-native-svg';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
-    RefreshControl,
     ScrollView,
     Text,
     TouchableOpacity,
     View,
+    useWindowDimensions,
 } from 'react-native';
 
 type RequestGroup = 'tickets' | 'transfers';
@@ -100,180 +115,303 @@ export default function RequestScreen() {
     const error = tickets.isError || transfers.isError;
 
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <ManagerHeader
-                title="Requests"
-                subtitle="Manage tickets and room transfers"
-                rightAction={
-                    group === 'tickets' ? <SlaReportButton /> : undefined
-                }
-            />
-            <KeyboardAwareScrollView
-                className="-mt-8 px-4"
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                contentContainerStyle={{ paddingBottom: 32 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={
-                            tickets.isRefetching || transfers.isRefetching
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <ManagerHeader
+                        title="Requests"
+                        subtitle="Manage tickets and room transfers"
+                        rightAction={
+                            group === 'tickets' ? (
+                                <SlaReportButton />
+                            ) : undefined
                         }
-                        onRefresh={() => {
-                            void tickets.refetch();
-                            void transfers.refetch();
+                    />
+                    <HeaderLayout
+                        style={{
+                            paddingHorizontal: 16,
+                            paddingTop: 8,
+                            paddingBottom: 8,
+                            backgroundColor: '#F4FAFD',
                         }}
-                        tintColor="#2563EB"
-                        colors={['#2563EB']}
-                    />
-                }
-            >
-                <View className="bg-white rounded-2xl p-1.5 flex-row border border-slate-100">
-                    <GroupTab
-                        label="Tickets"
-                        icon="ticket-outline"
-                        active={group === 'tickets'}
-                        activeColor="#2563EB"
-                        inactiveColor="#2563EB"
-                        onPress={() => setGroup('tickets')}
-                    />
-                    <GroupTab
-                        label="Transfers"
-                        icon="swap-horizontal-outline"
-                        active={group === 'transfers'}
-                        activeColor="#7C3AED"
-                        inactiveColor="#7C3AED"
-                        onPress={() => setGroup('transfers')}
-                    />
-                </View>
-
-                <RequestSearchBar
-                    group={group}
-                    value={searchByGroup[group]}
-                    onChange={(value) =>
-                        setSearchByGroup((current) => ({
-                            ...current,
-                            [group]: value,
-                        }))
-                    }
-                />
-
-                {group === 'tickets' ? (
-                    <>
-                        <FilterRow
-                            options={categories}
-                            value={category}
-                            onChange={setCategory}
-                        />
-                        <PriorityFilterRow
-                            value={priority}
-                            onChange={setPriority}
-                        />
-                    </>
-                ) : null}
-                <StatusRow
-                    options={
-                        group === 'tickets' ? ticketStatuses : transferStatuses
-                    }
-                    value={group === 'tickets' ? ticketStatus : transferStatus}
-                    onChange={(value) => {
-                        if (group === 'tickets') {
-                            setTicketStatus(value as ManagerTicketStatus);
-                        } else {
-                            setTransferStatus(value as ManagerTransferStatus);
-                        }
-                    }}
-                    counts={
-                        group === 'tickets'
-                            ? searchedTickets
-                            : searchedTransfers
-                    }
-                />
-
-                {loading ? (
-                    <ActivityIndicator className="mt-8" color="#2563EB" />
-                ) : null}
-                {error ? (
-                    <View className="bg-red-50 border border-red-100 rounded-2xl p-4 mt-4">
-                        <Text className="text-red-700 font-semibold">
-                            Could not load requests. Ticket access currently
-                            requires an ADMIN or STAFF backend role.
-                        </Text>
-                    </View>
-                ) : null}
-
-                <View className="flex-row flex-wrap items-center justify-between gap-2 mt-5 mb-3">
-                    <Text className="text-[#1E293B] text-lg font-bold">
-                        {group === 'tickets'
-                            ? 'Tickets'
-                            : 'Room transfer requests'}
-                    </Text>
-                    {searching && (
-                        <Text
-                            accessibilityLiveRegion="polite"
-                            className="text-sm text-slate-600"
+                    >
+                        <View
+                            accessibilityRole="tablist"
+                            accessibilityLabel="Request groups"
+                            className="bg-white rounded-2xl p-[4px] flex-row gap-[8px] border border-slate-100"
                         >
-                            {resultCount}{' '}
-                            {resultCount === 1 ? 'result' : 'results'}
-                        </Text>
-                    )}
-                </View>
-                <View className="gap-3">
-                    {group === 'tickets'
-                        ? ticketItems.map((item) => (
-                              <TicketCard key={item.id} item={item} />
-                          ))
-                        : transferItems.map((item) => (
-                              <TransferCard key={item.id} item={item} />
-                          ))}
-                    {!loading &&
-                    !error &&
-                    (group === 'tickets' ? ticketItems : transferItems)
-                        .length === 0 ? (
-                        <EmptyState
-                            label={
-                                searching
-                                    ? 'No matches. Try another status or clear your search.'
-                                    : group === 'tickets'
-                                      ? 'No tickets match this view.'
-                                      : 'No room transfers match this view.'
+                            <GroupTab
+                                label="Tickets"
+                                icon="ticket-outline"
+                                active={group === 'tickets'}
+                                palette={requestGroupPalette.tickets}
+                                onPress={() => setGroup('tickets')}
+                            />
+                            <GroupTab
+                                label="Transfers"
+                                icon="swap-horizontal-outline"
+                                active={group === 'transfers'}
+                                palette={requestGroupPalette.transfers}
+                                onPress={() => setGroup('transfers')}
+                            />
+                        </View>
+                    </HeaderLayout>
+                </HeaderChrome>
+                <HeaderScrollView
+                    stickyHeaderIndices={[
+                        2 + (loading ? 1 : 0) + (error ? 1 : 0),
+                    ]}
+                    keyboardAware
+                    className="mt-2 px-4"
+                    keyboardShouldPersistTaps="handled"
+                    keyboardDismissMode="on-drag"
+                    contentContainerStyle={{ paddingBottom: 32 }}
+                >
+                    <RequestSearchBar
+                        group={group}
+                        value={searchByGroup[group]}
+                        onChange={(value) =>
+                            setSearchByGroup((current) => ({
+                                ...current,
+                                [group]: value,
+                            }))
+                        }
+                    />
+
+                    <ScrollHeaderFilters>
+                        {group === 'tickets' ? (
+                            <>
+                                <FilterRow
+                                    options={categories}
+                                    value={category}
+                                    onChange={setCategory}
+                                />
+                                <PriorityFilterRow
+                                    value={priority}
+                                    onChange={setPriority}
+                                />
+                            </>
+                        ) : null}
+                        <StatusRow
+                            options={
+                                group === 'tickets'
+                                    ? ticketStatuses
+                                    : transferStatuses
+                            }
+                            value={
+                                group === 'tickets'
+                                    ? ticketStatus
+                                    : transferStatus
+                            }
+                            onChange={(value) => {
+                                if (group === 'tickets') {
+                                    setTicketStatus(
+                                        value as ManagerTicketStatus
+                                    );
+                                } else {
+                                    setTransferStatus(
+                                        value as ManagerTransferStatus
+                                    );
+                                }
+                            }}
+                            counts={
+                                group === 'tickets'
+                                    ? searchedTickets
+                                    : searchedTransfers
                             }
                         />
+                    </ScrollHeaderFilters>
+
+                    {loading ? (
+                        <ActivityIndicator className="mt-8" color="#2563EB" />
                     ) : null}
-                </View>
-            </KeyboardAwareScrollView>
-        </View>
+                    {error ? (
+                        <View className="bg-red-50 border border-red-100 rounded-2xl p-4 mt-4">
+                            <Text className="text-red-700 font-semibold">
+                                Could not load requests. Ticket access currently
+                                requires an ADMIN or STAFF backend role.
+                            </Text>
+                        </View>
+                    ) : null}
+
+                    <View
+                        nativeID="requests-refresh-row"
+                        style={{ backgroundColor: '#F4FAFD' }}
+                    >
+                        <View className="flex-row items-center justify-between gap-2 py-2">
+                            <View className="flex-1 gap-1">
+                                <Text className="text-[#1E293B] text-lg font-bold">
+                                    {group === 'tickets'
+                                        ? 'Tickets'
+                                        : 'Room transfer requests'}
+                                </Text>
+                                {searching && (
+                                    <Text
+                                        accessibilityLiveRegion="polite"
+                                        className="text-sm text-slate-600"
+                                    >
+                                        {resultCount}{' '}
+                                        {resultCount === 1
+                                            ? 'result'
+                                            : 'results'}
+                                    </Text>
+                                )}
+                            </View>
+                            <ListRefreshButton
+                                busy={
+                                    tickets.isFetching || transfers.isFetching
+                                }
+                                tone={group === 'tickets' ? 'orange' : 'blue'}
+                                onPress={() => {
+                                    void tickets.refetch();
+                                    void transfers.refetch();
+                                }}
+                            />
+                        </View>
+                    </View>
+                    <View className="gap-3">
+                        {group === 'tickets'
+                            ? ticketItems.map((item) => (
+                                  <SectionCard
+                                      key={item.id}
+                                      variant="grouped"
+                                      style={{
+                                          padding: 0,
+                                          borderWidth: 1,
+                                          borderColor: '#FFEDD5',
+                                          boxShadow:
+                                              '0px 2px 8px rgba(154, 52, 18, 0.08)',
+                                      }}
+                                  >
+                                      <TicketRequestRow item={item} isLast />
+                                  </SectionCard>
+                              ))
+                            : transferItems.map((item) => (
+                                  <TransferCard key={item.id} item={item} />
+                              ))}
+                        {!loading &&
+                        !error &&
+                        (group === 'tickets' ? ticketItems : transferItems)
+                            .length === 0 ? (
+                            <EmptyState
+                                label={
+                                    searching
+                                        ? 'No matches. Try another status or clear your search.'
+                                        : group === 'tickets'
+                                          ? 'No tickets match this view.'
+                                          : 'No room transfers match this view.'
+                                }
+                            />
+                        ) : null}
+                    </View>
+                </HeaderScrollView>
+            </View>
+        </ScrollHeaderScope>
     );
 }
+
+// Category accents match the operational Dashboard; these are not status colors.
+const requestGroupPalette = {
+    tickets: {
+        accent: '#F97316',
+        tint: '#FFEDD5',
+        selectedIconTint: '#FED7AA',
+        ink: '#9A3412',
+    },
+    transfers: {
+        accent: '#2563EB',
+        tint: '#DBEAFE',
+        selectedIconTint: '#BFDBFE',
+        ink: '#1D4ED8',
+    },
+};
 
 function GroupTab({
     label,
     icon,
     active,
-    activeColor,
-    inactiveColor,
+    palette,
     onPress,
 }: {
     label: string;
     icon: keyof typeof Ionicons.glyphMap;
     active: boolean;
-    activeColor: string;
-    inactiveColor: string;
+    palette: {
+        accent: string;
+        tint: string;
+        selectedIconTint: string;
+        ink: string;
+    };
     onPress: () => void;
 }) {
+    const [focused, setFocused] = useState(false);
+    const { fontScale } = useWindowDimensions();
+    const stacked = fontScale > 1.3;
     return (
         <TouchableOpacity
             onPress={onPress}
-            className="flex-1 rounded-xl py-3 flex-row justify-center items-center"
-            style={{ backgroundColor: active ? activeColor : 'transparent' }}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            activeOpacity={0.7}
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: active }}
+            className="flex-1"
+            style={{
+                minWidth: 0,
+                minHeight: 48,
+                paddingHorizontal: DormlySpacing[8],
+                paddingVertical: DormlySpacing[8],
+                flexDirection: stacked ? 'column' : 'row',
+                justifyContent: 'center',
+                alignItems: 'center',
+                gap: DormlySpacing[8],
+                borderRadius: DormlyRadius.button,
+                backgroundColor: active
+                    ? palette.tint
+                    : DormlyColors.surface.default,
+                borderWidth: 1,
+                borderColor: active
+                    ? palette.ink
+                    : DormlyColors.border.decorative,
+                borderBottomWidth: 3,
+                borderBottomColor: active
+                    ? palette.accent
+                    : DormlyColors.border.decorative,
+                outlineWidth: focused ? 2 : 0,
+                outlineOffset: 2,
+                outlineColor: palette.ink,
+                outlineStyle: 'solid',
+            }}
         >
-            <Ionicons
-                name={icon}
-                size={18}
-                color={active ? 'white' : inactiveColor}
-            />
+            <View
+                accessible={false}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    backgroundColor: active
+                        ? palette.selectedIconTint
+                        : palette.tint,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                }}
+            >
+                <Ionicons name={icon} size={18} color={palette.accent} />
+            </View>
             <Text
-                className={`ml-2 font-bold ${active ? 'text-white' : ''}`}
-                style={active ? undefined : { color: inactiveColor }}
+                style={[
+                    DormlyTypography.supporting,
+                    {
+                        minWidth: 0,
+                        flexShrink: 1,
+                        color: palette.ink,
+                        fontWeight: active ? '700' : '600',
+                        textAlign: 'center',
+                    },
+                ]}
             >
                 {label}
             </Text>
@@ -446,41 +584,6 @@ function StatusRow({
     );
 }
 
-function TicketCard({ item }: { item: ManagerTicket }) {
-    const router = useRouter();
-    return (
-        <TouchableOpacity
-            onPress={() =>
-                router.push({
-                    pathname: '/admin-details/ticket/[id]',
-                    params: { id: item.id },
-                })
-            }
-            accessibilityRole="button"
-            accessibilityLabel={`Open ticket ${item.code}`}
-            className="bg-white rounded-2xl p-4 border border-slate-100"
-        >
-            <View className="flex-row items-start">
-                <View className="flex-1">
-                    <Text className="text-[#1E293B] font-bold text-base">
-                        {item.title}
-                    </Text>
-                    <Text className="text-blue-600 text-xs font-bold mt-1">
-                        {item.code} · {formatLabel(item.category)}
-                    </Text>
-                </View>
-                <Pill label={formatLabel(item.priority)} type="priority" />
-            </View>
-            <Text className="text-[#64748B] text-sm mt-3">
-                Reporter: {item.reporterName || 'Dorm resident'}
-            </Text>
-            <Text className="text-[#64748B] text-xs mt-1">
-                {formatDate(item.createdAt)}
-            </Text>
-        </TouchableOpacity>
-    );
-}
-
 function TransferCard({ item }: { item: ManagerTransfer }) {
     const router = useRouter();
     return (
@@ -493,25 +596,118 @@ function TransferCard({ item }: { item: ManagerTransfer }) {
             }
             accessibilityRole="button"
             accessibilityLabel={`Review room transfer ${item.id.slice(0, 8)}`}
-            className="bg-white rounded-2xl p-4 border border-slate-100"
+            activeOpacity={0.75}
+            style={{
+                borderWidth: 1,
+                borderColor: '#DBEAFE',
+                borderRadius: DormlyRadius.card,
+                backgroundColor: '#FFFFFF',
+                boxShadow: '0px 2px 8px rgba(29, 78, 216, 0.08)',
+            }}
         >
-            <View className="flex-row">
-                <View className="flex-1">
-                    <Text className="text-[#1E293B] font-bold text-base">
-                        Room transfer request
-                    </Text>
-                    <Text className="text-blue-600 text-xs font-bold mt-1">
-                        {item.id.slice(0, 8).toUpperCase()}
+            <View
+                style={{ overflow: 'hidden', borderRadius: DormlyRadius.card }}
+            >
+                <Svg
+                    pointerEvents="none"
+                    accessible={false}
+                    style={{ position: 'absolute', right: 0, top: 0 }}
+                    width={180}
+                    height={44}
+                    viewBox="0 0 180 44"
+                >
+                    <Path
+                        d="M0 0H180V39C138 7 109 28 72 12C50 3 29 0 0 0Z"
+                        fill="#EFF6FF"
+                    />
+                    <Path d="M77 0H180V23C136 0 121 14 77 0Z" fill="#DBEAFE" />
+                </Svg>
+                <View className="flex-row items-start gap-dormly-12 p-dormly-16">
+                    <View
+                        style={{
+                            width: 48,
+                            height: 48,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: '#EFF6FF',
+                            borderRadius: DormlyRadius.button,
+                        }}
+                    >
+                        <Ionicons
+                            name="swap-horizontal-outline"
+                            size={26}
+                            color="#2563EB"
+                            accessible={false}
+                        />
+                    </View>
+                    <View
+                        className="min-w-0 flex-1 gap-dormly-4"
+                        style={{
+                            borderLeftWidth: 1,
+                            borderLeftColor: '#DBEAFE',
+                            paddingLeft: DormlySpacing[12],
+                        }}
+                    >
+                        <View className="flex-row flex-wrap items-start justify-between gap-dormly-8">
+                            <Text
+                                style={[
+                                    DormlyTypography.body,
+                                    {
+                                        color: DormlyColors.text.primary,
+                                        fontWeight: '700',
+                                        flexGrow: 1,
+                                        flexShrink: 1,
+                                    },
+                                ]}
+                            >
+                                Room transfer request
+                            </Text>
+                            <Pill
+                                label={formatLabel(item.status)}
+                                type="status"
+                            />
+                        </View>
+                        <Text
+                            style={[
+                                DormlyTypography.caption,
+                                { color: '#1D4ED8', fontWeight: '600' },
+                            ]}
+                        >
+                            {item.id.slice(0, 8).toUpperCase()}
+                        </Text>
+                        <Text
+                            style={[
+                                DormlyTypography.supporting,
+                                { color: DormlyColors.text.secondary },
+                            ]}
+                        >
+                            {item.reason}
+                        </Text>
+                    </View>
+                </View>
+                <View
+                    className="flex-row items-center gap-dormly-8 px-dormly-16 py-dormly-8"
+                    style={{ backgroundColor: '#EFF6FF' }}
+                >
+                    <Ionicons
+                        name="calendar-outline"
+                        size={16}
+                        color={DormlyColors.text.secondary}
+                        accessible={false}
+                    />
+                    <Text
+                        style={[
+                            DormlyTypography.caption,
+                            {
+                                color: DormlyColors.text.secondary,
+                                flexShrink: 1,
+                            },
+                        ]}
+                    >
+                        Requested {formatDate(item.createdAt)}
                     </Text>
                 </View>
-                <Pill label={formatLabel(item.status)} type="status" />
             </View>
-            <Text className="text-[#475569] text-sm leading-5 mt-3">
-                {item.reason}
-            </Text>
-            <Text className="text-[#64748B] text-xs mt-3">
-                Requested {formatDate(item.createdAt)}
-            </Text>
         </TouchableOpacity>
     );
 }

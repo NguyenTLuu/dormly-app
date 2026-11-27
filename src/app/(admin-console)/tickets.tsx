@@ -1,3 +1,8 @@
+import HeaderChrome from '@/components/HeaderChrome';
+import { HeaderLayout } from '@/components/HeaderMotion';
+import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
+import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
+import { HeaderScrollView } from '@/components/HeaderScrollView';
 import SlaReportButton from '@/components/admin/ticket-metrics/SlaReportButton';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import { getAdminTickets } from '@/api/adminApi';
@@ -67,149 +72,164 @@ export default function AdminTicketsScreen() {
             .length;
 
     return (
-        <View className="flex-1 bg-[#F4FAFD]">
-            <AdminHeader
-                title="Tickets"
-                subtitle="System-wide incident administration"
-                rightAction={<SlaReportButton />}
-            />
-            <ScrollView
-                className="-mt-8 px-4"
-                contentContainerStyle={{ paddingBottom: 32 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={tickets.isRefetching}
-                        onRefresh={() => void tickets.refetch()}
-                        tintColor="#2563EB"
-                        colors={['#2563EB']}
+        <ScrollHeaderScope>
+            <View className="flex-1 bg-[#F4FAFD]">
+                <HeaderChrome>
+                    <AdminHeader
+                        title="Tickets"
+                        subtitle="System-wide incident administration"
+                        rightAction={<SlaReportButton />}
                     />
-                }
-            >
-                <View className="flex-row gap-2 mb-4">
-                    {(
-                        [
-                            ['OPEN', countFor('OPEN'), 'blue'],
-                            ['IN_PROGRESS', countFor('IN_PROGRESS'), 'orange'],
-                            ['RESOLVED', countFor('RESOLVED'), 'green'],
-                            ['REJECTED', countFor('REJECTED'), 'red'],
-                            ['CLOSED', countFor('CLOSED'), 'purple'],
-                        ] as const
-                    ).map(([status, count, tone]) => (
-                        <View
-                            key={status}
-                            className="flex-1 bg-white rounded-2xl border border-slate-100 p-3"
-                        >
-                            <View
-                                className={`w-8 h-8 rounded-full items-center justify-center ${tone === 'blue' ? 'bg-blue-50' : tone === 'orange' ? 'bg-orange-50' : tone === 'green' ? 'bg-emerald-50' : tone === 'red' ? 'bg-red-50' : 'bg-purple-50'}`}
-                            >
-                                <Ionicons
-                                    name={
-                                        status === 'OPEN'
-                                            ? 'ticket-outline'
-                                            : status === 'IN_PROGRESS'
-                                              ? 'time-outline'
-                                              : status === 'RESOLVED'
-                                                ? 'checkmark-circle-outline'
-                                                : status === 'REJECTED'
-                                                  ? 'close-circle-outline'
-                                                  : 'lock-closed-outline'
-                                    }
-                                    size={17}
-                                    color={
-                                        tone === 'blue'
-                                            ? '#2563EB'
-                                            : tone === 'orange'
-                                              ? '#EA580C'
-                                              : tone === 'green'
-                                                ? '#16A34A'
-                                                : tone === 'red'
-                                                  ? '#DC2626'
-                                                  : '#7C3AED'
-                                    }
-                                />
-                            </View>
-                            <Text className="text-[#1E293B] text-xl font-bold mt-2">
-                                {count}
-                            </Text>
-                            <Text className="text-slate-500 text-[9px] font-bold mt-1">
-                                {status.replace('_', ' ')}
-                            </Text>
-                        </View>
-                    ))}
-                </View>
-                <View className="flex-row items-center justify-between mb-4">
-                    <Text className="text-[#1E293B] text-lg font-bold">
-                        All tickets
-                    </Text>
-                    <TouchableOpacity
-                        onPress={() => setFilterVisible(true)}
-                        className="flex-row items-center border border-blue-200 rounded-xl bg-white px-3 py-2"
+                    <HeaderLayout
+                        style={{ paddingHorizontal: 16, paddingTop: 8 }}
                     >
-                        <Ionicons
-                            name="options-outline"
-                            size={17}
-                            color="#2563EB"
-                        />
-                        <Text className="text-blue-600 text-xs font-bold ml-1">
-                            Filter
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    className="mb-4"
-                >
-                    <View className="flex-row gap-2">
-                        {statuses.map((status) => (
-                            <TouchableOpacity
-                                key={status}
-                                onPress={() => setFilter(status)}
-                                className={`px-3 py-2 rounded-full ${filter === status ? 'bg-blue-600' : 'bg-white border border-slate-200'}`}
-                            >
-                                <Text
-                                    className={`text-xs font-bold ${filter === status ? 'text-white' : 'text-slate-600'}`}
+                        <View className="flex-row gap-2 mb-4">
+                            {(
+                                [
+                                    ['OPEN', countFor('OPEN'), 'blue'],
+                                    [
+                                        'IN_PROGRESS',
+                                        countFor('IN_PROGRESS'),
+                                        'orange',
+                                    ],
+                                    ['RESOLVED', countFor('RESOLVED'), 'green'],
+                                    ['REJECTED', countFor('REJECTED'), 'red'],
+                                    ['CLOSED', countFor('CLOSED'), 'purple'],
+                                ] as const
+                            ).map(([status, count, tone]) => (
+                                <View
+                                    key={status}
+                                    className="flex-1 bg-white rounded-2xl border border-slate-100 p-3"
                                 >
-                                    {status.replace('_', ' ')}
-                                </Text>
-                            </TouchableOpacity>
+                                    <View
+                                        className={`w-8 h-8 rounded-full items-center justify-center ${tone === 'blue' ? 'bg-blue-50' : tone === 'orange' ? 'bg-orange-50' : tone === 'green' ? 'bg-emerald-50' : tone === 'red' ? 'bg-red-50' : 'bg-purple-50'}`}
+                                    >
+                                        <Ionicons
+                                            name={
+                                                status === 'OPEN'
+                                                    ? 'ticket-outline'
+                                                    : status === 'IN_PROGRESS'
+                                                      ? 'time-outline'
+                                                      : status === 'RESOLVED'
+                                                        ? 'checkmark-circle-outline'
+                                                        : status === 'REJECTED'
+                                                          ? 'close-circle-outline'
+                                                          : 'lock-closed-outline'
+                                            }
+                                            size={17}
+                                            color={
+                                                tone === 'blue'
+                                                    ? '#2563EB'
+                                                    : tone === 'orange'
+                                                      ? '#EA580C'
+                                                      : tone === 'green'
+                                                        ? '#16A34A'
+                                                        : tone === 'red'
+                                                          ? '#DC2626'
+                                                          : '#7C3AED'
+                                            }
+                                        />
+                                    </View>
+                                    <Text className="text-[#1E293B] text-xl font-bold mt-2">
+                                        {count}
+                                    </Text>
+                                    <Text className="text-slate-500 text-[9px] font-bold mt-1">
+                                        {status.replace('_', ' ')}
+                                    </Text>
+                                </View>
+                            ))}
+                        </View>
+                    </HeaderLayout>
+                </HeaderChrome>
+                <HeaderScrollView
+                    keyboardAware
+                    className="mt-2 px-4"
+                    contentContainerStyle={{ paddingBottom: 32 }}
+                    refreshControl={
+                        <RefreshControl
+                            refreshing={tickets.isRefetching}
+                            onRefresh={() => void tickets.refetch()}
+                            tintColor="#2563EB"
+                            colors={['#2563EB']}
+                        />
+                    }
+                >
+                    <View className="flex-row items-center justify-between mb-4">
+                        <Text className="text-[#1E293B] text-lg font-bold">
+                            All tickets
+                        </Text>
+                        <TouchableOpacity
+                            onPress={() => setFilterVisible(true)}
+                            className="flex-row items-center border border-blue-200 rounded-xl bg-white px-3 py-2"
+                        >
+                            <Ionicons
+                                name="options-outline"
+                                size={17}
+                                color="#2563EB"
+                            />
+                            <Text className="text-blue-600 text-xs font-bold ml-1">
+                                Filter
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
+                    <ScrollHeaderFilters>
+                        <ScrollView
+                            horizontal
+                            showsHorizontalScrollIndicator={false}
+                            className="mb-4"
+                        >
+                            <View className="flex-row gap-2">
+                                {statuses.map((status) => (
+                                    <TouchableOpacity
+                                        key={status}
+                                        onPress={() => setFilter(status)}
+                                        className={`px-3 py-2 rounded-full ${filter === status ? 'bg-blue-600' : 'bg-white border border-slate-200'}`}
+                                    >
+                                        <Text
+                                            className={`text-xs font-bold ${filter === status ? 'text-white' : 'text-slate-600'}`}
+                                        >
+                                            {status.replace('_', ' ')}
+                                        </Text>
+                                    </TouchableOpacity>
+                                ))}
+                            </View>
+                        </ScrollView>
+                    </ScrollHeaderFilters>
+                    {tickets.isLoading ? (
+                        <ActivityIndicator color="#0F172A" />
+                    ) : null}
+                    {tickets.isError ? (
+                        <Text className="text-red-600 font-semibold">
+                            Could not load tickets.
+                        </Text>
+                    ) : null}
+                    <View className="gap-3">
+                        {visibleTickets.map((ticket) => (
+                            <TicketCard
+                                key={ticket.id}
+                                ticket={ticket}
+                                onOpen={() =>
+                                    router.push(
+                                        `/admin-details/ticket/${ticket.id}` as Href
+                                    )
+                                }
+                            />
                         ))}
                     </View>
-                </ScrollView>
-                {tickets.isLoading ? (
-                    <ActivityIndicator color="#0F172A" />
-                ) : null}
-                {tickets.isError ? (
-                    <Text className="text-red-600 font-semibold">
-                        Could not load tickets.
-                    </Text>
-                ) : null}
-                <View className="gap-3">
-                    {visibleTickets.map((ticket) => (
-                        <TicketCard
-                            key={ticket.id}
-                            ticket={ticket}
-                            onOpen={() =>
-                                router.push(
-                                    `/admin-details/ticket/${ticket.id}` as Href
-                                )
-                            }
-                        />
-                    ))}
-                </View>
-            </ScrollView>
-            <FilterModal
-                visible={filterVisible}
-                status={filter}
-                priority={priorityFilter}
-                category={categoryFilter}
-                categories={categories}
-                onStatusChange={setFilter}
-                onPriorityChange={setPriorityFilter}
-                onCategoryChange={setCategoryFilter}
-                onClose={() => setFilterVisible(false)}
-            />
-        </View>
+                </HeaderScrollView>
+                <FilterModal
+                    visible={filterVisible}
+                    status={filter}
+                    priority={priorityFilter}
+                    category={categoryFilter}
+                    categories={categories}
+                    onStatusChange={setFilter}
+                    onPriorityChange={setPriorityFilter}
+                    onCategoryChange={setCategoryFilter}
+                    onClose={() => setFilterVisible(false)}
+                />
+            </View>
+        </ScrollHeaderScope>
     );
 }
 
@@ -414,23 +434,25 @@ function FilterSection<T extends string>({
     return (
         <View className="mt-5">
             <Text className="text-[#1E293B] font-bold mb-2">{title}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View className="flex-row gap-2">
-                    {values.map((value) => (
-                        <TouchableOpacity
-                            key={value}
-                            onPress={() => onSelect(value)}
-                            className={`px-3 py-2 rounded-xl border ${selected === value ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}
-                        >
-                            <Text
-                                className={`text-xs font-bold ${selected === value ? 'text-blue-600' : 'text-slate-600'}`}
+            <ScrollHeaderFilters>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View className="flex-row gap-2">
+                        {values.map((value) => (
+                            <TouchableOpacity
+                                key={value}
+                                onPress={() => onSelect(value)}
+                                className={`px-3 py-2 rounded-xl border ${selected === value ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}
                             >
-                                {value.replace('_', ' ')}
-                            </Text>
-                        </TouchableOpacity>
-                    ))}
-                </View>
-            </ScrollView>
+                                <Text
+                                    className={`text-xs font-bold ${selected === value ? 'text-blue-600' : 'text-slate-600'}`}
+                                >
+                                    {value.replace('_', ' ')}
+                                </Text>
+                            </TouchableOpacity>
+                        ))}
+                    </View>
+                </ScrollView>
+            </ScrollHeaderFilters>
         </View>
     );
 }

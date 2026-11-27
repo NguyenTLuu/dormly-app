@@ -1,8 +1,11 @@
 import React from 'react';
-import { TouchableOpacity, View, Text } from 'react-native';
+import { TouchableOpacity, View, Text, type TouchableOpacityProps, type ViewProps } from 'react-native';
 import { Entypo } from '@expo/vector-icons';
+import DataRow from './DataRow';
+import { DormlyColors } from '@/constants/theme';
 
-interface ActionRowProps {
+interface ActionRowProps extends Omit<TouchableOpacityProps, 'children' | 'onPress' | 'style'> {
+    style?: ViewProps['style'];
     label: string;
     textColor?: string;
     children?: React.ReactNode;
@@ -10,6 +13,8 @@ interface ActionRowProps {
     onPress?: () => void;
     isDestructive?: boolean;
     isLast?: boolean;
+    variant?: 'legacy' | 'everyday';
+    supportingText?: string;
 }
 
 export default function ActionRow({
@@ -20,7 +25,18 @@ export default function ActionRow({
     onPress,
     isDestructive = false,
     isLast = false,
+    variant = 'legacy',
+    supportingText,
+    style,
+    className,
+    ...props
 }: ActionRowProps) {
+    if (variant === 'everyday') {
+        const content = { title: label, supportingText, icon: children, trailingAction: rightElement, isLast, style, className,
+            titleColor: textColor ?? (isDestructive ? DormlyColors.action.destructive : undefined) };
+        return onPress ? <DataRow {...content} variant="navigation" onPress={onPress} navigationProps={props} />
+            : <DataRow {...props} {...content} />;
+    }
     const chevronColorClass = textColor
         ? textColor
         : isDestructive
@@ -28,9 +44,11 @@ export default function ActionRow({
           : '#94A3B8';
     return (
         <TouchableOpacity
+            {...props}
             activeOpacity={0.7}
             onPress={onPress}
-            className={`flex-row items-center  ${!isLast ? 'border-b border-gray-100 py-3.5' : 'pt-3.5 pb-2'}`}
+            style={style}
+            className={`flex-row items-center  ${!isLast ? 'border-b border-gray-100 py-3.5' : 'pt-3.5 pb-2'}${className ? ` ${className}` : ''}`}
         >
             {children && (
                 <View className="w-8 items-start justify-center">
