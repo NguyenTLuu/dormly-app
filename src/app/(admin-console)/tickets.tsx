@@ -1,3 +1,5 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import { FilterChip } from '@/components/SelectionControls';
 import HeaderChrome from '@/components/HeaderChrome';
 import { HeaderLayout } from '@/components/HeaderMotion';
 import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
@@ -83,7 +85,7 @@ export default function AdminTicketsScreen() {
                     <HeaderLayout
                         style={{ paddingHorizontal: 16, paddingTop: 8 }}
                     >
-                        <View className="flex-row gap-2 mb-4">
+                        <View className="flex-row gap-[8px] mb-4">
                             {(
                                 [
                                     ['OPEN', countFor('OPEN'), 'blue'],
@@ -99,7 +101,7 @@ export default function AdminTicketsScreen() {
                             ).map(([status, count, tone]) => (
                                 <View
                                     key={status}
-                                    className="flex-1 bg-white rounded-2xl border border-slate-100 p-3"
+                                    className="flex-1 bg-white rounded-2xl border border-slate-100 p-3 shadow-dormly-card"
                                 >
                                     <View
                                         className={`w-8 h-8 rounded-full items-center justify-center ${tone === 'blue' ? 'bg-blue-50' : tone === 'orange' ? 'bg-orange-50' : tone === 'green' ? 'bg-emerald-50' : tone === 'red' ? 'bg-red-50' : 'bg-purple-50'}`}
@@ -158,19 +160,20 @@ export default function AdminTicketsScreen() {
                         <Text className="text-[#1E293B] text-lg font-bold">
                             All tickets
                         </Text>
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="standard"
                             onPress={() => setFilterVisible(true)}
-                            className="flex-row items-center border border-blue-200 rounded-xl bg-white px-3 py-2"
+                            className="flex-row items-center border-blue-200 bg-white "
                         >
                             <Ionicons
                                 name="options-outline"
                                 size={17}
                                 color="#2563EB"
                             />
-                            <Text className="text-blue-600 text-xs font-bold ml-1">
+                            <ButtonLabel className="text-blue-600 ml-1">
                                 Filter
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
                     <ScrollHeaderFilters>
                         <ScrollView
@@ -178,19 +181,19 @@ export default function AdminTicketsScreen() {
                             showsHorizontalScrollIndicator={false}
                             className="mb-4"
                         >
-                            <View className="flex-row gap-2">
+                            <View className="flex-row gap-[8px]">
                                 {statuses.map((status) => (
-                                    <TouchableOpacity
+                                    <FilterChip
                                         key={status}
+                                        label={status.replace('_', ' ')}
+                                        selected={filter === status}
+                                        selectedPalette={{
+                                            fill: '#2563EB',
+                                            ink: '#FFFFFF',
+                                            border: '#2563EB',
+                                        }}
                                         onPress={() => setFilter(status)}
-                                        className={`px-3 py-2 rounded-full ${filter === status ? 'bg-blue-600' : 'bg-white border border-slate-200'}`}
-                                    >
-                                        <Text
-                                            className={`text-xs font-bold ${filter === status ? 'text-white' : 'text-slate-600'}`}
-                                        >
-                                            {status.replace('_', ' ')}
-                                        </Text>
-                                    </TouchableOpacity>
+                                    />
                                 ))}
                             </View>
                         </ScrollView>
@@ -241,7 +244,7 @@ function TicketCard({
     onOpen: () => void;
 }) {
     return (
-        <View className="bg-white rounded-2xl p-4 border border-slate-100">
+        <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-dormly-card">
             <View className="flex-row justify-between gap-3">
                 <View className="w-11 h-11 rounded-xl bg-blue-50 items-center justify-center mr-1">
                     <Ionicons name="ticket-outline" size={23} color="#2563EB" />
@@ -291,15 +294,15 @@ function TicketCard({
             <Text className="text-amber-800 text-xs mt-3">
                 Priority: {ticket.priority}
             </Text>
-            <TouchableOpacity
+            <LabeledButton size="compact" layoutClassName="mt-3"
                 onPress={onOpen}
-                className="border-t border-slate-100 mt-3 pt-3 flex-row items-center justify-end"
+                className="border-slate-100 flex-row items-center justify-end"
             >
-                <Text className="text-blue-600 text-xs font-bold">
+                <ButtonLabel className="text-blue-600">
                     View details
-                </Text>
+                </ButtonLabel>
                 <Ionicons name="chevron-forward" size={16} color="#2563EB" />
-            </TouchableOpacity>
+            </LabeledButton>
         </View>
     );
 }
@@ -406,14 +409,14 @@ function FilterModal({
                         selected={category}
                         onSelect={onCategoryChange}
                     />
-                    <TouchableOpacity
+                    <LabeledButton size="form" layoutClassName="mt-5"
                         onPress={onClose}
-                        className="bg-blue-600 rounded-xl py-3.5 items-center mt-5"
+                        className="bg-blue-600 items-center"
                     >
-                        <Text className="text-white font-bold">
+                        <ButtonLabel className="text-white">
                             Apply Filters
-                        </Text>
-                    </TouchableOpacity>
+                        </ButtonLabel>
+                    </LabeledButton>
                 </View>
             </View>
         </Modal>
@@ -436,19 +439,19 @@ function FilterSection<T extends string>({
             <Text className="text-[#1E293B] font-bold mb-2">{title}</Text>
             <ScrollHeaderFilters>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    <View className="flex-row gap-2">
+                    <View className="flex-row gap-[8px]">
                         {values.map((value) => (
-                            <TouchableOpacity
+                            <FilterChip
                                 key={value}
+                                label={value.replace('_', ' ')}
+                                selected={selected === value}
+                                selectedPalette={{
+                                    fill: '#EFF6FF',
+                                    ink: '#2563EB',
+                                    border: '#2563EB',
+                                }}
                                 onPress={() => onSelect(value)}
-                                className={`px-3 py-2 rounded-xl border ${selected === value ? 'border-blue-600 bg-blue-50' : 'border-slate-200'}`}
-                            >
-                                <Text
-                                    className={`text-xs font-bold ${selected === value ? 'text-blue-600' : 'text-slate-600'}`}
-                                >
-                                    {value.replace('_', ' ')}
-                                </Text>
-                            </TouchableOpacity>
+                            />
                         ))}
                     </View>
                 </ScrollView>

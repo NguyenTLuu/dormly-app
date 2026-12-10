@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useRef } from 'react';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
@@ -217,25 +218,25 @@ export default function StudentProfileEditModal({
                         </View>
 
                         <View className="flex-row mt-5">
-                            <TouchableOpacity
+                            <LabeledButton size="form" layoutClassName="flex-1 mr-2"
                                 activeOpacity={0.75}
                                 onPress={close}
-                                className="flex-1 bg-white border border-slate-200 py-4 rounded-2xl items-center mr-2"
+                                className="bg-white border-slate-200 items-center"
                             >
-                                <Text className="text-[#64748B] font-bold">
+                                <ButtonLabel className="text-[#64748B]">
                                     Cancel
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
+                                </ButtonLabel>
+                            </LabeledButton>
+                            <LabeledButton size="form" layoutClassName="flex-1 ml-2"
                                 activeOpacity={0.8}
                                 onPress={handleSave}
                                 disabled={pending}
-                                className="flex-1 bg-blue-600 py-4 rounded-2xl items-center ml-2"
+                                className="bg-blue-600 items-center"
                             >
-                                <Text className="text-white font-bold">
+                                <ButtonLabel className="text-white">
                                     {pending ? 'Saving...' : 'Save changes'}
-                                </Text>
-                            </TouchableOpacity>
+                                </ButtonLabel>
+                            </LabeledButton>
                         </View>
                     </ScrollView>
                 </View>
@@ -257,14 +258,14 @@ const ProfileInput = React.forwardRef<TextInputInstance, ProfileInputProps>(
                 <Text className="text-[#475569] text-xs font-bold mb-2">
                     {label}
                 </Text>
-                <View className="flex-row items-center bg-slate-50 border border-slate-100 rounded-2xl px-3">
+                <View className="flex-row items-center bg-slate-50 border border-slate-200 px-3 dormly-input-frame">
                     <Ionicons name={icon} size={18} color="#2563EB" />
                     <TextInput
                         {...props}
                         ref={ref}
                         accessibilityLabel={label}
                         placeholderTextColor="#94A3B8"
-                        className="flex-1 text-[#1E293B] text-sm py-3.5 ml-2"
+                        className="flex-1 text-[#1E293B] ml-2 dormly-input-text"
                     />
                 </View>
             </View>

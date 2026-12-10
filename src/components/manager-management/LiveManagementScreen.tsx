@@ -1,7 +1,9 @@
+import OperationalSearchField from '@/components/OperationalSearchField';
+import { useAuth } from '@/auth/AuthContext';
 import HeaderChrome from '@/components/HeaderChrome';
 import { HeaderLayout } from '@/components/HeaderMotion';
 import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
-import ScrollHeaderControls from '@/components/ScrollHeaderControls';
+import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
 
@@ -21,13 +23,14 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import BuildingNodeEditor from './BuildingNodeEditor';
 import {
     ManagementLocationCard,
     ManagementResidentCard,
     ManagementRoomCard,
 } from './ManagementCards';
+import { accessError } from './managementError';
 import { ManagementQueryState } from './ManagementFormControls';
 import ManagementFilters from './ManagementFilters';
 import { ManagementListTabs } from './ManagementListControls';
@@ -37,6 +40,7 @@ type ManagementView = 'rooms' | 'residents' | 'locations';
 
 export default function LiveManagementScreen() {
     const router = useRouter();
+    const isAdmin = useAuth().hasRole('ADMIN');
     const query = useRoomManagement();
     const data = query.data;
     const [view, setView] = useState<ManagementView>('rooms');
@@ -99,6 +103,7 @@ export default function LiveManagementScreen() {
                             paddingHorizontal: 16,
                             paddingTop: 8,
                             paddingBottom: 8,
+                            gap: 8,
                             backgroundColor: '#F4FAFD',
                         }}
                     >
@@ -114,49 +119,47 @@ export default function LiveManagementScreen() {
                                 setSearch('');
                             }}
                         />
+                        {data && !query.isError ? (
+                            <OperationalSearchField
+                                value={search}
+                                onChangeText={setSearch}
+                                placeholder={
+                                    view === 'residents'
+                                        ? 'Search resident name or email'
+                                        : 'Search room or location'
+                                }
+                            />
+                        ) : null}
                     </HeaderLayout>
-                    {data && !query.isError ? (
-                        <ScrollHeaderControls
-                            search={
-                                <TextInput
-                                    value={search}
-                                    onChangeText={setSearch}
-                                    placeholder={
-                                        view === 'residents'
-                                            ? 'Search resident name or email'
-                                            : 'Search room or location'
-                                    }
-                                    className="bg-white rounded-xl border border-slate-200 p-3 text-slate-800"
-                                />
-                            }
-                            filters={
-                                view === 'rooms' ? (
-                                    <ManagementFilters
-                                        blockId={blockId}
-                                        floorId={floorId}
-                                        blocks={blocks}
-                                        floors={floors}
-                                        onBlockChange={(id) => {
-                                            setBlockId(id);
-                                            setFloorId('');
-                                        }}
-                                        onFloorChange={setFloorId}
-                                    />
-                                ) : null
-                            }
-                        />
-                    ) : null}
                 </HeaderChrome>
                 <HeaderScrollView
-                    stickyHeaderIndices={data && !query.isError ? [2] : []}
+                    stickyHeaderIndices={data && !query.isError ? [3] : []}
                     keyboardAware
-                    className="mt-2 px-4"
+                    className="px-4"
                     contentContainerStyle={{ paddingBottom: 36, gap: 14 }}
                     keyboardShouldPersistTaps="handled"
                 >
+                    <View>
+                        {data && !query.isError && view === 'rooms' ? (
+                            <ScrollHeaderFilters>
+                                <ManagementFilters
+                                    blockId={blockId}
+                                    floorId={floorId}
+                                    blocks={blocks}
+                                    floors={floors}
+                                    onBlockChange={(id) => {
+                                        setBlockId(id);
+                                        setFloorId('');
+                                    }}
+                                    onFloorChange={setFloorId}
+                                />
+                            </ScrollHeaderFilters>
+                        ) : null}
+                    </View>
                     <ManagementQueryState
                         loading={query.isLoading}
                         error={query.isError}
+                        errorMessage={accessError(query.error)}
                         retry={() => void query.refetch()}
                     />
                     {data && !query.isError ? (
@@ -184,29 +187,31 @@ export default function LiveManagementScreen() {
                                     </Text>
                                 </View>
                             </TouchableOpacity>
-                            <TouchableOpacity
-                                accessibilityRole="button"
-                                onPress={() => setEditor('new')}
-                                activeOpacity={0.7}
-                                className="flex-1 min-h-12 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 items-center justify-center"
-                            >
-                                <View className="flex-row items-center justify-center gap-2">
-                                    <Ionicons
-                                        name="add-circle-outline"
-                                        size={18}
-                                        color="#1D4ED8"
-                                        accessible={false}
-                                    />
-                                    <Text
-                                        className="text-sm font-bold text-blue-800 text-center shrink"
-                                        style={{
-                                            includeFontPadding: false,
-                                        }}
-                                    >
-                                        Add location
-                                    </Text>
-                                </View>
-                            </TouchableOpacity>
+                            {isAdmin ? (
+                                <TouchableOpacity
+                                    accessibilityRole="button"
+                                    onPress={() => setEditor('new')}
+                                    activeOpacity={0.7}
+                                    className="flex-1 min-h-12 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 items-center justify-center"
+                                >
+                                    <View className="flex-row items-center justify-center gap-2">
+                                        <Ionicons
+                                            name="add-circle-outline"
+                                            size={18}
+                                            color="#1D4ED8"
+                                            accessible={false}
+                                        />
+                                        <Text
+                                            className="text-sm font-bold text-blue-800 text-center shrink"
+                                            style={{
+                                                includeFontPadding: false,
+                                            }}
+                                        >
+                                            Add location
+                                        </Text>
+                                    </View>
+                                </TouchableOpacity>
+                            ) : null}
                         </View>
                     ) : null}
                     {data && !query.isError ? (
@@ -397,8 +402,13 @@ export default function LiveManagementScreen() {
                                                                 ? 'business-outline'
                                                                 : 'location-outline'
                                                     }
-                                                    onEdit={() =>
-                                                        setEditor(node)
+                                                    onEdit={
+                                                        isAdmin
+                                                            ? () =>
+                                                                  setEditor(
+                                                                      node
+                                                                  )
+                                                            : undefined
                                                     }
                                                     onDetails={() =>
                                                         router.push({
@@ -420,16 +430,18 @@ export default function LiveManagementScreen() {
                         </>
                     ) : null}
                 </HeaderScrollView>
-                {data && editor ? (
+                {isAdmin && data && editor ? (
                     <BuildingNodeEditor
                         data={data}
                         node={editor === 'new' ? undefined : editor}
+                        locationSheet
                         onClose={() => setEditor(null)}
                     />
                 ) : null}
                 {data && assigning ? (
                     <RoomAssignmentEditor
                         data={data}
+                        manageSheet
                         onClose={() => setAssigning(false)}
                     />
                 ) : null}

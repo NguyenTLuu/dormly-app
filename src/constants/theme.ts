@@ -11,10 +11,13 @@ import { DormlyTypographyPlatforms } from './dormly-tokens';
 
 // Additive Everyday API. Existing Colors/Fonts/Spacing exports below keep their values.
 export {
+    DormlyButton,
     DormlyColors,
+    DormlyInput,
     DormlyLayout,
     DormlyPrimitives,
     DormlyRadius,
+    DormlyShadow,
     DormlySpacing,
     DormlyTypographyPlatforms,
 } from './dormly-tokens';

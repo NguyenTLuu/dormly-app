@@ -4,10 +4,16 @@ import { HeaderScrollView } from '@/components/HeaderScrollView';
 
 import { getStaffProfile, updateStaffProfile } from '@/api/staffProfileApi';
 import { useAuth } from '@/auth/AuthContext';
+import ActionButton from '@/components/ActionButton';
 import { ManagerHeader } from '@/components/manager-dashboard';
+import {
+    DormlyColors as colors,
+    DormlyInput,
+    DormlyTypography as type,
+} from '@/constants/theme';
 import type { AdminUser } from '@/types/admin';
 import { profileBirthDate } from '@/utils/resident-profile';
-import { Ionicons } from '@expo/vector-icons';
+import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import React, { useState } from 'react';
@@ -19,8 +25,23 @@ import {
     TextInput,
     TouchableOpacity,
     View,
+    type TextInputProps,
 } from 'react-native';
 import { toast } from 'sonner-native';
+
+const groupTitle = { ...type.supporting, fontWeight: '600' } as const;
+const profileName = {
+    ...type.body,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '700',
+} as const;
+const caption = { ...type.caption, fontSize: 12, lineHeight: 16 };
+const buttonStyle = {
+    minHeight: 48,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+};
 
 interface ProfileDraft {
     name: string;
@@ -146,7 +167,7 @@ export default function ManagerSettingScreen() {
                     }
                 >
                     <View className="mt-2 px-4 pb-8 gap-4">
-                        <View className="bg-white rounded-3xl p-4 border border-gray-100 shadow-xl">
+                        <View className="bg-white rounded-3xl p-4 border border-gray-100 shadow-dormly-card">
                             <SettingTitle
                                 title="My Profile"
                                 icon="person-outline"
@@ -158,6 +179,7 @@ export default function ManagerSettingScreen() {
                                             : 'Edit'
                                         : undefined
                                 }
+                                actionDisabled={save.isPending}
                                 onAction={() => {
                                     if (!current || save.isPending) return;
                                     setDraft(
@@ -171,21 +193,29 @@ export default function ManagerSettingScreen() {
                                 <ActivityIndicator color="#2563EB" />
                             ) : null}
                             {profile.isError ? (
-                                <TouchableOpacity
+                                <ActionButton
+                                    size="standard"
+                                    label="Could not load your profile. Retry"
+                                    variant="outline"
                                     onPress={() => void profile.refetch()}
-                                    className="bg-red-50 rounded-xl p-3"
-                                >
-                                    <Text className="text-red-700 font-semibold">
-                                        Could not load your profile. Tap to
-                                        retry.
-                                    </Text>
-                                </TouchableOpacity>
+                                    textStyle={[
+                                        type.status,
+                                        { color: colors.action.destructive },
+                                    ]}
+                                    style={[
+                                        buttonStyle,
+                                        { borderColor: colors.status.onDanger },
+                                    ]}
+                                />
                             ) : null}
                             {current ? (
                                 <>
                                     <View className="flex-row items-center mb-4">
                                         <View className="w-16 h-16 rounded-full bg-blue-50 items-center justify-center">
-                                            <Text className="text-[#2563EB] text-xl font-bold">
+                                            <Text
+                                                className="text-[#2563EB]"
+                                                style={profileName}
+                                            >
                                                 {name
                                                     .split(' ')
                                                     .filter(Boolean)
@@ -196,10 +226,16 @@ export default function ManagerSettingScreen() {
                                             </Text>
                                         </View>
                                         <View className="ml-3 flex-1">
-                                            <Text className="text-[#1E293B] text-lg font-bold">
+                                            <Text
+                                                className="text-[#1E293B]"
+                                                style={profileName}
+                                            >
                                                 {name}
                                             </Text>
-                                            <Text className="text-[#64748B] text-xs font-semibold mt-1">
+                                            <Text
+                                                className="mt-1 text-[#64748B]"
+                                                style={caption}
+                                            >
                                                 {role}
                                             </Text>
                                         </View>
@@ -278,83 +314,103 @@ export default function ManagerSettingScreen() {
                                         />
                                     </View>
                                     {editing ? (
-                                        <TouchableOpacity
-                                            activeOpacity={0.75}
-                                            disabled={save.isPending}
-                                            onPress={saveProfile}
-                                            className="bg-blue-600 rounded-xl py-3 items-center mt-4"
-                                        >
-                                            <Text className="text-white text-sm font-bold">
-                                                {save.isPending
+                                        <ActionButton
+                                            size="form"
+                                            label={
+                                                save.isPending
                                                     ? 'Saving...'
-                                                    : 'Save Profile'}
-                                            </Text>
-                                        </TouchableOpacity>
+                                                    : 'Save profile'
+                                            }
+                                            busy={save.isPending}
+                                            onPress={saveProfile}
+                                            textStyle={type.status}
+                                            style={[
+                                                buttonStyle,
+                                                {
+                                                    marginTop: 12,
+                                                    borderWidth: 1,
+                                                    borderColor: save.isPending
+                                                        ? colors.action.disabled
+                                                        : colors.action.primaryPressed,
+                                                },
+                                            ]}
+                                        />
                                     ) : null}
                                 </>
                             ) : null}
                         </View>
 
-                        <View className="bg-white rounded-3xl p-4 border border-gray-100 shadow-xl">
+                        <View className="bg-white rounded-3xl p-4 border border-gray-100 shadow-dormly-card">
                             <SettingTitle
                                 title="System Settings"
                                 icon="options-outline"
                                 color="#7C3AED"
                             />
-                            {hasRole('ADMIN') ? (
+                            <View>
+                                {hasRole('ADMIN') ? (
+                                    <SettingsLink
+                                        showDivider
+                                        title="System administration"
+                                        subtitle="Roles, permissions and system configuration"
+                                        icon="shield-checkmark-outline"
+                                        color="#7C3AED"
+                                        onPress={() =>
+                                            router.push(
+                                                '/admin-details/system' as Href
+                                            )
+                                        }
+                                    />
+                                ) : null}
                                 <SettingsLink
-                                    title="System administration"
-                                    subtitle="Roles, permissions and system configuration"
-                                    icon="shield-checkmark-outline"
-                                    color="#7C3AED"
+                                    showDivider={hasRole('ADMIN')}
+                                    title="Change password"
+                                    subtitle="Update your account password"
+                                    icon="lock-closed-outline"
+                                    color="#2563EB"
                                     onPress={() =>
                                         router.push(
-                                            '/admin-details/system' as Href
+                                            '/manager-settings-details/change-password' as Href
                                         )
                                     }
                                 />
-                            ) : null}
-                            <SettingsLink
-                                title="Change password"
-                                subtitle="Update your account password"
-                                icon="lock-closed-outline"
-                                color="#2563EB"
-                                onPress={() =>
-                                    router.push(
-                                        '/manager-settings-details/change-password' as Href
-                                    )
-                                }
-                            />
-                            <SettingsLink
-                                title="Activity Log"
-                                subtitle="Review staff, student, and system activity"
-                                icon="time-outline"
-                                color="#0F766E"
-                                onPress={() =>
-                                    router.push(
-                                        '/manager-settings-details/activity-log'
-                                    )
-                                }
-                                last
-                            />
+                                {hasRole('ADMIN') ? (
+                                    <SettingsLink
+                                        title="Activity Log"
+                                        subtitle="Review staff, student, and system activity"
+                                        icon="time-outline"
+                                        color="#0F766E"
+                                        onPress={() =>
+                                            router.push(
+                                                '/manager-settings-details/activity-log'
+                                            )
+                                        }
+                                    />
+                                ) : null}
+                            </View>
                         </View>
 
-                        <TouchableOpacity
-                            activeOpacity={0.75}
+                        <ActionButton
+                            size="form"
+                            label="Log out"
+                            variant="outline"
+                            textStyle={{ color: colors.status.onDanger }}
+                            style={({ pressed }) => ({
+                                backgroundColor: pressed
+                                    ? colors.status.danger
+                                    : '#FFF5F5',
+                                borderColor: colors.status.danger,
+                            })}
                             onPress={() => {
                                 void signOut();
                             }}
-                            className="bg-red-50 border border-red-100 rounded-2xl py-4 flex-row items-center justify-center"
-                        >
-                            <Ionicons
-                                name="log-out-outline"
-                                size={20}
-                                color="#DC2626"
-                            />
-                            <Text className="text-[#DC2626] text-sm font-bold ml-2">
-                                Log out
-                            </Text>
-                        </TouchableOpacity>
+                            icon={() => (
+                                <Ionicons
+                                    name="log-out-outline"
+                                    size={18}
+                                    color={colors.status.onDanger}
+                                />
+                            )}
+                        />
                     </View>
                 </HeaderScrollView>
             </View>
@@ -368,38 +424,48 @@ function SettingsLink({
     icon,
     color,
     onPress,
-    last = false,
+    showDivider = false,
 }: {
     title: string;
     subtitle: string;
     icon: keyof typeof Ionicons.glyphMap;
     color: string;
     onPress: () => void;
-    last?: boolean;
+    showDivider?: boolean;
 }) {
     return (
         <TouchableOpacity
             activeOpacity={0.75}
+            accessibilityRole="button"
             onPress={onPress}
-            className={`flex-row items-center py-3.5 ${
-                last ? '' : 'border-b border-gray-100'
-            }`}
+            className={`flex-row items-center gap-3 ${showDivider ? 'border-b border-gray-100' : ''}`}
+            style={[buttonStyle, { paddingVertical: 12 }]}
         >
             <View
-                className="w-11 h-11 rounded-full items-center justify-center"
+                className="h-10 w-10 items-center justify-center rounded-full"
                 style={{ backgroundColor: `${color}18` }}
             >
-                <Ionicons name={icon} size={21} color={color} />
+                <Ionicons
+                    name={icon}
+                    size={18}
+                    color={color}
+                    accessible={false}
+                />
             </View>
-            <View className="ml-3 flex-1">
-                <Text className="text-[#1E293B] text-sm font-bold">
+            <View className="min-w-0 flex-1">
+                <Text className="text-[#1E293B]" style={type.status}>
                     {title}
                 </Text>
-                <Text className="text-[#64748B] text-xs font-semibold mt-1">
+                <Text className="mt-1 text-[#64748B]" style={caption}>
                     {subtitle}
                 </Text>
             </View>
-            <Ionicons name="chevron-forward" size={19} color="#94A3B8" />
+            <Ionicons
+                name="chevron-forward"
+                size={18}
+                color="#94A3B8"
+                accessible={false}
+            />
         </TouchableOpacity>
     );
 }
@@ -409,58 +475,105 @@ function SettingTitle({
     icon,
     color,
     actionLabel,
+    actionDisabled,
     onAction,
 }: {
     title: string;
     icon: keyof typeof Ionicons.glyphMap;
     color: string;
     actionLabel?: string;
+    actionDisabled?: boolean;
     onAction?: () => void;
 }) {
     return (
-        <View className="flex-row items-center mb-3">
+        <View className="mb-3 flex-row items-center gap-2">
             <View
-                className="w-9 h-9 rounded-xl items-center justify-center"
+                className="h-10 w-10 items-center justify-center rounded-full"
                 style={{ backgroundColor: `${color}18` }}
             >
-                <Ionicons name={icon} size={19} color={color} />
+                <Ionicons
+                    name={icon}
+                    size={18}
+                    color={color}
+                    accessible={false}
+                />
             </View>
-            <Text className="text-[#1E293B] text-base font-bold ml-2.5 flex-1">
+            <Text
+                accessibilityRole="header"
+                className="min-w-0 flex-1 text-[#1E293B]"
+                style={groupTitle}
+            >
                 {title}
             </Text>
             {actionLabel && onAction && (
-                <TouchableOpacity onPress={onAction}>
-                    <Text className="text-[#2563EB] text-xs font-bold">
-                        {actionLabel}
-                    </Text>
-                </TouchableOpacity>
+                <ActionButton
+                    size="compact"
+                    label={actionLabel}
+                    variant="outline"
+                    disabled={actionDisabled}
+                    onPress={onAction}
+                    icon={
+                        actionLabel === 'Edit'
+                            ? (color) => (
+                                  <FontAwesome5
+                                      name="pen"
+                                      size={12}
+                                      color={color}
+                                  />
+                              )
+                            : undefined
+                    }
+                />
             )}
         </View>
     );
 }
 
-function ProfileField({
-    label,
-    editable,
-    ...props
-}: React.ComponentProps<typeof TextInput> & {
-    label: string;
-    editable: boolean;
-}) {
+const profileFieldIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
+    'Full name': 'person-outline',
+    Email: 'mail-outline',
+    Phone: 'call-outline',
+    'Birth date (YYYY-MM-DD)': 'calendar-outline',
+};
+
+function ProfileField({ label, editable, ...props }: TextInputProps & { label: string }) {
+    const [focused, setFocused] = useState(false);
     return (
-        <View>
-            <Text className="text-[#94A3B8] text-[10px] font-bold mb-1">
+        <View className="gap-2">
+            <Text style={[type.status, { color: colors.text.primary }]}>
                 {label}
             </Text>
-            <TextInput
-                {...props}
-                editable={editable}
-                className={`rounded-xl px-3 py-2.5 text-sm font-semibold border ${
-                    editable
-                        ? 'bg-white border-blue-100 text-[#1E293B]'
-                        : 'bg-[#F8FAFC] border-gray-100 text-[#64748B]'
-                }`}
-            />
+            <View
+                className="flex-row items-center gap-2 px-3"
+                style={{
+                    ...DormlyInput.frame,
+                    borderCurve: 'continuous',
+                    borderWidth: 1,
+                    borderColor: focused && editable !== false
+                        ? colors.focus.ring
+                        : colors.border.decorative,
+                    backgroundColor: editable === false
+                        ? colors.surface.subtle
+                        : colors.surface.default,
+                }}
+            >
+                <Ionicons
+                    name={profileFieldIcons[label]}
+                    color={colors.text.muted}
+                    size={18}
+                    accessible={false}
+                />
+                <TextInput
+                    {...props}
+                    accessibilityLabel={label}
+                    editable={editable}
+                    onFocus={() => setFocused(true)}
+                    onBlur={() => setFocused(false)}
+                    underlineColorAndroid="transparent"
+                    placeholderTextColor="#94A3B8"
+                    className="dormly-input-text min-w-0 flex-1 text-[#1E293B]"
+                />
+            </View>
         </View>
     );
 }

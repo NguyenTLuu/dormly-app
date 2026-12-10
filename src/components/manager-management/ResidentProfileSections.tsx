@@ -1,7 +1,32 @@
 import type { ResidentProfileData } from '@/types/residentProfile';
 import type { ResidentDocument } from '@/types/managerResident';
-import { Ionicons } from '@expo/vector-icons';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { DormlyColors as colors } from '@/constants/theme';
+import type { ReactNode } from 'react';
+import { Text, View, useWindowDimensions } from 'react-native';
+import {
+    ResidentSection,
+    ResidentDocumentRow,
+    residentDetailType,
+} from './ResidentDetailPresentation';
+import { FactDivider, RoomDetailFact } from './RoomDetailPresentation';
+
+function ProfileFactPair({
+    first,
+    second,
+}: {
+    first: ReactNode;
+    second: ReactNode;
+}) {
+    const { width, fontScale } = useWindowDimensions();
+    const stack = width < 360 || fontScale > 1.3;
+    return (
+        <View style={{ flexDirection: stack ? 'column' : 'row', gap: 12 }}>
+            {first}
+            <FactDivider stacked={stack} />
+            {second}
+        </View>
+    );
+}
 
 export default function ResidentProfileSections({
     profile,
@@ -12,145 +37,186 @@ export default function ResidentProfileSections({
 }) {
     const academic = profile.academic;
     return (
-        <View className="gap-4">
-            <View className="bg-white border border-slate-100 rounded-2xl p-5 gap-3">
-                <Text className="text-slate-800 text-lg font-bold">
-                    Academic profile
-                </Text>
+        <View className="gap-dormly-12">
+            <ResidentSection title="Academic profile" icon="school-outline">
                 {academic ? (
-                    <>
-                        <Field
-                            label="Student code"
-                            value={academic.studentCode}
-                        />
-                        <Field label="Major" value={academic.major} />
-                        <Field
-                            label="Identity number"
-                            value={academic.identityNumber}
-                        />
-                        <Field
-                            label="Study period"
-                            value={
-                                academic.startYear || academic.endYear
-                                    ? `${academic.startYear ?? '—'} – ${academic.endYear ?? '—'}`
-                                    : null
+                    <View style={{ gap: 10 }}>
+                        <ProfileFactPair
+                            first={
+                                <RoomDetailFact
+                                    icon="card-outline"
+                                    label="Student code"
+                                    value={
+                                        academic.studentCode || 'Not provided'
+                                    }
+                                    selectable
+                                />
+                            }
+                            second={
+                                <RoomDetailFact
+                                    icon="id-card-outline"
+                                    label="Identity number"
+                                    value={
+                                        academic.identityNumber ||
+                                        'Not provided'
+                                    }
+                                    selectable
+                                />
                             }
                         />
-                        <Field
-                            label="Sleep / wake"
-                            value={
-                                academic.sleepTime || academic.wakeUpTime
-                                    ? `${academic.sleepTime || '—'} / ${academic.wakeUpTime || '—'}`
-                                    : null
+                        <FactDivider stacked />
+                        <ProfileFactPair
+                            first={
+                                <RoomDetailFact
+                                    icon="book-outline"
+                                    label="Major"
+                                    value={academic.major || 'Not provided'}
+                                    selectable
+                                />
+                            }
+                            second={
+                                <RoomDetailFact
+                                    icon="calendar-outline"
+                                    label="Study period"
+                                    value={
+                                        academic.startYear || academic.endYear
+                                            ? `${academic.startYear ?? '—'} – ${academic.endYear ?? '—'}`
+                                            : 'Not provided'
+                                    }
+                                    selectable
+                                />
                             }
                         />
-                        <Field
-                            label="Roommate preference"
-                            value={academic.roommatePreference}
-                        />
-                        {academic.traits?.length ? (
-                            <Field
-                                label="Profile traits"
-                                value={academic.traits.join(', ')}
-                            />
-                        ) : null}
-                    </>
+                    </View>
                 ) : (
-                    <Text className="text-slate-500">
+                    <Text
+                        style={[
+                            residentDetailType.body,
+                            { color: colors.text.muted },
+                        ]}
+                    >
                         This resident has not completed an academic profile.
                     </Text>
                 )}
-                <Text className="text-slate-400 text-xs">
+                <Text
+                    style={[
+                        residentDetailType.caption,
+                        { color: colors.text.muted },
+                    ]}
+                >
                     Academic information is maintained by the resident.
                 </Text>
-            </View>
-            <View className="bg-white border border-slate-100 rounded-2xl p-5 gap-3">
-                <Text className="text-slate-800 text-lg font-bold">
-                    Personal documents
-                </Text>
-                {profile.documents.map((document) => (
-                    <View
-                        key={document.id}
-                        className="border-t border-slate-100 pt-3 gap-1"
-                    >
-                        <Text className="text-slate-800 font-semibold">
-                            {label(document.documentType)}
-                        </Text>
-                        <Text
-                            className={
-                                document.status === 'APPROVED'
-                                    ? 'text-emerald-700 font-semibold'
-                                    : document.status === 'REJECTED'
-                                      ? 'text-red-700 font-semibold'
-                                      : 'text-amber-700 font-semibold'
-                            }
-                        >
-                            {label(document.status)}
-                        </Text>
-                        {document.rejectReason ? (
-                            <Text className="text-red-700 text-sm">
-                                Reason: {document.rejectReason}
-                            </Text>
-                        ) : null}
-                        {document.createdAt ? (
-                            <Text className="text-slate-500 text-xs">
-                                Submitted {formatDate(document.createdAt)}
-                            </Text>
-                        ) : null}
-                        <TouchableOpacity
-                            onPress={() => onViewDocument(document)}
-                            accessibilityRole="button"
-                            accessibilityLabel={`View ${label(document.documentType)} file`}
-                            className="mt-2 flex-row items-center justify-center gap-2 rounded-xl bg-blue-50 px-4 py-2.5"
-                        >
-                            <Ionicons
-                                name="eye-outline"
-                                size={17}
-                                color="#1D4ED8"
+            </ResidentSection>
+            {academic ? (
+                <ResidentSection title="Living preferences" icon="moon-outline">
+                    <ProfileFactPair
+                        first={
+                            <RoomDetailFact
+                                icon="moon-outline"
+                                label="Sleep time"
+                                value={academic.sleepTime || 'Not provided'}
+                                selectable
                             />
-                            <Text className="text-blue-700 font-bold">
-                                View file
-                            </Text>
-                        </TouchableOpacity>
+                        }
+                        second={
+                            <RoomDetailFact
+                                icon="sunny-outline"
+                                label="Wake-up time"
+                                value={academic.wakeUpTime || 'Not provided'}
+                                selectable
+                            />
+                        }
+                    />
+                    <Text
+                        style={[
+                            residentDetailType.caption,
+                            { color: colors.text.muted },
+                        ]}
+                    >
+                        Roommate preference
+                    </Text>
+                    <View
+                        style={{
+                            padding: 12,
+                            borderRadius: 12,
+                            backgroundColor: colors.surface.subtle,
+                        }}
+                    >
+                        <Text
+                            selectable
+                            style={[
+                                residentDetailType.body,
+                                { color: colors.text.primary },
+                            ]}
+                        >
+                            {academic.roommatePreference || 'Not provided'}
+                        </Text>
                     </View>
+                    {academic.traits?.length ? (
+                        <View style={{ gap: 6 }}>
+                            <Text
+                                style={[
+                                    residentDetailType.caption,
+                                    { color: colors.text.muted },
+                                ]}
+                            >
+                                Profile traits
+                            </Text>
+                            <View className="flex-row flex-wrap gap-dormly-8">
+                                {academic.traits.map((trait, index) => (
+                                    <Text
+                                        key={`${trait}-${index}`}
+                                        style={[
+                                            residentDetailType.caption,
+                                            {
+                                                flexShrink: 1,
+                                                backgroundColor:
+                                                    colors.status.info,
+                                                color: colors.status.onInfo,
+                                                borderRadius: 8,
+                                                paddingHorizontal: 8,
+                                                paddingVertical: 4,
+                                            },
+                                        ]}
+                                    >
+                                        {trait}
+                                    </Text>
+                                ))}
+                            </View>
+                        </View>
+                    ) : null}
+                </ResidentSection>
+            ) : null}
+            <ResidentSection
+                title={`Personal documents (${profile.documents.length})`}
+                icon="documents-outline"
+            >
+                {profile.documents.map((document) => (
+                    <ResidentDocumentRow
+                        key={document.id}
+                        document={document}
+                        onView={() => onViewDocument(document)}
+                    />
                 ))}
                 {!profile.documents.length ? (
-                    <Text className="text-slate-500">
+                    <Text
+                        style={[
+                            residentDetailType.body,
+                            { color: colors.text.muted },
+                        ]}
+                    >
                         No personal documents uploaded.
                     </Text>
                 ) : null}
-                <Text className="text-slate-400 text-xs">
+                <Text
+                    style={[
+                        residentDetailType.caption,
+                        { color: colors.text.muted },
+                    ]}
+                >
                     Document review actions are available in the Resident tab.
                 </Text>
-            </View>
+            </ResidentSection>
         </View>
     );
-}
-
-function Field({
-    label: fieldLabel,
-    value,
-}: {
-    label: string;
-    value?: string | null;
-}) {
-    return (
-        <View className="flex-row justify-between gap-4 border-t border-slate-50 pt-2">
-            <Text className="text-slate-500 flex-1">{fieldLabel}</Text>
-            <Text className="text-slate-800 font-medium flex-1 text-right">
-                {value || 'Not provided'}
-            </Text>
-        </View>
-    );
-}
-
-function label(value: string) {
-    return value
-        .replace(/_/g, ' ')
-        .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function formatDate(value: string) {
-    const date = new Date(value);
-    return Number.isFinite(date.getTime()) ? date.toLocaleDateString() : value;
 }

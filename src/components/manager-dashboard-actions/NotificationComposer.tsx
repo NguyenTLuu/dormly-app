@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { Ionicons } from '@expo/vector-icons';
 import {
     NotificationAudienceScope,
@@ -5,7 +6,7 @@ import {
     NotificationPriority,
 } from '@/data/manager-dashboard-actions';
 import React, { useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import NotificationAudienceSelector from './NotificationAudienceSelector';
 import NotificationPrioritySelector from './NotificationPrioritySelector';
 
@@ -52,7 +53,7 @@ export default function NotificationComposer({
                     onChangeText={setTitle}
                     placeholder="Notification title"
                     placeholderTextColor="#94A3B8"
-                    className="bg-[#F8FAFC] rounded-xl px-3.5 py-3 text-[#1E293B] text-sm font-semibold border border-gray-100"
+                    className="bg-[#F8FAFC] px-3.5 text-[#1E293B] font-semibold border border-slate-200 dormly-input-text dormly-input-frame"
                 />
             </View>
             <NotificationPrioritySelector
@@ -76,19 +77,20 @@ export default function NotificationComposer({
                     placeholderTextColor="#94A3B8"
                     multiline
                     textAlignVertical="top"
-                    className="min-h-[90px] bg-[#F8FAFC] rounded-xl px-3.5 py-3 text-[#1E293B] text-sm font-semibold border border-gray-100"
+                    className="min-h-[90px] bg-[#F8FAFC] px-3.5 text-[#1E293B] font-semibold border border-slate-200 dormly-input-text rounded-dormly-input"
                 />
             </View>
-            <TouchableOpacity
+            <LabeledButton
+                size="form"
                 activeOpacity={0.8}
                 onPress={handleCreate}
-                className="bg-[#2563EB] rounded-xl py-3.5 flex-row items-center justify-center"
+                className="bg-[#2563EB] flex-row items-center justify-center"
             >
                 <Ionicons name="add-circle-outline" size={19} color="white" />
-                <Text className="text-white text-sm font-bold ml-2">
+                <ButtonLabel className="text-white ml-2">
                     Create draft
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }

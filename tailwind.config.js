@@ -1,8 +1,10 @@
 const {
     DormlyColors,
+    DormlyInput,
     DormlySpacing,
     DormlyLayout,
     DormlyRadius,
+    DormlyShadow,
     DormlyTypographyPlatforms,
 } = require('./src/constants/dormly-tokens');
 
@@ -35,6 +37,7 @@ module.exports = {
             colors: { dormly: colorNames(DormlyColors) },
             spacing: dimensions({ ...DormlySpacing, ...DormlyLayout }),
             borderRadius: dimensions(DormlyRadius),
+            boxShadow: { 'dormly-card': DormlyShadow.listItem.boxShadow },
             fontSize: Object.fromEntries(Object.entries(typography).map(([role, style]) => [
                 `dormly-${kebabCase(role)}`,
                 [`${style.fontSize}px`, {
@@ -44,5 +47,20 @@ module.exports = {
             ])),
         },
     },
-    plugins: [],
+    plugins: [
+        ({ addUtilities }) => {
+            const toCss = (values) => Object.fromEntries(
+                Object.entries(values).map(([key, value]) => [kebabCase(key), `${value}px`]),
+            );
+            const { paddingVertical, ...inputText } = DormlyInput.text;
+            addUtilities({
+                '.dormly-input-frame': toCss(DormlyInput.frame),
+                '.dormly-input-text': toCss({
+                    ...inputText,
+                    paddingTop: paddingVertical,
+                    paddingBottom: paddingVertical,
+                }),
+            });
+        },
+    ],
 };

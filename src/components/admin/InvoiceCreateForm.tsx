@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { formatVnd, serviceLabel } from '@/utils/student-services';
 import { invoiceDate } from '@/utils/invoice-management';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
@@ -110,7 +111,7 @@ export default function InvoiceCreateForm({
                 keyboardType="decimal-pad"
                 placeholder="Amount in VND"
                 placeholderTextColor="#94A3B8"
-                className="bg-white border border-slate-200 rounded-xl px-3 py-3 mt-2 text-[#1E293B]"
+                className="bg-white border border-slate-200 px-3 mt-2 text-[#1E293B] dormly-input-text dormly-input-frame"
             />
             {amount &&
                 Number.isFinite(Number(amount)) &&
@@ -152,7 +153,7 @@ export default function InvoiceCreateForm({
                         onChangeText={onMonth}
                         placeholder="YYYY-MM"
                         placeholderTextColor="#94A3B8"
-                        className="bg-white border border-slate-200 rounded-xl px-3 py-3 mt-2 text-[#1E293B]"
+                        className="bg-white border border-slate-200 px-3 mt-2 text-[#1E293B] dormly-input-text dormly-input-frame"
                     />
                 </View>
                 <View>
@@ -168,19 +169,19 @@ export default function InvoiceCreateForm({
                         onChangeText={onNotes}
                         placeholder="Optional"
                         placeholderTextColor="#94A3B8"
-                        className="bg-white border border-slate-200 rounded-xl px-3 py-3 mt-2 text-[#1E293B]"
+                        className="bg-white border border-slate-200 px-3 mt-2 text-[#1E293B] dormly-input-text dormly-input-frame"
                     />
                 </View>
             </View>
-            <TouchableOpacity
+            <LabeledButton size="form" layoutClassName="mt-4"
                 disabled={pending || !selectedAssignment}
                 onPress={onSubmit}
-                className="bg-blue-600 rounded-xl py-3 min-h-12 mt-4 items-center"
+                className="bg-blue-600 items-center"
             >
-                <Text className="text-white font-bold">
+                <ButtonLabel className="text-white">
                     {pending ? 'Generating...' : 'Create invoice'}
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }

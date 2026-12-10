@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -163,16 +164,16 @@ export default function AccountRequestsScreen() {
                                 documents.
                             </Text>
                             <View className="flex-row gap-3 mt-5">
-                                <TouchableOpacity
+                                <LabeledButton size="form" layoutClassName="flex-1"
                                     disabled={activate.isPending}
                                     onPress={() => setActivationTarget(null)}
-                                    className="flex-1 bg-slate-100 rounded-xl py-3 items-center"
+                                    className="bg-slate-100 items-center"
                                 >
-                                    <Text className="text-slate-700 font-bold">
+                                    <ButtonLabel className="text-slate-700">
                                         Cancel
-                                    </Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
+                                    </ButtonLabel>
+                                </LabeledButton>
+                                <LabeledButton size="standard" layoutClassName="flex-1"
                                     disabled={activate.isPending}
                                     onPress={() => {
                                         if (activationTarget)
@@ -180,14 +181,14 @@ export default function AccountRequestsScreen() {
                                                 activationTarget.id
                                             );
                                     }}
-                                    className="flex-1 bg-emerald-600 rounded-xl py-3 items-center"
+                                    className="bg-emerald-600 items-center"
                                 >
-                                    <Text className="text-white font-bold">
+                                    <ButtonLabel className="text-white">
                                         {activate.isPending
                                             ? 'Activating...'
                                             : 'Activate'}
-                                    </Text>
-                                </TouchableOpacity>
+                                    </ButtonLabel>
+                                </LabeledButton>
                             </View>
                         </Pressable>
                     </Pressable>

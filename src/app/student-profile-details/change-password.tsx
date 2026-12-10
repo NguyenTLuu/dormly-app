@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -114,18 +115,18 @@ export default function StudentChangePasswordScreen() {
                             <Requirement text="Use letters, numbers, and symbols" />
                         </View>
 
-                        <TouchableOpacity
+                        <LabeledButton size="form" layoutClassName="mt-5"
                             activeOpacity={0.8}
                             onPress={handleChangePassword}
                             disabled={changePassword.isPending}
-                            className={`rounded-2xl py-4 items-center mt-5 ${changePassword.isPending ? 'bg-blue-300' : 'bg-blue-600'}`}
+                            className={` items-center ${changePassword.isPending ? 'bg-blue-300' : 'bg-blue-600'}`}
                         >
-                            <Text className="text-white text-base font-bold">
+                            <ButtonLabel className="text-white">
                                 {changePassword.isPending
                                     ? 'Updating password...'
                                     : 'Update password'}
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
                 </HeaderScrollView>
             </View>
@@ -153,7 +154,7 @@ function PasswordInput({
             <Text className="text-[#475569] text-xs font-bold mb-2">
                 {label}
             </Text>
-            <View className="flex-row items-center bg-slate-50 border border-slate-100 rounded-2xl px-3">
+            <View className="flex-row items-center bg-slate-50 border border-slate-200 px-3 dormly-input-frame">
                 <Ionicons
                     name="lock-closed-outline"
                     size={18}
@@ -166,7 +167,7 @@ function PasswordInput({
                     autoCapitalize="none"
                     placeholder="Enter password"
                     placeholderTextColor="#94A3B8"
-                    className="flex-1 text-[#1E293B] text-sm py-3.5 ml-2"
+                    className="flex-1 text-[#1E293B] ml-2 dormly-input-text"
                 />
                 <TouchableOpacity
                     activeOpacity={0.7}

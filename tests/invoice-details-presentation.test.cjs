@@ -13,6 +13,7 @@ function screen(item, flags = {}) {
         ...flags,
     };
     const mocks = {
+        '@/components/ActionButton': { LabeledButton: 'Button', ButtonLabel: 'Text' },
         'react/jsx-runtime': require('react/jsx-runtime'),
         'react-native': {
             View: 'View',

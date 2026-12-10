@@ -1,4 +1,5 @@
 import { getAdminUsers } from '@/api/adminApi';
+import { getResidentUsers } from '@/api/managerResidentApi';
 import { getRoomManagementData } from '@/api/roomManagementApi';
 import {
     activeAssignment,
@@ -9,7 +10,18 @@ import {
 } from '@/utils/room-management';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import FormField from '@/components/FormField';
+import ActionButton from '@/components/ActionButton';
+import {
+    DormlyColors as colors,
+    DormlyTypography as type,
+} from '@/constants/theme';
+import {
+    AudienceChoices,
+    AudienceOptions,
+    RecipientPreview,
+} from './NotificationAudienceViews';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 const audiences = [
     { id: 'people', label: 'Specific people' },
@@ -31,9 +43,11 @@ export function useNotificationAudience() {
         emails: [],
     });
     const location = 'nodeId' in selection;
+    const usesAccountRegistry =
+        selection.kind === 'people' || selection.kind === 'team';
     const users = useQuery({
-        queryKey: ['admin-users'],
-        queryFn: getAdminUsers,
+        queryKey: [usesAccountRegistry ? 'admin-users' : 'notification-residents'],
+        queryFn: usesAccountRegistry ? getAdminUsers : getResidentUsers,
         enabled: !location,
     });
     const rooms = useQuery({
@@ -158,45 +172,40 @@ export default function NotificationRecipientPicker({
     const isPicker = selection.kind === 'people' || 'nodeId' in selection;
 
     return (
-        <View className="gap-2">
-            <Text className="text-slate-600 text-xs font-bold">Audience</Text>
-            <View className="flex-row flex-wrap gap-2">
-                {audiences.map(({ id, label }) => (
-                    <TouchableOpacity
-                        key={id}
-                        disabled={disabled}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: selection.kind === id }}
-                        onPress={() => {
-                            if (selection.kind === id) return;
-                            setSearch('');
-                            setShowRecipients(false);
-                            if (id === 'people')
-                                setSelection({ kind: id, emails: [] });
-                            else if (id === 'users' || id === 'team')
-                                setSelection({ kind: id });
-                            else setSelection({ kind: id, nodeId: '' });
-                        }}
-                        className={
-                            selection.kind === id
-                                ? 'rounded-xl bg-blue-600 p-2'
-                                : 'rounded-xl bg-slate-100 p-2'
-                        }
-                    >
-                        <Text
-                            className={
-                                selection.kind === id
-                                    ? 'text-white'
-                                    : 'text-slate-700'
-                            }
-                        >
-                            {label}
-                        </Text>
-                    </TouchableOpacity>
-                ))}
-            </View>
-            {isPicker && (
-                <TextInput
+        <View className="gap-dormly-12">
+            <Text
+                style={[
+                    type.supporting,
+                    { color: colors.text.primary, fontWeight: '600' },
+                ]}
+            >
+                Audience
+            </Text>
+            <AudienceChoices
+                options={audiences}
+                value={selection.kind}
+                disabled={disabled}
+                onChange={(id) => {
+                    if (selection.kind === id) return;
+                    setSearch('');
+                    setShowRecipients(false);
+                    if (id === 'people') setSelection({ kind: id, emails: [] });
+                    else if (id === 'users' || id === 'team')
+                        setSelection({ kind: id });
+                    else setSelection({ kind: id, nodeId: '' });
+                }}
+            />
+            {isPicker ? (
+                <FormField
+                    label={
+                        selection.kind === 'people'
+                            ? 'Find people'
+                            : selection.kind === 'room'
+                              ? 'Choose a room'
+                              : selection.kind === 'floor'
+                                ? 'Choose a floor'
+                                : 'Choose a block'
+                    }
                     editable={!disabled}
                     value={search}
                     onChangeText={setSearch}
@@ -207,134 +216,94 @@ export default function NotificationRecipientPicker({
                             ? 'Search by login email or name'
                             : 'Search by location name'
                     }
-                    className="border border-slate-200 rounded-xl p-3"
+                    focusAppearance="border"
+                    style={[type.supporting, { minHeight: 48, padding: 12 }]}
                 />
+            ) : (
+                <Text style={[type.caption, { color: colors.text.muted }]}>
+                    {selection.kind === 'users'
+                        ? 'Accounts with the User role.'
+                        : 'Accounts with the Admin or Staff role.'}
+                </Text>
             )}
-            {audience.loading && (
-                <Text className="text-slate-500">Loading recipients…</Text>
-            )}
-            {audience.failed && (
-                <TouchableOpacity
+            {audience.loading ? (
+                <View className="flex-row items-center gap-dormly-8">
+                    <ActivityIndicator color={colors.action.primary} />
+                    <Text style={[type.caption, { color: colors.text.muted }]}>
+                        Loading recipients…
+                    </Text>
+                </View>
+            ) : null}
+            {audience.failed ? (
+                <ActionButton
+                    size="standard"
+                    label="Could not load recipients. Tap to retry."
+                    variant="ghost"
                     onPress={audience.refresh}
                     disabled={disabled}
-                >
-                    <Text className="text-red-700">
-                        Could not load recipients. Tap to retry.
-                    </Text>
-                </TouchableOpacity>
-            )}
+                    textStyle={type.supporting}
+                />
+            ) : null}
             {audience.ready &&
-                isPicker &&
-                (selection.kind !== 'people' || query.length > 0) && (
-                    <View className="gap-1">
-                        {options.map(([id, option]) => (
-                            <TouchableOpacity
-                                key={id}
-                                disabled={disabled}
-                                accessibilityState={{
-                                    selected:
-                                        'nodeId' in selection &&
-                                        selection.nodeId === id,
-                                }}
-                                onPress={() => {
-                                    if (selection.kind === 'people') {
-                                        setSelection({
-                                            ...selection,
-                                            emails: [...selection.emails, id],
-                                        });
-                                        setSearch('');
-                                    } else if ('nodeId' in selection) {
-                                        setSelection({
-                                            ...selection,
-                                            nodeId: id,
-                                        });
-                                    }
-                                }}
-                                className={
-                                    'nodeId' in selection &&
-                                    selection.nodeId === id
-                                        ? 'rounded-lg bg-blue-100 p-2'
-                                        : 'rounded-lg bg-slate-50 p-2'
-                                }
-                            >
-                                <Text className="text-slate-800">
-                                    {option.label}
-                                </Text>
-                                {!!option.detail && (
-                                    <Text className="text-xs text-slate-500">
-                                        {option.detail}
-                                    </Text>
-                                )}
-                            </TouchableOpacity>
-                        ))}
-                        {!options.length && (
-                            <Text className="text-slate-500">
-                                No matching options.
-                            </Text>
-                        )}
-                        {suggestions.size > options.length && (
-                            <Text className="text-xs text-slate-500">
-                                Type to narrow the suggestions.
-                            </Text>
-                        )}
-                    </View>
-                )}
-            {audience.ready && (
-                <View className="rounded-xl bg-slate-50 p-3 gap-2">
-                    <Text className="font-bold text-slate-700">
-                        {recipients.length} recipients
-                        {selection.kind !== 'people' && audience.label
-                            ? ' · ' + audience.label
-                            : ''}
-                    </Text>
-                    {selection.kind === 'people'
-                        ? recipients.map((email) => (
-                              <TouchableOpacity
-                                  key={email}
-                                  accessibilityRole="button"
-                                  accessibilityLabel={'Remove ' + email}
-                                  disabled={disabled}
-                                  onPress={() =>
-                                      setSelection({
-                                          ...selection,
-                                          emails: selection.emails.filter(
-                                              (value) =>
-                                                  value !== email.toLowerCase()
-                                          ),
-                                      })
-                                  }
-                              >
-                                  <Text className="text-blue-700">
-                                      {email} ×
-                                  </Text>
-                              </TouchableOpacity>
-                          ))
-                        : recipients.length > 0 && (
-                              <>
-                                  <TouchableOpacity
-                                      onPress={() =>
-                                          setShowRecipients(!showRecipients)
-                                      }
-                                  >
-                                      <Text className="font-semibold text-blue-700">
-                                          {showRecipients
-                                              ? 'Hide email list'
-                                              : 'Preview email list'}
-                                      </Text>
-                                  </TouchableOpacity>
-                                  {showRecipients &&
-                                      recipients.map((email) => (
-                                          <Text
-                                              key={email}
-                                              className="text-slate-700"
-                                          >
-                                              {email}
-                                          </Text>
-                                      ))}
-                              </>
-                          )}
+            isPicker &&
+            (selection.kind !== 'people' || query.length > 0) ? (
+                <View className="gap-dormly-8">
+                    {options.length ? (
+                        <AudienceOptions
+                            options={options}
+                            kind={selection.kind}
+                            selectedId={
+                                'nodeId' in selection
+                                    ? selection.nodeId
+                                    : undefined
+                            }
+                            disabled={disabled}
+                            onSelect={(id) => {
+                                if (selection.kind === 'people') {
+                                    setSelection({
+                                        ...selection,
+                                        emails: [...selection.emails, id],
+                                    });
+                                    setSearch('');
+                                } else if ('nodeId' in selection)
+                                    setSelection({ ...selection, nodeId: id });
+                            }}
+                        />
+                    ) : (
+                        <Text
+                            style={[type.caption, { color: colors.text.muted }]}
+                        >
+                            No matching options.
+                        </Text>
+                    )}
+                    {suggestions.size > options.length ? (
+                        <Text
+                            style={[type.caption, { color: colors.text.muted }]}
+                        >
+                            Type to narrow the suggestions.
+                        </Text>
+                    ) : null}
                 </View>
-            )}
+            ) : null}
+            {audience.ready ? (
+                <RecipientPreview
+                    emails={recipients}
+                    label={audience.label}
+                    individual={selection.kind === 'people'}
+                    expanded={showRecipients}
+                    disabled={disabled}
+                    onToggle={() => setShowRecipients(!showRecipients)}
+                    onRemove={(email) => {
+                        if (selection.kind === 'people')
+                            setSelection({
+                                ...selection,
+                                emails: selection.emails.filter(
+                                    (value) => value !== email.toLowerCase()
+                                ),
+                            });
+                    }}
+                />
+            ) : null}
         </View>
     );
 }

@@ -105,6 +105,7 @@ function screen(path, mocks) {
     const source = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(source, { module, exports: module.exports, require: name => {
         if (name in mocks) return mocks[name];
+        if (name === '@/components/OperationalSearchField') return defaultComponent(() => null);
         if (name === 'react-native') return { View: Box, Text: Box, TouchableOpacity: ({ children }) => React.createElement('button', null, children), TextInput: () => null };
         if (name === 'react' || name === 'react/jsx-runtime') return require(name);
         if (name === 'expo-router') return { useRouter: () => ({}) };

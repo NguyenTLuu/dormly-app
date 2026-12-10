@@ -36,6 +36,7 @@ export type FormSheetProps = PropsWithChildren<{
     headerStyle?: StyleProp<ViewStyle>;
     titleStyle?: StyleProp<TextStyle>;
     headerLeading?: ReactNode;
+    fixedHeight?: ViewStyle['height'];
     footer?: ReactNode;
 }>;
 
@@ -50,6 +51,7 @@ export default function FormSheet({
     headerStyle,
     titleStyle,
     headerLeading,
+    fixedHeight,
     footer,
 }: FormSheetProps) {
     const insets = useSafeAreaInsets();
@@ -77,6 +79,7 @@ export default function FormSheet({
                     accessibilityViewIsModal
                     style={{
                         maxHeight: '90%',
+                        height: fixedHeight,
                         flexShrink: 1,
                         backgroundColor: colors.surface.default,
                         borderTopLeftRadius: DormlyRadius.modal,
@@ -125,6 +128,11 @@ export default function FormSheet({
                         />
                     </View>
                     <KeyboardAwareScrollView
+                        style={
+                            fixedHeight === undefined
+                                ? undefined
+                                : { flex: 1, minHeight: 0 }
+                        }
                         keyboardShouldPersistTaps="handled"
                         contentContainerStyle={[
                             {

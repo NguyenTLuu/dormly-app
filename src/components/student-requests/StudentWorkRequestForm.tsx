@@ -1,3 +1,5 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import { ActiveStudentIncidents } from '@/components/incidents/StudentIncidents';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -152,6 +154,7 @@ export default function StudentWorkRequestForm() {
                     contentContainerStyle={{ paddingBottom: bottomPadding }}
                 >
                     <View className="px-4 pt-5">
+                        <ActiveStudentIncidents beforeTicket />
                         <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl mb-4">
                             <Text className="text-[#1E293B] text-base font-bold">
                                 Ticket category
@@ -232,7 +235,7 @@ export default function StudentWorkRequestForm() {
                                 placeholderTextColor="#94A3B8"
                                 maxLength={200}
                                 editable={!isSubmitting}
-                                className="bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-[#1E293B] text-sm mt-2"
+                                className="bg-slate-50 border border-slate-200 px-4 text-[#1E293B] mt-2 dormly-input-text dormly-input-frame"
                             />
                             <Text className="text-[#94A3B8] text-[11px] text-right mt-1">
                                 {title.length}/200
@@ -248,7 +251,7 @@ export default function StudentWorkRequestForm() {
                                     multiline
                                     textAlignVertical="top"
                                     editable={!isSubmitting}
-                                    className="min-h-32 bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-[#1E293B] text-sm mt-2"
+                                    className="min-h-32 bg-slate-50 border border-slate-200 px-4 text-[#1E293B] mt-2 dormly-input-text rounded-dormly-input"
                                 />
                             </View>
 
@@ -262,20 +265,20 @@ export default function StudentWorkRequestForm() {
                             />
                         </View>
 
-                        <TouchableOpacity
+                        <LabeledButton size="form" layoutClassName="mt-5"
                             activeOpacity={0.8}
                             disabled={isSubmitting}
                             onPress={handleSubmit}
-                            className={`rounded-2xl py-4 items-center mt-5 ${
+                            className={` items-center ${
                                 isSubmitting ? 'bg-orange-300' : 'bg-[#EA580C]'
                             }`}
                         >
-                            <Text className="text-white text-base font-bold">
+                            <ButtonLabel className="text-white">
                                 {isSubmitting
                                     ? 'Submitting ticket...'
                                     : 'Submit issue ticket'}
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
                 </HeaderScrollView>
             </View>

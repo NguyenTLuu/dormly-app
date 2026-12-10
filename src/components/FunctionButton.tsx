@@ -1,6 +1,7 @@
-import { Text, TouchableOpacity, TouchableOpacityProps } from 'react-native';
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import type { ComponentProps } from 'react';
 
-interface FunctionButtonProps extends TouchableOpacityProps {
+interface FunctionButtonProps extends Omit<ComponentProps<typeof LabeledButton>, 'size'> {
     children: React.ReactNode;
     label: string;
 }
@@ -13,12 +14,14 @@ export default function FunctionButton({
     ...props
 }: FunctionButtonProps) {
     return (
-        <TouchableOpacity
-            className={`rounded-xl bg-gray-50 items-center justify-center py-4 ${className}`}
+        <LabeledButton
+            size="standard"
+            className={`bg-gray-50 ${className ?? ''}`}
             style={style}
+            {...props}
         >
             {children}
-            <Text className="font-medium text-sm mt-2">{label}</Text>
-        </TouchableOpacity>
+            <ButtonLabel className="mt-2">{label}</ButtonLabel>
+        </LabeledButton>
     );
 }

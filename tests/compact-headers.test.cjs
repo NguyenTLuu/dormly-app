@@ -94,7 +94,11 @@ function nodes(node) {
 }
 const style = (value) =>
     Object.assign({}, ...[value].flat(Infinity).filter(Boolean));
-function runtime(ctx = context(), reduced = false) {
+function runtime(
+    ctx = context(),
+    reduced = false,
+    dimensions = { width: 390, height: 844, fontScale: 1 }
+) {
     let cursor = 0,
         stateWrites = 0,
         bridgeCalls = 0;
@@ -202,13 +206,14 @@ function runtime(ctx = context(), reduced = false) {
                 'View',
                 'Text',
                 'TouchableOpacity',
+                'Pressable',
                 'ScrollView',
                 'ActivityIndicator',
             ].map((name) => [name, name])
         ),
         StatusBar: { setBarStyle() {} },
         StyleSheet: { create: (value) => value, absoluteFill: {} },
-        useWindowDimensions: () => ({ width: 390, height: 844, fontScale: 1 }),
+        useWindowDimensions: () => dimensions,
     };
     const mocks = {
         react,
@@ -239,6 +244,7 @@ function runtime(ctx = context(), reduced = false) {
             useSafeAreaInsets: () => ({ top: 24 }),
         },
         'expo-router': { useFocusEffect() {} },
+        'expo-linear-gradient': { LinearGradient: 'ShadowGradient' },
         'react-native-svg': {
             __esModule: true,
             default: 'Svg',
@@ -451,7 +457,7 @@ test('default title, subtitle and SVG wave remain mounted at every intermediate 
     );
     for (const p of [0, 0.25, 0.5, 1, 0.3]) {
         r.ctx.scrollY.set(r.ctx.distance.get() * p);
-        assert.equal(style(title.props.style).fontSize, 25 - 5 * p);
+        assert.equal(style(title.props.style).fontSize, 22);
         assert.equal(style(waveClip.props.style).height, 44 * (1 - p));
         assert.ok(
             nodes(tree).some(
@@ -463,7 +469,7 @@ test('default title, subtitle and SVG wave remain mounted at every intermediate 
     r.ctx.scrollY.set(0);
     assert.equal(
         style(title.props.style).fontSize,
-        25,
+        22,
         'compatibility boolean does not drive visuals'
     );
     assert.equal(title.key, null);
@@ -576,7 +582,7 @@ test('scope-local geometry never leaks between mounted screens', () => {
     assert.equal(second.geometry.minimum, 80);
 });
 
-test('all 36 header consumers explicitly place chrome beside the stable main viewport', () => {
+test('all header consumers explicitly place chrome beside the stable main viewport', () => {
     function files(dir) {
         return fs
             .readdirSync(dir, { withFileTypes: true })
@@ -608,7 +614,11 @@ test('all 36 header consumers explicitly place chrome beside the stable main vie
         assert.match(source, /<ScrollHeaderScope>/, file);
         assert.match(source, /<Header(?:ScrollView|FlatList)/, file);
     }
-    assert.equal(count, 36);
+    assert.equal(count, 37);
+    assert.doesNotMatch(
+        fs.readFileSync('src/components/auth/AuthKeyboardLayout.tsx', 'utf8'),
+        /DormlyHeader|HeaderChrome|ScrollHeaderScope/
+    );
 });
 
 test('collapse path has no dynamic title keys, entering/exiting builders, per-event timing or RN scroll updates', () => {
@@ -735,4 +745,89 @@ test('explicit compact filters stay open across midpoint and reset only at fully
     r.flushUI();
     state = r.render(Scope).props.value;
     assert.equal(state.filtersOpen, false);
+});
+
+test('default header keeps circular Back artwork and the right action in both scroll states', () => {
+    const r = runtime();
+    const Header = r.load('src/components/DormlyHeader.tsx').default;
+    const rightAction = React.createElement('MetricsAction');
+    const props = {
+        title: 'Incidents',
+        subtitle: 'Manage incidents',
+        onBack() {},
+        rightAction,
+    };
+    for (const compact of [false, true]) {
+        r.ctx.compact = compact;
+        r.ctx.scrollY.set(compact ? r.ctx.distance.get() : 0);
+        const tree = r.render(Header, props);
+        const back = nodes(tree).find(
+            (node) => node.props.accessibilityLabel === 'Go back'
+        );
+        assert.equal(back.props.style.width, 48);
+        assert.equal(back.props.style.height, 48);
+        const face = back.props.children({ pressed: false });
+        assert.equal(style(face.props.style).width, compact ? 32 : 40);
+        assert.notEqual(
+            style(back.props.children({ pressed: true }).props.style).backgroundColor,
+            style(face.props.style).backgroundColor
+        );
+        assert.equal(style(face.props.style).borderRadius, compact ? 16 : 20);
+        assert.equal(face.props.children.props.width, 18);
+        assert.equal(
+            face.props.children.props.children.props.d,
+            compact ? 'M8 4 L3 9 L8 14 M3 9 H15' : 'M11 4 L6 9 L11 14'
+        );
+        assert.ok(nodes(tree).includes(rightAction));
+    }
+});
+
+test('the shadow and border share the collapse progress below the sticky header group', () => {
+    const r = runtime();
+    const Chrome = r.load('src/components/HeaderChrome.tsx').default;
+    const children = [React.createElement('Header', { key: 'header' }), React.createElement('Tabs', { key: 'tabs' })];
+    for (const [progress, opacity] of [[0, 0], [0.5, 0], [0.75, 0.5], [1, 1], [0.75, 0.5], [0, 0]]) {
+        r.ctx.scrollY.set(progress * r.ctx.distance.get());
+        const tree = r.render(Chrome, { children });
+        const shadow = React.Children.toArray(tree.props.children).at(-1);
+        assert.equal(shadow.props.testID, 'collapsed-header-shadow');
+        assert.equal(shadow.props.pointerEvents, 'none');
+        assert.ok(Math.abs(style(shadow.props.style).opacity - opacity) < 0.001);
+        const [border, gradient] = React.Children.toArray(shadow.props.children);
+        assert.equal(border.props.style.borderBottomWidth, 0.5);
+        assert.equal(border.props.style.borderBottomColor, 'rgba(25,75,140,0.1)');
+        assert.deepEqual(Array.from(gradient.props.colors), [
+            'rgba(100,116,139,0.6)', 'rgba(100,116,139,0.25)', 'rgba(100,116,139,0)',
+        ]);
+        assert.deepEqual(Array.from(gradient.props.locations), [0, 0.4, 1]);
+        assert.deepEqual({ ...gradient.props.style }, { position: 'absolute', left: 0, right: 0, top: '100%', height: 8 });
+    }
+});
+
+test('narrow headers can stack wide actions without losing the new Back or title', () => {
+    const dimensions = { width: 320, height: 700, fontScale: 1.5 };
+    const r = runtime(context(), false, dimensions);
+    const Header = r.load('src/components/DormlyHeader.tsx').default;
+    const rightAction = React.createElement('WideAction');
+    const tree = r.render(Header, {
+        title: 'Incident details',
+        onBack() {},
+        rightAction,
+    });
+    const actionStack = nodes(tree).find(
+        (node) =>
+            style(node.props.style).position === 'absolute' &&
+            nodes(node).includes(rightAction)
+    );
+    assert.ok(actionStack);
+    assert.equal(
+        nodes(tree).find((node) => node.props.accessibilityLabel === 'Go back')
+            .props.style.width,
+        48
+    );
+    assert.equal(
+        nodes(tree).find((node) => node.props.accessibilityRole === 'header')
+            .props.children,
+        'Incident details'
+    );
 });

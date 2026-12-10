@@ -2,6 +2,7 @@ import { axiosClient } from './axiosClient';
 
 import type { ApiResponse } from '@/types/api';
 import type {
+    ResidentDirectoryEntry,
     ResidentDocument,
     ResidentDocumentItem,
     ResidentDocumentStatus,
@@ -51,10 +52,26 @@ export async function updateResidentAccountRoles(
     return response.data.result;
 }
 
-export async function getResidentUsers(): Promise<ResidentUser[]> {
+export async function getAccountUsers(): Promise<ResidentUser[]> {
     const response =
         await axiosClient.get<ApiResponse<ResidentUser[]>>('/api/users');
     return response.data.result;
+}
+
+export async function getResidentDirectory(): Promise<ResidentDirectoryEntry[]> {
+    const response = await axiosClient.get<ApiResponse<ResidentDirectoryEntry[]>>(
+        '/api/residents'
+    );
+    return response.data.result;
+}
+
+// The directory is restricted to residents. Adapt that membership for
+// existing screens that use the same account card and room data model.
+export async function getResidentUsers() {
+    return (await getResidentDirectory()).map((resident) => ({
+        ...resident,
+        roles: ['USER'],
+    }));
 }
 
 export async function toggleResidentAccount(id: string): Promise<ResidentUser> {
@@ -66,7 +83,7 @@ export async function toggleResidentAccount(id: string): Promise<ResidentUser> {
 
 export async function getResidentDocuments(): Promise<ResidentDocumentItem[]> {
     const [users, documents] = await Promise.all([
-        getResidentUsers(),
+        getResidentDirectory(),
         axiosClient.get<ApiResponse<Record<string, ResidentDocument[]>>>(
             '/api/users/me/documents/grouped-by-user-id'
         ),

@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -24,13 +25,7 @@ import {
     useRouter,
 } from 'expo-router';
 import { useCallback, useState } from 'react';
-import {
-    Modal,
-    RefreshControl,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { Modal, RefreshControl, Text, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 export default function NoticeboardDetailScreen() {
@@ -179,16 +174,17 @@ export default function NoticeboardDetailScreen() {
                                         notifications already sent are
                                         unaffected.
                                     </FeatureInfo>
-                                    <TouchableOpacity
+                                    <LabeledButton
+                                        size="compact"
                                         accessibilityRole="button"
                                         disabled={remove.isPending}
                                         onPress={() => setConfirmDelete(true)}
-                                        className="bg-red-50 rounded-xl border border-red-200 py-4 items-center"
+                                        className="bg-red-50 border-red-200 items-center"
                                     >
-                                        <Text className="text-red-700 font-bold">
+                                        <ButtonLabel className="text-red-700">
                                             Delete announcement
-                                        </Text>
-                                    </TouchableOpacity>
+                                        </ButtonLabel>
+                                    </LabeledButton>
                                 </>
                             ) : (
                                 <FeatureInfo>
@@ -218,17 +214,17 @@ export default function NoticeboardDetailScreen() {
                                 noticeboard for everyone. This cannot be undone.
                             </Text>
                             <View className="flex-row gap-3">
-                                <TouchableOpacity
+                                <LabeledButton size="form" layoutClassName="flex-1"
                                     accessibilityRole="button"
                                     disabled={remove.isPending}
                                     onPress={() => setConfirmDelete(false)}
-                                    className="flex-1 rounded-xl border border-slate-200 py-3 items-center"
+                                    className=" border-slate-200 items-center"
                                 >
-                                    <Text className="text-slate-700 font-bold">
+                                    <ButtonLabel className="text-slate-700">
                                         Cancel
-                                    </Text>
-                                </TouchableOpacity>
-                                <TouchableOpacity
+                                    </ButtonLabel>
+                                </LabeledButton>
+                                <LabeledButton size="compact" layoutClassName="flex-1"
                                     accessibilityRole="button"
                                     disabled={remove.isPending}
                                     onPress={() => {
@@ -238,14 +234,14 @@ export default function NoticeboardDetailScreen() {
                                         )
                                             remove.mutate();
                                     }}
-                                    className="flex-1 rounded-xl bg-red-600 py-3 items-center"
+                                    className=" bg-red-600 items-center"
                                 >
-                                    <Text className="text-white font-bold">
+                                    <ButtonLabel className="text-white">
                                         {remove.isPending
                                             ? 'Deleting...'
                                             : 'Delete'}
-                                    </Text>
-                                </TouchableOpacity>
+                                    </ButtonLabel>
+                                </LabeledButton>
                             </View>
                         </View>
                     </View>

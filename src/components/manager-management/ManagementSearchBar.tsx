@@ -29,20 +29,20 @@ export default function ManagementSearchBar({
         <SearchField {...inputProps} value={value} onChangeText={onChangeText} disabled={disabled}
             accessibilityLabel={inputProps?.accessibilityLabel ?? 'Search name or student ID'} placeholder={inputProps?.placeholder ?? 'Search name or student ID'}
             containerProps={{ style: { flex: 1, minWidth: 0 } }} />
-        {onFilterPress ? <ActionButton label={`Filters${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`} accessibilityLabel={`Open resident filters${activeFilterCount > 0 ? `, ${activeFilterCount} active` : ''}`}
+        {onFilterPress ? <ActionButton size="standard" label={`Filters${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`} accessibilityLabel={`Open resident filters${activeFilterCount > 0 ? `, ${activeFilterCount} active` : ''}`}
             variant="secondary" style={{ maxWidth: '40%' }} disabled={disabled} onPress={onFilterPress} icon={(color) => <Ionicons name="options-outline" size={21} color={color} />} /> : null}
     </View>;
 
     return (
         <View className="flex-row gap-2">
-            <View className="flex-1 bg-white rounded-2xl px-4 py-3 border border-gray-100 flex-row items-center">
+            <View className="flex-1 bg-white px-4 border border-slate-200 flex-row items-center dormly-input-frame">
                 <Ionicons name="search" size={19} color="#64748B" />
                 <TextInput
                     value={value}
                     onChangeText={onChangeText}
                     placeholder="Search name or student ID"
                     placeholderTextColor="#94A3B8"
-                    className="flex-1 ml-2 text-[#1E293B] text-base font-semibold"
+                    className="flex-1 ml-2 text-[#1E293B] font-semibold dormly-input-text"
                 />
             </View>
             {onFilterPress && (

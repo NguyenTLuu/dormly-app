@@ -14,6 +14,7 @@ test('stay status handles scheduled, current, ended and invalid intervals', () =
     assert.equal(stayStatus({ startDate: '2026-11-13' }, now), 'Scheduled');
     assert.equal(stayStatus({ startDate: '2026-11-01' }, now), 'Current');
     assert.equal(stayStatus({ startDate: '2026-11-01', endDate: '2026-11-12' }, now), 'Ended');
+    assert.equal(stayStatus({ startDate: '2026-11-12', endDate: '2026-11-12' }, now), 'Cancelled');
     assert.equal(stayStatus({ startDate: 'invalid' }, now), 'Dates unavailable');
     assert.equal(stayStatus({ startDate: '2026-11-12', endDate: '2026-11-01' }, now), 'Dates unavailable');
 });
@@ -56,6 +57,7 @@ test('rendered stay screen keeps history and its contract when there is no curre
         '@/components/student-services/ServicePage': { ...wrap(Box), ServiceState: ({ title }) => React.createElement('span', null, title) },
         '@/hooks/useStudentServiceQuery': { useStudentServiceQuery: ([key]) => ({ data: key === 'stay-current' ? null : key === 'stay-history' ? [record] : [{ id: 'r', name: 'Room 101' }], refetch() {} }) },
         '@/utils/student-stay': { contractLink, stayStatus, stayLocation }, '@/utils/student-services': require('../src/utils/student-services.ts'),
+        '@/components/ActionButton': { LabeledButton: ({ children }) => React.createElement('button', null, children), ButtonLabel: Box },
         'react-native': { View: Box, Text: Box, TouchableOpacity: ({ children }) => React.createElement('button', null, children), Linking: {} }, 'sonner-native': { toast: {} },
     }).default;
     const html = renderToStaticMarkup(React.createElement(Screen));

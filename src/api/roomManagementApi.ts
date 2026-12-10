@@ -1,6 +1,6 @@
 import { axiosClient } from './axiosClient';
 import type { ApiResponse } from '@/types/api';
-import type { AdminUser } from '@/types/admin';
+import { getResidentUsers } from './managerResidentApi';
 import type {
     AssignResidentInput,
     ManagedAssignment,
@@ -10,11 +10,14 @@ import type {
     SaveManagedNode,
 } from '@/types/roomManagement';
 
+// Allow the backend's 15-second allocation lock to return its 409 response.
+const allocationTimeout = 25_000;
+
 export async function getRoomManagementData(): Promise<RoomManagementData> {
     const [nodes, nodeTypes, users, assignments] = await Promise.all([
         axiosClient.get<ApiResponse<ManagedNode[]>>('/api/building-nodes'),
         axiosClient.get<ApiResponse<ManagedNodeType[]>>('/api/node-types'),
-        axiosClient.get<ApiResponse<AdminUser[]>>('/api/users'),
+        getResidentUsers(),
         axiosClient.get<ApiResponse<ManagedAssignment[]>>(
             '/api/room-assignments'
         ),
@@ -23,7 +26,7 @@ export async function getRoomManagementData(): Promise<RoomManagementData> {
         asOf: Date.now(),
         nodes: nodes.data.result,
         nodeTypes: nodeTypes.data.result,
-        users: users.data.result,
+        users,
         assignments: assignments.data.result,
     };
 }
@@ -32,23 +35,14 @@ export async function saveManagedNode(
     input: SaveManagedNode,
     id?: string
 ): Promise<ManagedNode> {
-    // PUT maps every field. Preserve the latest server occupancy instead of resetting it.
-    const occupancy = id
-        ? (
-              await axiosClient.get<ApiResponse<ManagedNode>>(
-                  `/api/building-nodes/${id}`
-              )
-          ).data.result.currentOccupancy
-        : 0;
-    const payload = { ...input, currentOccupancy: occupancy ?? 0 };
     const response = id
         ? await axiosClient.put<ApiResponse<ManagedNode>>(
               `/api/building-nodes/${id}`,
-              payload
+              input
           )
         : await axiosClient.post<ApiResponse<ManagedNode>>(
               '/api/building-nodes',
-              payload
+              input
           );
     return response.data.result;
 }
@@ -75,13 +69,14 @@ export async function assignResident(
         const response = await axiosClient.post<ApiResponse<ManagedAssignment>>(
             '/api/room-assignments/assign-auto',
             null,
-            { params }
+            { params, timeout: allocationTimeout }
         );
         return response.data.result;
     }
     const response = await axiosClient.post<ApiResponse<ManagedAssignment>>(
         '/api/room-assignments/assign-manual',
-        input
+        input,
+        { timeout: allocationTimeout }
     );
     return response.data.result;
 }
@@ -89,5 +84,6 @@ export async function assignResident(
 export async function moveOutResident(userId: string): Promise<void> {
     await axiosClient.post('/api/room-assignments/move-out', null, {
         params: { userId },
+        timeout: allocationTimeout,
     });
 }

@@ -1,3 +1,4 @@
+import HeaderActionButton from '@/components/HeaderActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
@@ -144,8 +145,9 @@ export default function InvoiceManagementScreen({
                         title="Invoices"
                         subtitle="Resident billing and collections"
                         rightAction={
-                            <TouchableOpacity
-                                accessibilityRole="button"
+                            <HeaderActionButton
+                                label={showCreate ? 'Close' : 'New'}
+                                icon={showCreate ? 'close' : 'add'}
                                 accessibilityLabel={
                                     showCreate
                                         ? 'Close invoice form'
@@ -153,17 +155,7 @@ export default function InvoiceManagementScreen({
                                 }
                                 disabled={create.isPending}
                                 onPress={() => setShowCreate((value) => !value)}
-                                className="rounded-xl bg-white p-3 flex-row items-center gap-1.5"
-                            >
-                                <Ionicons
-                                    name={showCreate ? 'close' : 'add'}
-                                    size={20}
-                                    color="#2563EB"
-                                />
-                                <Text className="text-blue-700 font-bold text-sm">
-                                    {showCreate ? 'Close' : 'New'}
-                                </Text>
-                            </TouchableOpacity>
+                            />
                         }
                     />
                 </HeaderChrome>
@@ -293,7 +285,7 @@ export default function InvoiceManagementScreen({
                             </View>
                         </View>
                     )}
-                    <View className="flex-row items-center rounded-xl bg-white border border-slate-200 px-3 gap-2">
+                    <View className="flex-row items-center bg-white border border-slate-200 px-3 gap-2 dormly-input-frame">
                         <Ionicons
                             name="search-outline"
                             size={20}
@@ -307,7 +299,7 @@ export default function InvoiceManagementScreen({
                             placeholderTextColor="#64748B"
                             autoCapitalize="none"
                             autoCorrect={false}
-                            className="flex-1 py-3.5 text-slate-800 text-sm"
+                            className="flex-1 text-slate-800 dormly-input-text"
                         />
                         {search.length > 0 && (
                             <TouchableOpacity

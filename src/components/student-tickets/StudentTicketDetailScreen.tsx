@@ -1,3 +1,4 @@
+import LinkedIncidentButton from '@/components/incidents/LinkedIncidentButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -138,6 +139,7 @@ export default function StudentTicketDetailScreen() {
                             onRetry={() => void refetch()}
                         />
                     ) : null}
+                    {ticket?.linkedIncident && !inaccessible ? <LinkedIncidentButton item={ticket.linkedIncident} /> : null}
                     {ticket && !inaccessible ? (
                         <>
                             <View className="bg-white rounded-2xl p-4 border border-slate-200 gap-3">

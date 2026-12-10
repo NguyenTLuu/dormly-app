@@ -54,6 +54,7 @@ test('ticket detail mounts and pauses polling with the Expo Router focus context
             '@/components/ticket-workflow/TicketHistory': component,
             '@/components/FeatureInfo': component,
             '@/components/student-requests': { StudentRequestHeader: Empty },
+            '@/components/student-requests/StudentRequestHeader': { __esModule: true, default: Empty },
             '@/hooks/useMyTickets': { useRefreshTicketQueries: () => () => {} },
             '@/hooks/useKeyboardBottomPadding': { useKeyboardBottomPadding: () => 40 },
             '@/utils/student-tickets': require('../src/utils/student-tickets.ts'),
@@ -64,6 +65,7 @@ test('ticket detail mounts and pauses polling with the Expo Router focus context
             axios: { isAxiosError: () => false },
             'expo-router': { useIsFocused: routerCore.useIsFocused, useFocusEffect: () => {}, useLocalSearchParams: () => ({ id: 'ticket' }), useRouter: () => ({}) },
             'react-native': { KeyboardAvoidingView: ({ children }) => React.createElement('div', null, children), ScrollView: ({ children }) => React.createElement('div', null, children), RefreshControl: Empty, Text: Empty, TouchableOpacity: Empty, View: Empty, Platform: { OS: 'android' } },
+            '@/components/incidents/LinkedIncidentButton': { __esModule: true, default: Empty },
             './TicketBadge': component, './TicketConversation': component, './TicketFeedback': component,
         });
         renderToStaticMarkup(React.createElement(routerCore.IsFocusedContext.Provider, { value: focused }, React.createElement(Detail)));

@@ -1,9 +1,8 @@
 import { IconButton } from '@/components/ActionButton';
 import {
     DormlyColors as colors,
-    DormlyRadius,
+    DormlyInput,
     DormlySpacing,
-    DormlyTypography,
 } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useState, type ComponentPropsWithRef } from 'react';
@@ -20,6 +19,7 @@ export interface SearchFieldProps extends Omit<
     onClear?: () => void;
     clearLabel?: string;
     containerProps?: ViewProps;
+    focusAppearance?: 'outline' | 'border';
 }
 
 /** Controlled presentation: matching, debounce, clear policy and keyboard dismissal belong to the caller. */
@@ -30,6 +30,7 @@ export default function SearchField({
     onClear,
     clearLabel = 'Clear search',
     containerProps,
+    focusAppearance = 'outline',
     style,
     onFocus,
     onBlur,
@@ -44,23 +45,26 @@ export default function SearchField({
             {...containerProps}
             style={[
                 {
-                    minHeight: 52,
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: DormlySpacing[8],
                     paddingLeft: DormlySpacing[12],
-                    borderRadius: DormlyRadius.input,
                     borderWidth: 1,
-                    borderColor: colors.border.control,
+                    borderColor:
+                        focused && focusAppearance === 'border'
+                            ? colors.focus.ring
+                            : colors.border.decorative,
                     backgroundColor: disabled
                         ? colors.action.disabled
                         : colors.surface.default,
-                    outlineWidth: focused ? 2 : 0,
+                    outlineWidth:
+                        focused && focusAppearance === 'outline' ? 2 : 0,
                     outlineOffset: 2,
                     outlineColor: colors.focus.ring,
                     outlineStyle: 'solid',
                 },
                 containerProps?.style,
+                DormlyInput.frame,
             ]}
         >
             <Ionicons
@@ -88,18 +92,17 @@ export default function SearchField({
                     onBlur?.(event);
                 }}
                 style={[
-                    DormlyTypography.body,
                     {
                         flex: 1,
                         minWidth: 0,
-                        minHeight: 52,
-                        paddingVertical: DormlySpacing[12],
                         paddingRight: DormlySpacing[8],
                         color: disabled
                             ? colors.action.onDisabled
                             : colors.text.primary,
                     },
                     style,
+                    DormlyInput.text,
+                    { minHeight: 0 },
                 ]}
             />
             {onClear && value.length > 0 ? (

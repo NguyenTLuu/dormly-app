@@ -2,10 +2,11 @@ import { axiosClient } from './axiosClient';
 import { getAdminTickets } from './adminApi';
 
 import type { ApiResponse } from '@/types/api';
+import type { TransferExecution, TransferStatus } from '@/types/transfer';
 
 export type ManagerTicketStatus =
     'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'REJECTED' | 'CLOSED';
-export type ManagerTransferStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ManagerTransferStatus = TransferStatus;
 
 export interface ManagerTicket {
     id: string;
@@ -18,11 +19,10 @@ export interface ManagerTicket {
     createdAt?: string | null;
 }
 
-export interface ManagerTransfer {
+export interface ManagerTransfer extends TransferExecution {
     id: string;
     userId?: string | null;
     fromRoomId?: string | null;
-    toRoomId?: string | null;
     reason: string;
     status: ManagerTransferStatus;
     reviewedBy?: string | null;
@@ -41,11 +41,27 @@ export async function getManagerTransfer(id: string): Promise<ManagerTransfer> {
 export async function reviewManagerTransfer(
     id: string,
     status: 'APPROVED' | 'REJECTED',
-    reviewNote: string
+    reviewNote: string,
+    toRoomId?: string
 ): Promise<ManagerTransfer> {
     const response = await axiosClient.patch<ApiResponse<ManagerTransfer>>(
         `/api/transfer-request/${id}/status`,
-        { status, reviewNote: reviewNote || null }
+        {
+            status,
+            reviewNote: reviewNote || null,
+            ...(status === 'APPROVED' && toRoomId ? { toRoomId } : {}),
+        }
+    );
+    return response.data.result;
+}
+
+export async function executeManagerTransfer(
+    id: string,
+    toRoomId?: string
+): Promise<ManagerTransfer> {
+    const response = await axiosClient.post<ApiResponse<ManagerTransfer>>(
+        `/api/transfer-request/${id}/execute`,
+        toRoomId ? { toRoomId } : undefined
     );
     return response.data.result;
 }

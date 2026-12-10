@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -22,13 +23,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import React, { useState, useCallback } from 'react';
-import {
-    ActivityIndicator,
-    RefreshControl,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 const documentDefinitions: {
@@ -225,7 +220,7 @@ function DocumentUploadCard({
     const rejected = status === 'REJECTED';
 
     return (
-        <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl mt-4">
+        <View className="bg-white rounded-3xl p-4 border border-slate-100 mt-4 shadow-dormly-card">
             <View className="flex-row items-start">
                 <View className="w-12 h-12 rounded-2xl bg-blue-100 items-center justify-center">
                     <Ionicons
@@ -293,23 +288,23 @@ function DocumentUploadCard({
                         Last updated:{' '}
                         {serviceTime(document.updatedAt || document.createdAt)}
                     </Text>
-                    <TouchableOpacity
+                    <LabeledButton size="compact" layoutClassName="mt-3"
                         accessibilityRole="button"
                         onPress={onView}
-                        className="bg-blue-50 rounded-xl py-3 items-center mt-3"
+                        className="bg-blue-50 items-center"
                     >
-                        <Text className="text-blue-700 font-bold">
+                        <ButtonLabel className="text-blue-700">
                             View submitted document
-                        </Text>
-                    </TouchableOpacity>
+                        </ButtonLabel>
+                    </LabeledButton>
                 </>
             ) : null}
 
-            <TouchableOpacity
+            <LabeledButton size="form" layoutClassName="mt-4"
                 activeOpacity={0.75}
                 disabled={busy}
                 onPress={onUpload}
-                className={`rounded-2xl py-3.5 items-center mt-4 flex-row justify-center ${busy ? 'bg-blue-300' : 'bg-blue-600'}`}
+                className={` items-center flex-row justify-center ${busy ? 'bg-blue-300' : 'bg-blue-600'}`}
             >
                 {busy ? (
                     <ActivityIndicator color="white" size="small" />
@@ -320,14 +315,14 @@ function DocumentUploadCard({
                         color="white"
                     />
                 )}
-                <Text className="text-white text-sm font-bold ml-2">
+                <ButtonLabel className="text-white ml-2">
                     {busy
                         ? 'Uploading...'
                         : document
                           ? 'Replace document'
                           : 'Upload document'}
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }

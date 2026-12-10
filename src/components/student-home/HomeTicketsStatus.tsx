@@ -1,14 +1,10 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { DormlyColors as colors, DormlyTypography } from '@/constants/theme';
 import type { StudentTicketSummary } from '@/types/ticket';
 import { homeTicketCounts } from '@/utils/student-home';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import {
-    Text,
-    TouchableOpacity,
-    View,
-    useWindowDimensions,
-} from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import HomeQueryFeedback, { type HomeQuery } from './HomeQueryFeedback';
 
 export default function HomeTicketsStatus({
@@ -29,18 +25,19 @@ export default function HomeTicketsStatus({
                 >
                     Tickets{counts ? ` · ${counts.total}` : ''}
                 </Text>
-                <TouchableOpacity
+                <LabeledButton
+                    size="standard"
                     accessibilityRole="button"
                     accessibilityLabel="View my tickets"
                     onPress={() =>
                         router.push('/student-request-details/tickets')
                     }
-                    className="min-h-[48px] justify-center"
+                    className=" justify-center"
                 >
-                    <Text className="text-dormly-supporting font-semibold text-dormly-action-on-secondary">
+                    <ButtonLabel className="text-dormly-supporting text-dormly-action-on-secondary">
                         My tickets
-                    </Text>
-                </TouchableOpacity>
+                    </ButtonLabel>
+                </LabeledButton>
             </View>
             {query.isError || query.isPending || !counts ? (
                 <HomeQueryFeedback
@@ -114,27 +111,28 @@ export default function HomeTicketsStatus({
                         </Text>
                     )}
                     {counts.awaiting > 0 && (
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="standard"
                             accessibilityRole="button"
                             onPress={() =>
                                 router.push('/student-request-details/tickets')
                             }
-                            className="min-h-[48px] flex-row items-center gap-dormly-8 rounded-dormly-control bg-dormly-status-info p-3"
+                            className=" flex-row items-center gap-dormly-8 bg-dormly-status-info "
                         >
                             <Ionicons
                                 name="checkmark-circle-outline"
                                 size={20}
                                 color={colors.action.primary}
                             />
-                            <Text className="flex-1 text-dormly-supporting font-semibold text-dormly-action-on-secondary">
+                            <ButtonLabel className="flex-1 text-dormly-supporting text-dormly-action-on-secondary">
                                 Check the completed work
-                            </Text>
+                            </ButtonLabel>
                             <Ionicons
                                 name="chevron-forward"
                                 size={16}
                                 color={colors.action.primary}
                             />
-                        </TouchableOpacity>
+                        </LabeledButton>
                     )}
                 </>
             )}

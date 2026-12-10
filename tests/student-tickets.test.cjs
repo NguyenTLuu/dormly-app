@@ -95,7 +95,9 @@ function renderable(path, overrides = {}) {
     const source = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(source, { module, exports: module.exports, require: name => {
         if (name in overrides) return overrides[name];
+        if (name === './TicketAttachmentUi') return {AttachmentRow: () => null, AttachmentViewer: () => null, AttachmentDeleteDialog: () => null};
         if (name === 'react-native') return native;
+        if (name === '@/components/ActionButton') return { LabeledButton: native.TouchableOpacity, ButtonLabel: native.Text };
         if (name === 'sonner-native') return { toast: {} };
         if (name.startsWith('expo-') || name === '@/api/axiosClient') return {};
         return require(name);

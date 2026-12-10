@@ -1,7 +1,7 @@
 import { FilterChip } from '@/components/SelectionControls';
 import { DormlySpacing } from '@/constants/theme';
 import React from 'react';
-import { ScrollView, Text, TouchableOpacity } from 'react-native';
+import { ScrollView } from 'react-native';
 
 interface RoomBlockTabsProps {
     blocks: string[];
@@ -18,9 +18,26 @@ export default function RoomBlockTabs({
     variant = 'legacy',
     disabled,
 }: RoomBlockTabsProps) {
-    if (variant === 'everyday') return <ScrollView horizontal contentContainerStyle={{ gap: DormlySpacing[8], padding: DormlySpacing[4] }}>
-        {blocks.map((block) => <FilterChip key={block} label={block} selected={selectedBlock === block} disabled={disabled} onPress={() => onChange(block)} />)}
-    </ScrollView>;
+    if (variant === 'everyday')
+        return (
+            <ScrollView
+                horizontal
+                contentContainerStyle={{
+                    gap: DormlySpacing[8],
+                    padding: DormlySpacing[4],
+                }}
+            >
+                {blocks.map((block) => (
+                    <FilterChip
+                        key={block}
+                        label={block}
+                        selected={selectedBlock === block}
+                        disabled={disabled}
+                        onPress={() => onChange(block)}
+                    />
+                ))}
+            </ScrollView>
+        );
 
     return (
         <ScrollView
@@ -32,23 +49,17 @@ export default function RoomBlockTabs({
                 const active = selectedBlock === block;
 
                 return (
-                    <TouchableOpacity
+                    <FilterChip
                         key={block}
-                        activeOpacity={0.75}
-                        onPress={() => onChange(block)}
-                        className="rounded-full px-4 py-2.5 border"
-                        style={{
-                            backgroundColor: active ? '#2563EB' : '#FFFFFF',
-                            borderColor: active ? '#2563EB' : '#E2E8F0',
+                        label={block}
+                        selected={active}
+                        selectedPalette={{
+                            fill: '#2563EB',
+                            ink: '#FFFFFF',
+                            border: '#2563EB',
                         }}
-                    >
-                        <Text
-                            className="text-sm font-bold"
-                            style={{ color: active ? '#FFFFFF' : '#64748B' }}
-                        >
-                            {block}
-                        </Text>
-                    </TouchableOpacity>
+                        onPress={() => onChange(block)}
+                    />
                 );
             })}
         </ScrollView>

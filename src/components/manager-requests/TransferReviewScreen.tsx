@@ -1,13 +1,14 @@
 import {
+    executeManagerTransfer,
     getManagerTransfer,
     reviewManagerTransfer,
 } from '@/api/managerRequestsApi';
-import { assignResident, getRoomManagementData } from '@/api/roomManagementApi';
-import { useAuth } from '@/auth/AuthContext';
+import { isAxiosError } from 'axios';
 import ActionButton from '@/components/ActionButton';
 import DomainStatusBadge from '@/components/DomainStatusBadge';
 import FormField from '@/components/FormField';
 import HeaderChrome from '@/components/HeaderChrome';
+import { DetailTextBlock } from '@/components/ticket-workflow/TicketDetailSections';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { ManagerHeader } from '@/components/manager-dashboard';
@@ -15,7 +16,10 @@ import {
     ManagementConfirm,
     ManagementQueryState,
 } from '@/components/manager-management/ManagementFormControls';
-import { managementError } from '@/components/manager-management/managementError';
+import {
+    accessError,
+    managementError,
+} from '@/components/manager-management/managementError';
 import { DormlyColors, DormlyTypography } from '@/constants/theme';
 import {
     useRefreshRoomManagement,
@@ -24,15 +28,14 @@ import {
 import {
     activeAssignment,
     isRoom,
-    localDateTime,
     nodePath,
     roomAllowsAssignment,
 } from '@/utils/room-management';
-import { transferDestinationError } from '@/utils/transfer-review';
+import { transferExecutionLabel } from '@/utils/transfer-review';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { RefreshControl, Text, View } from 'react-native';
 import { toast } from 'sonner-native';
 import {
@@ -43,12 +46,14 @@ import {
     ReviewHeading,
 } from './TransferReviewPresentation';
 
-type Action = 'approve' | 'reject';
+type TransferCommand =
+    | { action: 'approve'; note: string; roomId?: string }
+    | { action: 'reject'; note: string }
+    | { action: 'execute'; roomId?: string };
 
 export default function TransferReviewScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const router = useRouter();
-    const { session } = useAuth();
     const queryClient = useQueryClient();
     const refreshRooms = useRefreshRoomManagement();
     const transfer = useQuery({
@@ -59,7 +64,8 @@ export default function TransferReviewScreen() {
     const management = useRoomManagement();
     const [roomId, setRoomId] = useState('');
     const [note, setNote] = useState('');
-    const [confirm, setConfirm] = useState<Action | null>(null);
+    const [confirm, setConfirm] = useState<TransferCommand | null>(null);
+    const sending = useRef(false);
     const data = management.data;
     const request = transfer.data;
     const resident = data?.users.find((item) => item.id === request?.userId);
@@ -73,113 +79,118 @@ export default function TransferReviewScreen() {
     const currentRoom = data?.nodes.find(
         (item) => item.id === current?.roomNodeId
     );
-    const movedWhilePending =
-        request?.status === 'PENDING' &&
-        currentRoom &&
-        currentRoom.id !== request.fromRoomId;
     const selectedRoom = data?.nodes.find((item) => item.id === roomId);
-    const rooms =
-        data?.nodes.filter(
-            (item) => isRoom(item, data) && roomAllowsAssignment(item)
-        ) ?? [];
-
+    const destination = data?.nodes.find(
+        (item) => item.id === request?.toRoomId
+    );
+    const executionLabel = request && transferExecutionLabel(request);
+    const canMoveResident = Boolean(resident?.isActive);
+    const canExecute =
+        request?.status === 'APPROVED' &&
+        (request.executionStatus == null ||
+            request.executionStatus === 'WAITING' ||
+            request.executionStatus === 'FAILED');
+    const roomOptions =
+        data?.nodes
+            .filter(
+                (item) =>
+                    item.id !== request?.fromRoomId &&
+                    isRoom(item, data) &&
+                    roomAllowsAssignment(item)
+            )
+            .map((item) => ({
+                value: item.id,
+                label: `${nodePath(item, data)} · ${
+                    data.assignments.filter(
+                        (assignment) =>
+                            assignment.roomNodeId === item.id &&
+                            activeAssignment(assignment, data.asOf)
+                    ).length
+                }/${item.maxCapacity ?? '—'}`,
+            })) ?? [];
+    const selectedRoomIsAvailable = roomOptions.some(
+        (room) => room.value === roomId
+    );
     const refresh = async () => {
         await Promise.all([transfer.refetch(), management.refetch()]);
     };
+    const refreshAfterChange = () =>
+        Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['manager-transfers'] }),
+            queryClient.invalidateQueries({
+                queryKey: ['manager-transfer', id],
+            }),
+            queryClient.invalidateQueries({
+                predicate: ({ queryKey }) =>
+                    queryKey[0] === 'student-service' &&
+                    (queryKey[2] === 'transfers' ||
+                        (queryKey[2] === 'transfer' && queryKey[3] === id) ||
+                        queryKey[2] === 'stay-current' ||
+                        queryKey[2] === 'stay-history'),
+            }),
+            refreshRooms(),
+        ]);
 
     const mutation = useMutation({
-        mutationFn: async (action: Action) => {
-            const latest = await getManagerTransfer(id);
-            if (latest.status !== 'PENDING')
-                throw new Error(
-                    'This request has already been reviewed. Refresh to see its status.'
-                );
-            if (action === 'reject') {
-                if (!note.trim()) throw new Error('Enter a rejection reason.');
-                return reviewManagerTransfer(id, 'REJECTED', note.trim());
-            }
-
-            // Re-read the room state before committing a move. Backend capacity and
-            // gender checks remain the final authority when another operator acts.
-            const latestRooms = await getRoomManagementData();
-            const target = latestRooms.nodes.find((item) => item.id === roomId);
-            const startDate = localDateTime();
-            const validation = transferDestinationError(
-                latest,
-                latestRooms,
-                target,
-                startDate
-            );
-            if (validation) throw new Error(validation);
-            const alreadyMoved = latestRooms.assignments.some(
-                (item) =>
-                    item.userId === latest.userId &&
-                    item.roomNodeId === roomId &&
-                    activeAssignment(item, latestRooms.asOf)
-            );
-            if (!alreadyMoved) {
-                await assignResident(
-                    {
-                        userId: latest.userId!,
-                        roomNodeId: roomId,
-                        startDate,
-                        assignedBy: session?.email,
-                        notes: `Approved transfer request ${id}`,
-                    },
-                    false
-                );
-            }
-            // The backend's approval-with-toRoomId path swallows assignment errors.
-            // Persist APPROVED only after the assignment endpoint confirms the move.
-            try {
-                return await reviewManagerTransfer(id, 'APPROVED', note.trim());
-            } catch {
-                throw new Error(
-                    'The resident was moved, but the review status could not be confirmed. Refresh first; if still pending, select the current room and approve again.'
-                );
+        mutationFn: (command: TransferCommand) => {
+            switch (command.action) {
+                case 'approve':
+                    return reviewManagerTransfer(
+                        id,
+                        'APPROVED',
+                        command.note,
+                        command.roomId
+                    );
+                case 'reject':
+                    return reviewManagerTransfer(id, 'REJECTED', command.note);
+                case 'execute':
+                    return executeManagerTransfer(id, command.roomId);
             }
         },
+        retry: false,
         onSuccess: async (result) => {
             setConfirm(null);
-            await Promise.all([
-                queryClient.invalidateQueries({
-                    queryKey: ['manager-transfers'],
-                }),
-                queryClient.invalidateQueries({
-                    queryKey: ['operational-insights'],
-                }),
-                queryClient.invalidateQueries({
-                    queryKey: ['manager-transfer', id],
-                }),
-                refreshRooms(),
-            ]);
-            toast.success(
-                result.status === 'APPROVED'
-                    ? 'Transfer approved and room updated'
-                    : 'Transfer rejected'
-            );
+            setRoomId('');
+            queryClient.setQueryData(['manager-transfer', id], result);
+            if (result.status === 'REJECTED') {
+                toast.success('Transfer rejected');
+            } else if (result.executionStatus === 'MOVED') {
+                toast.success('Room transfer completed');
+            } else if (result.executionStatus === 'FAILED') {
+                toast.error(
+                    result.failureReason ||
+                        'Approved, but the room transfer failed'
+                );
+            } else {
+                toast.info('Transfer approved and awaiting execution');
+            }
+            await refreshAfterChange();
         },
         onError: async (error) => {
             setConfirm(null);
-            await Promise.all([
-                queryClient.invalidateQueries({
-                    queryKey: ['manager-transfers'],
-                }),
-                queryClient.invalidateQueries({
-                    queryKey: ['operational-insights'],
-                }),
-                queryClient.invalidateQueries({
-                    queryKey: ['manager-transfer', id],
-                }),
-                refreshRooms(),
-            ]);
-            toast.error(
-                error instanceof Error && !('response' in error)
-                    ? error.message
-                    : managementError(error, 'Could not review this transfer')
-            );
+            if (isAxiosError(error) && error.response?.status === 409) {
+                toast.error(
+                    'This transfer changed. Check the latest outcome before trying again.'
+                );
+            } else if (
+                isAxiosError(error) &&
+                (!error.response || error.response.status >= 500)
+            ) {
+                toast.error(
+                    'Could not confirm the outcome. Check the latest transfer before trying again.'
+                );
+            } else {
+                toast.error(
+                    managementError(error, 'Could not update this transfer')
+                );
+            }
+            await refreshAfterChange();
+        },
+        onSettled: () => {
+            sending.current = false;
         },
     });
+    const busy = mutation.isPending || transfer.isError || management.isError;
 
     return (
         <ScrollHeaderScope>
@@ -206,6 +217,9 @@ export default function TransferReviewScreen() {
                     <ManagementQueryState
                         loading={transfer.isLoading || management.isLoading}
                         error={transfer.isError || management.isError}
+                        errorMessage={accessError(
+                            transfer.error ?? management.error
+                        )}
                         retry={() => void refresh()}
                     />
                     {request && data ? (
@@ -299,45 +313,41 @@ export default function TransferReviewScreen() {
                                     />
                                 </View>
                             </ReviewCard>
-                            <ReviewCard>
-                                <ReviewHeading
-                                    icon="chatbubble-outline"
-                                    title="Resident reason"
-                                    subtitle={
-                                        request.reason || 'No reason provided'
-                                    }
-                                />
-                            </ReviewCard>
+                            <DetailTextBlock
+                                title="Resident reason"
+                                icon="chatbubble-outline"
+                                text={request.reason || 'No reason provided'}
+                                style={{ marginBottom: 0 }}
+                            />
                             {request.status === 'PENDING' ? (
                                 <ReviewCard>
                                     <ReviewHeading
                                         icon="checkbox-outline"
                                         title="Decision"
-                                        subtitle="Select the destination room for approval."
+                                        subtitle="Choose a destination to move now, or approve and choose a room later."
                                     />
-                                    {currentRoom &&
-                                    currentRoom.id !== request.fromRoomId ? (
-                                        <Text className="text-amber-700 bg-amber-50 p-3 rounded-xl">
-                                            The resident has already moved.
-                                            Choose their current room to finish
-                                            this review.
-                                        </Text>
-                                    ) : null}
                                     <DestinationRooms
                                         value={roomId}
                                         onChange={setRoomId}
-                                        disabled={mutation.isPending}
-                                        options={rooms
-                                            .filter(
-                                                (item) =>
-                                                    item.id !==
-                                                    request.fromRoomId
-                                            )
-                                            .map((item) => ({
-                                                value: item.id,
-                                                label: `${nodePath(item, data)} · ${data.assignments.filter((assignment) => assignment.roomNodeId === item.id && activeAssignment(assignment, data.asOf)).length}/${item.maxCapacity ?? '—'}`,
-                                            }))}
+                                        disabled={busy || !canMoveResident}
+                                        options={roomOptions}
                                     />
+                                    {!canMoveResident ? (
+                                        <Text className="text-slate-600">
+                                            This request needs an active
+                                            resident account before it can be
+                                            approved.
+                                        </Text>
+                                    ) : null}
+                                    {roomId ? (
+                                        <ActionButton
+                                            size="compact"
+                                            variant="outline"
+                                            label="Clear destination"
+                                            disabled={busy}
+                                            onPress={() => setRoomId('')}
+                                        />
+                                    ) : null}
                                     <FormField
                                         label="Review note (required for rejection)"
                                         focusAppearance="border"
@@ -357,6 +367,7 @@ export default function TransferReviewScreen() {
                                     />
                                     <ReviewActions>
                                         <ActionButton
+                                            size="standard"
                                             variant="secondary"
                                             style={{
                                                 minHeight: 48,
@@ -375,77 +386,82 @@ export default function TransferReviewScreen() {
                                                     accessible={false}
                                                 />
                                             )}
-                                            label="Approve"
-                                            disabled={mutation.isPending}
-                                            onPress={() => {
-                                                if (!data || !request) return;
-                                                const error =
-                                                    transferDestinationError(
-                                                        request,
-                                                        data,
-                                                        selectedRoom,
-                                                        localDateTime()
-                                                    );
-                                                if (error)
-                                                    return toast.error(error);
-                                                setConfirm('approve');
-                                            }}
+                                            label={
+                                                roomId
+                                                    ? 'Approve & move'
+                                                    : 'Approve for later'
+                                            }
+                                            disabled={
+                                                busy ||
+                                                !canMoveResident ||
+                                                Boolean(
+                                                    roomId &&
+                                                    !selectedRoomIsAvailable
+                                                )
+                                            }
+                                            onPress={() =>
+                                                setConfirm({
+                                                    action: 'approve',
+                                                    note: note.trim(),
+                                                    roomId: roomId || undefined,
+                                                })
+                                            }
                                         />
-                                        {!movedWhilePending ? (
-                                            <ActionButton
-                                                variant="outline"
-                                                icon={() => (
-                                                    <Ionicons
-                                                        name="close-outline"
-                                                        size={20}
-                                                        color={
-                                                            mutation.isPending
-                                                                ? DormlyColors
-                                                                      .action
-                                                                      .onDisabled
-                                                                : DormlyColors
-                                                                      .status
-                                                                      .onDanger
-                                                        }
-                                                        accessible={false}
-                                                    />
-                                                )}
-                                                textStyle={{
-                                                    ...DormlyTypography.supporting,
-                                                    fontWeight: '600',
-                                                    color: mutation.isPending
-                                                        ? DormlyColors.action
-                                                              .onDisabled
-                                                        : DormlyColors.status
-                                                              .onDanger,
-                                                }}
-                                                style={({ pressed }) => ({
-                                                    minHeight: 48,
-                                                    paddingVertical: 8,
-                                                    paddingHorizontal: 12,
-                                                    borderWidth: 0,
-                                                    backgroundColor:
+                                        <ActionButton
+                                            size="standard"
+                                            variant="outline"
+                                            icon={() => (
+                                                <Ionicons
+                                                    name="close-outline"
+                                                    size={20}
+                                                    color={
                                                         mutation.isPending
                                                             ? DormlyColors
                                                                   .action
-                                                                  .disabled
-                                                            : pressed
-                                                              ? '#FECACA'
-                                                              : DormlyColors
-                                                                    .status
-                                                                    .danger,
-                                                })}
-                                                label="Reject"
-                                                disabled={mutation.isPending}
-                                                onPress={() => {
-                                                    if (!note.trim())
-                                                        return toast.error(
-                                                            'Enter a rejection reason.'
-                                                        );
-                                                    setConfirm('reject');
-                                                }}
-                                            />
-                                        ) : null}
+                                                                  .onDisabled
+                                                            : DormlyColors
+                                                                  .status
+                                                                  .onDanger
+                                                    }
+                                                    accessible={false}
+                                                />
+                                            )}
+                                            textStyle={{
+                                                ...DormlyTypography.supporting,
+                                                fontWeight: '600',
+                                                color: mutation.isPending
+                                                    ? DormlyColors.action
+                                                          .onDisabled
+                                                    : DormlyColors.status
+                                                          .onDanger,
+                                            }}
+                                            style={({ pressed }) => ({
+                                                minHeight: 48,
+                                                paddingVertical: 8,
+                                                paddingHorizontal: 12,
+                                                borderWidth: 0,
+                                                backgroundColor:
+                                                    mutation.isPending
+                                                        ? DormlyColors.action
+                                                              .disabled
+                                                        : pressed
+                                                          ? '#FECACA'
+                                                          : DormlyColors.status
+                                                                .danger,
+                                            })}
+                                            label="Reject"
+                                            disabled={busy}
+                                            onPress={() => {
+                                                if (!note.trim())
+                                                    return toast.error(
+                                                        'Enter a rejection reason.'
+                                                    );
+                                                setConfirm({
+                                                    action: 'reject',
+                                                    note: note.trim(),
+                                                });
+                                            }}
+                                        />
                                     </ReviewActions>
                                 </ReviewCard>
                             ) : (
@@ -464,6 +480,92 @@ export default function TransferReviewScreen() {
                                             {request.reviewNote}
                                         </Text>
                                     ) : null}
+                                    {executionLabel ? (
+                                        <>
+                                            <ReviewFact
+                                                icon="swap-horizontal-outline"
+                                                label="Room transfer"
+                                                value={executionLabel}
+                                            />
+                                            <ReviewFact
+                                                icon="bed-outline"
+                                                label="Destination"
+                                                value={
+                                                    destination
+                                                        ? nodePath(
+                                                              destination,
+                                                              data
+                                                          )
+                                                        : request.toRoomId
+                                                          ? 'Room name unavailable'
+                                                          : 'Not selected'
+                                                }
+                                            />
+                                            {request.executedAt ? (
+                                                <ReviewFact
+                                                    icon="time-outline"
+                                                    label="Last attempt"
+                                                    value={formatDate(
+                                                        request.executedAt
+                                                    )}
+                                                />
+                                            ) : null}
+                                            {request.executionStatus ===
+                                            'FAILED' ? (
+                                                <DetailTextBlock
+                                                    title="Why the transfer failed"
+                                                    icon="alert-circle-outline"
+                                                    text={
+                                                        request.failureReason ||
+                                                        request.failureCode ||
+                                                        'The server did not report a reason.'
+                                                    }
+                                                />
+                                            ) : null}
+                                        </>
+                                    ) : null}
+                                    {canExecute ? (
+                                        <>
+                                            <DestinationRooms
+                                                value={
+                                                    roomId ||
+                                                    request.toRoomId ||
+                                                    ''
+                                                }
+                                                onChange={setRoomId}
+                                                disabled={
+                                                    busy || !canMoveResident
+                                                }
+                                                options={roomOptions}
+                                            />
+                                            <ActionButton
+                                                size="standard"
+                                                label={
+                                                    request.executionStatus ===
+                                                    'FAILED'
+                                                        ? 'Retry transfer'
+                                                        : 'Execute transfer'
+                                                }
+                                                disabled={
+                                                    busy ||
+                                                    !canMoveResident ||
+                                                    (!roomId &&
+                                                        !request.toRoomId) ||
+                                                    Boolean(
+                                                        roomId &&
+                                                        !selectedRoomIsAvailable
+                                                    )
+                                                }
+                                                onPress={() =>
+                                                    setConfirm({
+                                                        action: 'execute',
+                                                        roomId:
+                                                            roomId || undefined,
+                                                    })
+                                                }
+                                            />
+                                        </>
+                                    ) : null}
                                 </ReviewCard>
                             )}
                         </>
@@ -472,21 +574,34 @@ export default function TransferReviewScreen() {
                 {confirm ? (
                     <ManagementConfirm
                         title={
-                            confirm === 'approve'
-                                ? 'Approve transfer?'
-                                : 'Reject transfer?'
+                            confirm.action === 'reject'
+                                ? 'Reject transfer?'
+                                : confirm.action === 'execute'
+                                  ? 'Execute transfer?'
+                                  : 'Approve transfer?'
                         }
                         message={
-                            confirm === 'approve'
-                                ? movedWhilePending
-                                    ? `Confirm ${resident?.fullName || 'this resident'} is now in ${selectedRoom?.name || 'the selected room'} and mark this request approved?`
-                                    : `Move ${resident?.fullName || 'this resident'} from ${fromRoom?.name || 'the current room'} to ${selectedRoom?.name || 'the selected room'}, then mark this request approved?`
-                                : `Reject this request with reason: ${note.trim()}`
+                            confirm.action === 'reject'
+                                ? `Reject this request with reason: ${confirm.note}`
+                                : confirm.action === 'approve' &&
+                                    !confirm.roomId
+                                  ? 'Approve this request now and choose a destination later?'
+                                  : `Attempt to move ${resident?.fullName || 'this resident'} to ${selectedRoom?.name || destination?.name || 'the selected room'}?`
                         }
-                        onConfirm={() => mutation.mutate(confirm)}
+                        onConfirm={() => {
+                            if (
+                                busy ||
+                                sending.current ||
+                                (confirm.action !== 'reject' &&
+                                    !canMoveResident)
+                            )
+                                return;
+                            sending.current = true;
+                            mutation.mutate(confirm);
+                        }}
                         onCancel={() => setConfirm(null)}
                         busy={mutation.isPending}
-                        destructive={confirm === 'reject'}
+                        destructive={confirm.action === 'reject'}
                     />
                 ) : null}
             </View>

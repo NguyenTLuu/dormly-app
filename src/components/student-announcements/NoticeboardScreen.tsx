@@ -1,3 +1,4 @@
+import OperationalSearchField from '@/components/OperationalSearchField';
 import { getPublicAnnouncements } from '@/api/studentServicesApi';
 import FeatureInfo from '@/components/FeatureInfo';
 import NotificationPriorityBadge from '@/components/NotificationPriorityBadge';
@@ -13,7 +14,7 @@ import {
 import { newestFirst, serviceTime } from '@/utils/student-services';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity } from 'react-native';
 
 export default function NoticeboardScreen() {
     const router = useRouter();
@@ -44,13 +45,13 @@ export default function NoticeboardScreen() {
                 General announcements appear here. Your personal messages remain
                 in the Notification tab.
             </FeatureInfo>
-            <TextInput
+            <OperationalSearchField
                 accessibilityLabel="Search announcements"
                 placeholder="Search announcements"
                 placeholderTextColor="#64748B"
                 value={search}
                 onChangeText={setSearch}
-                className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-800"
+
             />
             <ServiceFilters
                 values={['All', 'Normal', 'Important', 'Emergency'].map(
@@ -83,7 +84,7 @@ export default function NoticeboardScreen() {
                                 params: { id: item.id },
                             })
                         }
-                        className="rounded-2xl border p-4 gap-3"
+                        className="rounded-2xl border p-4 gap-3 shadow-dormly-card"
                         style={{
                             backgroundColor: palette.background,
                             borderColor: palette.border,

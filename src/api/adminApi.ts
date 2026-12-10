@@ -1,6 +1,7 @@
 import { paymentInput } from '@/utils/ticket-workflow';
 import type { PaymentConfirmation } from '@/types/ticketWorkflow';
 import { axiosClient } from './axiosClient';
+import { getResidentDirectory } from './managerResidentApi';
 import { Platform } from 'react-native';
 
 import type { ApiResponse } from '../types/api';
@@ -150,7 +151,7 @@ export async function getInvoiceAssignmentOptions(): Promise<
 > {
     const [assignments, users, nodes] = await Promise.all([
         getAdminRoomAssignments(),
-        getAdminUsers(),
+        getResidentDirectory(),
         axiosClient.get<ApiResponse<BuildingNode[]>>('/api/building-nodes'),
     ]);
     const usersById = new Map(users.map((user) => [user.id, user]));

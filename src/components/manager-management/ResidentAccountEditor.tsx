@@ -111,6 +111,7 @@ export default function ResidentAccountEditor({
                     ['manager-resident-users'],
                     ['manager-resident-documents'],
                     ['admin-users'],
+                    ['notification-residents'],
                     ['admin-dashboard'],
                     ['inactive-resident-accounts'],
                     ['room-management'],
@@ -479,6 +480,7 @@ export default function ResidentAccountEditor({
                 }}
             >
                 <ActionButton
+                    size="form"
                     label="Cancel"
                     variant="outline"
                     disabled={mutation.isPending}
@@ -493,6 +495,7 @@ export default function ResidentAccountEditor({
                     textStyle={{ fontSize: 14, lineHeight: 20 }}
                 />
                 <ActionButton
+                    size="form"
                     label={user ? 'Save roles' : 'Create account'}
                     busy={mutation.isPending}
                     disabled={

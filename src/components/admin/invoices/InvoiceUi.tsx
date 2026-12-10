@@ -1,3 +1,5 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import { FilterChip } from '@/components/SelectionControls';
 import AsyncState, { type AsyncPresentation } from '@/components/AsyncState';
 import DomainStatusBadge from '@/components/DomainStatusBadge';
 import { Ionicons } from '@expo/vector-icons';
@@ -29,8 +31,15 @@ export function feeIcon(category: string): keyof typeof Ionicons.glyphMap {
     };
     return icons[category] || 'receipt-outline';
 }
-export function InvoiceStatusBadge({ status, variant = 'legacy' }: { status: string; variant?: 'legacy' | 'everyday' }) {
-    if (variant === 'everyday') return <DomainStatusBadge domain="invoice" value={status} />;
+export function InvoiceStatusBadge({
+    status,
+    variant = 'legacy',
+}: {
+    status: string;
+    variant?: 'legacy' | 'everyday';
+}) {
+    if (variant === 'everyday')
+        return <DomainStatusBadge domain="invoice" value={status} />;
     const tone =
         status === 'PAID'
             ? {
@@ -74,35 +83,28 @@ export function InvoiceFilters({
     const narrow = width < 360 || fontScale > 1.2;
     return (
         <View
-            accessibilityRole="tablist"
-            className="flex-row flex-wrap rounded-2xl bg-slate-100 p-1 gap-1"
+            accessibilityRole="radiogroup"
+            className="flex-row flex-wrap rounded-2xl bg-slate-100 p-1 gap-[8px]"
         >
             {invoiceFilters.map((filter) => (
-                <TouchableOpacity
+                <FilterChip
                     key={filter}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: selected === filter }}
-                    accessibilityLabel={`${serviceLabel(filter)} invoices${counts ? ', ' + counts[filter] : ''}`}
+                    label={counts ? serviceLabel(filter) : serviceLabel(filter) + ' · —'}
+                    accessibilityLabel={serviceLabel(filter) + ' invoices' + (counts ? ', ' + counts[filter] : '')}
+                    count={counts?.[filter]}
+                    selected={selected === filter}
+                    selectedPalette={{
+                        fill: '#2563EB',
+                        ink: '#FFFFFF',
+                        border: '#2563EB',
+                    }}
                     onPress={() => onChange(filter)}
                     style={{
                         width: narrow ? '48%' : undefined,
                         flexGrow: 1,
                         flexBasis: narrow ? undefined : 0,
-                        minHeight: 52,
                     }}
-                    className={`items-center justify-center rounded-xl px-1 py-2 ${selected === filter ? 'bg-blue-600' : ''}`}
-                >
-                    <Text
-                        className={`text-xs font-semibold ${selected === filter ? 'text-white' : 'text-slate-600'}`}
-                    >
-                        {serviceLabel(filter)}
-                    </Text>
-                    <Text
-                        className={`text-sm font-bold mt-0.5 ${selected === filter ? 'text-white' : 'text-slate-800'}`}
-                    >
-                        {counts ? counts[filter] : '—'}
-                    </Text>
-                </TouchableOpacity>
+                />
             ))}
         </View>
     );
@@ -123,7 +125,7 @@ export function InvoiceListRow({
             accessibilityLabel={`Open ${serviceLabel(invoice.feeCategory)} invoice for ${invoice.studentName || 'resident'}, ${formatVnd(Number(invoice.amount))}, ${serviceLabel(status)}`}
             onPress={onPress}
             activeOpacity={0.75}
-            className="rounded-2xl bg-white border border-slate-200 p-4 gap-3"
+            className="rounded-2xl bg-white border border-slate-200 p-4 gap-3 shadow-dormly-card"
         >
             <View className="flex-row items-center gap-3">
                 <View className="h-10 w-10 rounded-xl bg-blue-50 items-center justify-center">
@@ -206,8 +208,25 @@ export function InvoiceState({
     message: string;
     actionLabel?: string;
 } & AsyncPresentation) {
-    if (presentation.variant === 'everyday') return <AsyncState kind={presentation.kind} title={title} message={message} announcement={presentation.announcement}
-        action={onRetry ? { label: actionLabel ?? (error ? 'Try again' : 'Clear filters'), onPress: onRetry } : undefined} />;
+    if (presentation.variant === 'everyday')
+        return (
+            <AsyncState
+                kind={presentation.kind}
+                title={title}
+                message={message}
+                announcement={presentation.announcement}
+                action={
+                    onRetry
+                        ? {
+                              label:
+                                  actionLabel ??
+                                  (error ? 'Try again' : 'Clear filters'),
+                              onPress: onRetry,
+                          }
+                        : undefined
+                }
+            />
+        );
     return (
         <View className="rounded-2xl bg-white border border-slate-200 p-5 gap-3 items-center">
             <Ionicons
@@ -228,15 +247,17 @@ export function InvoiceState({
                 {message}
             </Text>
             {onRetry && (
-                <TouchableOpacity
+                <LabeledButton
+
+                    size="compact"
                     accessibilityRole="button"
                     onPress={onRetry}
-                    className="rounded-xl bg-blue-50 px-5 py-3"
+                    className="bg-blue-50"
                 >
-                    <Text className="text-blue-700 font-bold">
+                    <ButtonLabel className="text-blue-700">
                         {error ? 'Try again' : 'Clear filters'}
-                    </Text>
-                </TouchableOpacity>
+                    </ButtonLabel>
+                </LabeledButton>
             )}
         </View>
     );

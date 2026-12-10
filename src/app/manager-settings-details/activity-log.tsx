@@ -1,5 +1,14 @@
 import HeaderChrome from '@/components/HeaderChrome';
-import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
+import ActionButton from '@/components/ActionButton';
+import AsyncState from '@/components/AsyncState';
+import FormSheet from '@/components/FormSheet';
+import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
+import {
+    DormlyColors as colors,
+    DormlyShadow,
+    DormlyTypography as type,
+} from '@/constants/theme';
+import type { AuditLogEntry } from '@/types/operationalInsights';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
 import {
@@ -7,26 +16,32 @@ import {
     getAuditLogPage,
 } from '@/api/operationalInsightsApi';
 import { ManagerHeader } from '@/components/manager-dashboard';
-import {
-    ManagementChoice,
-    ManagementSheet,
-} from '@/components/manager-management/ManagementFormControls';
+import { ManagementChoice } from '@/components/manager-management/ManagementFormControls';
 import { Ionicons } from '@expo/vector-icons';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRef, useState } from 'react';
 import {
-    ActivityIndicator,
     RefreshControl,
     Text,
     TouchableOpacity,
     View,
+    type ScrollViewInstance,
 } from 'react-native';
+
+const titleText = { ...type.supporting, fontWeight: '600' } as const;
+const caption = { ...type.caption, fontSize: 12, lineHeight: 16 };
+const pageSize = 10;
 
 export default function ManagerActivityLogScreen() {
     const router = useRouter();
+    const { bottom } = useSafeAreaInsets();
     const [action, setAction] = useState('');
     const [entity, setEntity] = useState('');
+    const [page, setPage] = useState(0);
+    const [knownPages, setKnownPages] = useState(0);
+    const scroll = useRef<ScrollViewInstance>(null);
     const [openSelect, setOpenSelect] = useState<'action' | 'entity' | null>(
         null
     );
@@ -35,17 +50,23 @@ export default function ManagerActivityLogScreen() {
         queryFn: getAuditLogFilterOptions,
         staleTime: 60_000,
     });
-    const query = useInfiniteQuery({
-        queryKey: ['audit-logs', action, entity],
-        initialPageParam: 0,
-        queryFn: ({ pageParam }) => getAuditLogPage(pageParam, action, entity),
-        getNextPageParam: (last) =>
-            last.last || last.number + 1 >= last.totalPages
-                ? undefined
-                : last.number + 1,
+    const query = useQuery({
+        queryKey: ['audit-logs', 'page', action, entity, page, pageSize],
+        queryFn: () => getAuditLogPage(page, action, entity, pageSize),
     });
-    const entries = query.data?.pages.flatMap((page) => page.content) ?? [];
-    const total = query.data?.pages[0]?.totalElements ?? 0;
+    const entries = query.data?.content ?? [];
+    const total = query.data?.totalElements ?? 0;
+    const totalPages = query.data?.totalPages ?? knownPages;
+    const visiblePage = page + 1;
+    const changePage = (nextPage: number) => {
+        setKnownPages(totalPages);
+        setPage(nextPage);
+        scroll.current?.scrollTo({ y: 0, animated: false });
+    };
+    const resetPage = () => {
+        setKnownPages(0);
+        setPage(0);
+    };
     const refresh = () => {
         void query.refetch();
         void filterOptions.refetch();
@@ -69,12 +90,13 @@ export default function ManagerActivityLogScreen() {
             <View className="flex-1 bg-[#F4FAFD]">
                 <HeaderChrome>
                     <ManagerHeader
-                        title="Audit Log"
-                        subtitle="Recorded backend activity"
+                        title="Activity Log"
+                        subtitle="Review recorded system activity"
                         onBack={() => router.back()}
                     />
                 </HeaderChrome>
                 <HeaderScrollView
+                    ref={scroll}
                     className="mt-2 px-4"
                     contentContainerStyle={{ paddingBottom: 40, gap: 14 }}
                     refreshControl={
@@ -86,128 +108,179 @@ export default function ManagerActivityLogScreen() {
                         />
                     }
                 >
-                    <ScrollHeaderFilters>
-                        <View className="bg-white border border-slate-100 rounded-2xl p-4 gap-3">
-                            <Text className="text-slate-800 font-bold">
-                                Filter audit records
+                    <View className="gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+                        <View className="flex-row flex-wrap items-center justify-between gap-2">
+                            <Text accessibilityRole="header" style={titleText}>
+                                Filters
                             </Text>
-                            <AuditFilterSelect
-                                label="Action code"
-                                value={action || 'All actions'}
-                                disabled={
-                                    filterOptions.isLoading ||
-                                    filterOptions.isError
-                                }
-                                onPress={() => setOpenSelect('action')}
+                            {action || entity ? (
+                                <ActionButton
+                                    label="Reset filters"
+                                    variant="outline"
+                                    size="compact"
+                                    onPress={() => {
+                                        resetPage();
+                                        setAction('');
+                                        setEntity('');
+                                    }}
+                                />
+                            ) : null}
+                        </View>
+                        <AuditFilterSelect
+                            label="Action code"
+                            value={action || 'All actions'}
+                            disabled={
+                                filterOptions.isLoading || filterOptions.isError
+                            }
+                            onPress={() => setOpenSelect('action')}
+                        />
+                        <AuditFilterSelect
+                            label="Entity type"
+                            value={entity || 'All entity types'}
+                            disabled={
+                                filterOptions.isLoading || filterOptions.isError
+                            }
+                            onPress={() => setOpenSelect('entity')}
+                        />
+                        {filterOptions.isLoading ? (
+                            <Text
+                                style={[
+                                    caption,
+                                    { color: colors.text.secondary },
+                                ]}
+                            >
+                                Loading filter options…
+                            </Text>
+                        ) : null}
+                        {filterOptions.isError ? (
+                            <ActionButton
+                                label="Retry loading filters"
+                                variant="outline"
+                                size="standard"
+                                onPress={() => void filterOptions.refetch()}
                             />
-                            <AuditFilterSelect
-                                label="Entity type"
-                                value={entity || 'All entity types'}
-                                disabled={
-                                    filterOptions.isLoading ||
-                                    filterOptions.isError
-                                }
-                                onPress={() => setOpenSelect('entity')}
+                        ) : null}
+                    </View>
+
+                    <View className="flex-row items-center justify-between gap-2">
+                        <View className="h-10 w-10 items-center justify-center rounded-full bg-blue-100">
+                            <Ionicons
+                                name="list-outline"
+                                size={22}
+                                color={colors.action.onSecondary}
+                                accessible={false}
                             />
-                            {filterOptions.isLoading ? (
-                                <Text className="text-slate-500 text-xs">
-                                    Loading available filter values...
+                        </View>
+                        <View className="min-w-0 flex-1 gap-1">
+                            <Text accessibilityRole="header" style={titleText}>
+                                Recorded events
+                            </Text>
+                            {query.data ? (
+                                <Text
+                                    style={[
+                                        caption,
+                                        { color: colors.text.secondary },
+                                    ]}
+                                >
+                                    {entries.length
+                                        ? `Showing ${page * pageSize + 1}–${page * pageSize + entries.length} of ${total}`
+                                        : `Showing 0 of ${total}`}
                                 </Text>
                             ) : null}
-                            {filterOptions.isError ? (
-                                <TouchableOpacity
-                                    onPress={() => void filterOptions.refetch()}
-                                >
-                                    <Text className="text-red-700 text-xs font-semibold">
-                                        Could not load filter values. Tap to
-                                        retry.
-                                    </Text>
-                                </TouchableOpacity>
-                            ) : null}
-                            <Text className="text-slate-400 text-xs">
-                                Select a code to filter immediately. Values come
-                                from recorded events.
-                            </Text>
                         </View>
-                    </ScrollHeaderFilters>
+                        <ListRefreshButton
+                            busy={
+                                query.isRefetching || filterOptions.isRefetching
+                            }
+                            onPress={refresh}
+                        />
+                    </View>
                     {query.isLoading ? (
-                        <ActivityIndicator color="#2563EB" />
+                        <AsyncState kind="loading" title="Loading activity" />
                     ) : null}
                     {query.isError ? (
-                        <TouchableOpacity
-                            onPress={() => void query.refetch()}
-                            className="bg-red-50 rounded-2xl p-4"
-                        >
-                            <Text className="text-red-700">
-                                Could not load audit records. Tap to retry.
-                            </Text>
-                        </TouchableOpacity>
+                        <AsyncState
+                            kind={query.data ? 'refresh-error' : 'error'}
+                            title="Could not load activity"
+                            action={{
+                                label: 'Retry',
+                                onPress: () => void query.refetch(),
+                            }}
+                        />
                     ) : null}
-                    {query.data ? (
-                        <>
-                            <Text className="text-slate-700 font-bold">
-                                {total} recorded events
-                            </Text>
-                            {entries.map((entry) => (
-                                <View
-                                    key={entry.id}
-                                    className="bg-white border border-slate-100 rounded-2xl p-4 gap-1"
-                                >
-                                    <Text className="text-slate-800 font-bold">
-                                        {formatCode(entry.action)}
-                                    </Text>
-                                    <Text className="text-blue-700 text-xs font-semibold">
-                                        Action code: {entry.action}
-                                    </Text>
-                                    <Text className="text-violet-700 text-xs font-semibold">
-                                        Entity type: {entry.entityType || '—'}
-                                    </Text>
-                                    <Text className="text-slate-600">
-                                        {entry.userFullName ||
-                                            entry.userEmail ||
-                                            'System'}
-                                        {entry.userFullName && entry.userEmail
-                                            ? ` · ${entry.userEmail}`
-                                            : ''}
-                                    </Text>
-                                    {entry.entityId ? (
-                                        <Text className="text-slate-500 text-sm">
-                                            Entity ID: {entry.entityId}
-                                        </Text>
-                                    ) : null}
-                                    <Text className="text-slate-400 text-xs">
-                                        {formatDate(entry.createdAt)}
-                                    </Text>
-                                </View>
-                            ))}
-                            {!entries.length ? (
-                                <Text className="bg-white rounded-2xl p-5 text-slate-500">
-                                    No audit records match these filters.
-                                </Text>
-                            ) : null}
-                            {query.hasNextPage ? (
-                                <TouchableOpacity
-                                    disabled={query.isFetchingNextPage}
-                                    onPress={() => void query.fetchNextPage()}
-                                    className="bg-blue-50 rounded-xl p-3 items-center"
-                                >
-                                    <Text className="text-blue-700 font-bold">
-                                        {query.isFetchingNextPage
-                                            ? 'Loading...'
-                                            : 'Load more'}
-                                    </Text>
-                                </TouchableOpacity>
-                            ) : null}
-                        </>
+                    {query.data &&
+                    !query.isError &&
+                    !entries.length &&
+                    page === 0 ? (
+                        <AsyncState
+                            kind={action || entity ? 'no-match' : 'empty'}
+                            title={
+                                action || entity
+                                    ? 'No activity matches these filters'
+                                    : 'No activity recorded yet'
+                            }
+                        />
                     ) : null}
+                    {query.data && !entries.length && page > 0 ? (
+                        <AsyncState
+                            kind="empty"
+                            title="This page has no activity"
+                        />
+                    ) : null}
+                    {entries.map((entry) => (
+                        <AuditEventCard key={entry.id} entry={entry} />
+                    ))}
                 </HeaderScrollView>
+                {totalPages > 1 || page > 0 ? (
+                    <View
+                        className="flex-row flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-4 pt-1"
+                        style={{ paddingBottom: Math.max(bottom, 4) }}
+                    >
+                        <ActionButton
+                            label="Previous"
+                            accessibilityLabel="Previous page"
+                            variant="outline"
+                            size="compact"
+                            disabled={page === 0}
+                            onPress={() =>
+                                changePage(
+                                    Math.min(
+                                        page - 1,
+                                        Math.max(0, totalPages - 1)
+                                    )
+                                )
+                            }
+                        />
+                        <Text
+                            accessibilityLiveRegion="polite"
+                            style={[
+                                type.status,
+                                { color: colors.text.secondary },
+                            ]}
+                        >
+                            {visiblePage <= totalPages
+                                ? `Page ${visiblePage} of ${totalPages}`
+                                : `Page ${visiblePage}`}
+                        </Text>
+                        <ActionButton
+                            label="Next"
+                            accessibilityLabel="Next page"
+                            variant="outline"
+                            size="compact"
+                            disabled={visiblePage >= totalPages}
+                            onPress={() => changePage(page + 1)}
+                        />
+                    </View>
+                ) : null}
                 {openSelect ? (
-                    <ManagementSheet
+                    <FormSheet
+                        fixedHeight="82%"
                         title={
                             openSelect === 'action'
                                 ? 'Select action code'
                                 : 'Select entity type'
                         }
+                        titleStyle={{ fontSize: 16, lineHeight: 22 }}
                         onClose={() => setOpenSelect(null)}
                     >
                         <ManagementChoice
@@ -222,13 +295,18 @@ export default function ManagerActivityLogScreen() {
                                     ? actionOptions
                                     : entityOptions
                             }
+                            variant="everyday"
+                            compact
+                            focusAppearance="border"
+                            textStyle={type.navigation}
                             onChange={(value) => {
+                                resetPage();
                                 if (openSelect === 'action') setAction(value);
                                 else setEntity(value);
                                 setOpenSelect(null);
                             }}
                         />
-                    </ManagementSheet>
+                    </FormSheet>
                 ) : null}
             </View>
         </ScrollHeaderScope>
@@ -252,16 +330,92 @@ function AuditFilterSelect({
             onPress={onPress}
             accessibilityRole="button"
             accessibilityLabel={`${label}: ${value}`}
-            className={`rounded-xl border border-slate-200 p-3 flex-row items-center justify-between ${disabled ? 'opacity-50' : ''}`}
+            accessibilityState={{ disabled }}
+            className={`flex-row items-center gap-3 rounded-xl border border-slate-200 px-3 py-2 ${disabled ? 'opacity-50' : ''}`}
+            style={{ minHeight: 48 }}
         >
-            <View>
-                <Text className="text-slate-500 text-xs font-semibold">
+            <View className="min-w-0 flex-1 gap-1">
+                <Text style={[caption, { color: colors.text.secondary }]}>
                     {label}
                 </Text>
-                <Text className="text-slate-800 font-bold mt-1">{value}</Text>
+                <Text style={[type.status, { color: colors.text.primary }]}>
+                    {value}
+                </Text>
             </View>
-            <Ionicons name="chevron-down" size={18} color="#64748B" />
+            <Ionicons
+                name="chevron-down"
+                size={18}
+                color={colors.text.secondary}
+                accessible={false}
+            />
         </TouchableOpacity>
+    );
+}
+
+function AuditEventCard({ entry }: { entry: AuditLogEntry }) {
+    const actor = entry.userFullName || entry.userEmail || 'System';
+    return (
+        <View
+            className="gap-3 rounded-2xl border border-slate-200 bg-white p-3"
+            style={DormlyShadow.listItem}
+        >
+            <View className="flex-row items-start gap-3">
+                <View className="h-9 w-9 items-center justify-center rounded-xl bg-blue-50">
+                    <Ionicons
+                        name="time-outline"
+                        size={18}
+                        color={colors.action.onSecondary}
+                        accessible={false}
+                    />
+                </View>
+                <View className="min-w-0 flex-1 gap-1">
+                    <Text style={[titleText, { color: colors.text.primary }]}>
+                        {formatCode(entry.action)}
+                    </Text>
+                    <Text style={[caption, { color: colors.text.secondary }]}>
+                        {formatDate(entry.createdAt)}
+                    </Text>
+                </View>
+            </View>
+            <View className="gap-2 border-t border-slate-100 pt-2">
+                <View className="gap-1">
+                    <Text style={[type.status, { color: colors.text.primary }]}>
+                        {actor}
+                    </Text>
+                    {entry.userFullName && entry.userEmail ? (
+                        <Text
+                            style={[caption, { color: colors.text.secondary }]}
+                        >
+                            {entry.userEmail}
+                        </Text>
+                    ) : null}
+                </View>
+                <View className="flex-row flex-wrap gap-2">
+                    <Text
+                        selectable
+                        className="rounded-lg bg-blue-50 px-2 py-1"
+                        style={[caption, { color: colors.action.onSecondary }]}
+                    >
+                        Action: {entry.action}
+                    </Text>
+                    <Text
+                        selectable
+                        className="rounded-lg bg-slate-100 px-2 py-1"
+                        style={[caption, { color: colors.text.secondary }]}
+                    >
+                        Entity: {entry.entityType || '—'}
+                    </Text>
+                </View>
+                {entry.entityId ? (
+                    <Text
+                        selectable
+                        style={[caption, { color: colors.text.secondary }]}
+                    >
+                        Entity ID: {entry.entityId}
+                    </Text>
+                ) : null}
+            </View>
+        </View>
     );
 }
 

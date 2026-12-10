@@ -1,4 +1,9 @@
 import { getNotificationLogs } from '@/api/notificationApi';
+import {
+    getMyIncidentUnreadCount,
+    getMyNotifications,
+    markMyIncidentNoticeRead,
+} from '@/api/personalNotificationApi';
 import { axiosClient } from '@/api/axiosClient';
 import { authStorage } from '@/auth/authStorage';
 import { useAuth } from '@/auth/AuthContext';
@@ -10,13 +15,21 @@ import {
     mergeInboxItems,
     parseInboxEvent,
     personalInboxItems,
+    summarizeInboxRead,
     type AppInboxItem,
 } from '@/utils/app-notifications';
 import { Client } from '@stomp/stompjs';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import {
+    useInfiniteQuery,
+    useQuery,
+    useQueryClient,
+    type InfiniteData,
+} from '@tanstack/react-query';
 import {
     createContext,
     useContext,
+    useCallback,
+    useMemo,
     useEffect,
     useRef,
     useState,
@@ -29,6 +42,10 @@ interface InboxContext {
     items: AppInboxItem[];
     readIds: string[];
     unread: number;
+    loadedUnread: number;
+    student: boolean;
+    incidentUnread?: number;
+    incidentCountError: boolean;
     connected: boolean;
     loading: boolean;
     error: boolean;
@@ -41,10 +58,22 @@ interface InboxContext {
     loadMore: () => void;
 }
 const emptyInbox: InboxContext = {
-    items: [], readIds: [], unread: 0, connected: false,
-    loading: false, error: false, refreshing: false, more: false,
-    loadingMore: false, readReady: false,
-    markRead: () => {}, refresh: () => {}, loadMore: () => {},
+    items: [],
+    readIds: [],
+    unread: 0,
+    loadedUnread: 0,
+    student: false,
+    incidentCountError: false,
+    connected: false,
+    loading: false,
+    error: false,
+    refreshing: false,
+    more: false,
+    loadingMore: false,
+    readReady: false,
+    markRead: () => {},
+    refresh: () => {},
+    loadMore: () => {},
 };
 const Context = createContext<InboxContext>(emptyInbox);
 
@@ -53,10 +82,12 @@ export function AppNotificationsProvider({
 }: {
     children: ReactNode;
 }) {
-    const { session } = useAuth();
-    return session ? (
+    const { session, hasRole } = useAuth();
+    const student = hasRole('USER');
+    return session && (student || hasRole('ADMIN', 'STAFF')) ? (
         <AccountInbox
-            key={session.userId}
+            key={`${student ? 'student' : 'operator'}:${session.userId}`}
+            student={student}
             userId={session.userId}
             email={session.email}
         >
@@ -71,13 +102,16 @@ function AccountInbox({
     children,
     userId,
     email,
+    student,
 }: {
     children: ReactNode;
     userId: string;
     email: string;
+    student: boolean;
 }) {
+    const queryClient = useQueryClient();
     const [live, setLive] = useState<AppInboxItem[]>([]);
-    const [readIds, setReadIds] = useState<string[]>([]);
+    const [localReadIds, setLocalReadIds] = useState<string[]>([]);
     const [readReady, setReadReady] = useState(false);
     const [connected, setConnected] = useState(false);
     const [active, setActive] = useState(
@@ -86,9 +120,17 @@ function AccountInbox({
     );
     const readRef = useRef<string[]>([]);
     const writes = useRef(Promise.resolve());
+    const accountActive = useRef(false);
+    const pendingReads = useRef(new Set<string>());
+    const historyKey = useMemo(
+        () => ['personal-notifications', userId, student ? 'student' : email],
+        [userId, student, email]
+    );
+    const countKey = ['personal-incident-unread', userId] as const;
     const history = useInfiniteQuery({
-        queryKey: ['personal-notifications', userId, email],
-        queryFn: async ({ pageParam }) => {
+        queryKey: historyKey,
+        queryFn: async ({ pageParam, signal }) => {
+            if (student) return getMyNotifications(pageParam, signal);
             const page = await getNotificationLogs(
                 { recipient: email, channel: 'WEBSOCKET' },
                 pageParam
@@ -97,31 +139,48 @@ function AccountInbox({
         },
         initialPageParam: 0,
         getNextPageParam: (page) => (page.last ? undefined : page.number + 1),
-        refetchInterval: active ? 30000 : false,
+        refetchInterval: active ? (student ? 60_000 : 30_000) : false,
         refetchIntervalInBackground: false,
     });
-    const refetch = history.refetch;
+    const incidentCount = useQuery({
+        queryKey: countKey,
+        queryFn: ({ signal }) => getMyIncidentUnreadCount(signal),
+        enabled: student,
+        refetchInterval: student && active ? 60_000 : false,
+        refetchIntervalInBackground: false,
+    });
+    const refetchHistory = history.refetch;
+    const refetchCount = incidentCount.refetch;
+    const refresh = useCallback(() => {
+        void refetchHistory();
+        if (student) void refetchCount();
+    }, [refetchHistory, refetchCount, student]);
     useEffect(() => {
-        let mounted = true;
+        accountActive.current = true;
         void loadNotificationReads(userId).then((ids) => {
-            if (mounted) {
+            if (accountActive.current) {
                 readRef.current = ids;
-                setReadIds(ids);
+                setLocalReadIds(ids);
                 setReadReady(true);
             }
         });
         return () => {
-            mounted = false;
+            accountActive.current = false;
         };
     }, [userId]);
     useEffect(() => {
         const listener = AppState.addEventListener('change', (state) => {
             setActive(state === 'active');
             if (state !== 'active') setConnected(false);
-            if (state === 'active') void refetch();
+            if (state === 'active') refresh();
         });
         return () => listener.remove();
-    }, [refetch]);
+    }, [refresh]);
+    useEffect(() => {
+        if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+        window.addEventListener('focus', refresh);
+        return () => window.removeEventListener('focus', refresh);
+    }, [refresh]);
     useEffect(() => {
         if (!active) return;
         let disposed = false;
@@ -150,16 +209,23 @@ function AccountInbox({
                     try {
                         const item = parseInboxEvent(JSON.parse(frame.body));
                         if (item && !disposed) {
-                            setLive((current) =>
-                                mergeInboxItems(current, [item]).slice(0, 100)
-                            );
-                            void refetch();
+                            // Student inbox IDs are canonical across delivery channels.
+                            // Treat a socket event as a refresh signal for that inbox.
+                            if (!student) {
+                                setLive((current) =>
+                                    mergeInboxItems(current, [item]).slice(
+                                        0,
+                                        100
+                                    )
+                                );
+                            }
+                            void refetchHistory();
                         }
                     } catch {
                         /* Ignore malformed events. */
                     }
                 });
-                void refetch();
+                refresh();
             },
             onWebSocketClose: () => {
                 if (!disposed) setConnected(false);
@@ -173,38 +239,119 @@ function AccountInbox({
             disposed = true;
             void client.deactivate({ force: true });
         };
-    }, [active, email, refetch]);
+    }, [active, email, student, refetchHistory, refresh]);
     const items = mergeInboxItems(
         live,
         ...(history.data?.pages.map((page) => page.items) ?? [])
     );
+    const incidentUnread = student ? incidentCount.data : undefined;
+    const summary = summarizeInboxRead(
+        items,
+        localReadIds,
+        readReady,
+        incidentUnread
+    );
+    const syncIncidentReads = async (ids: string[]) => {
+        const confirmed = new Map<string, AppInboxItem>();
+        let failed = false;
+        try {
+            for (let i = 0; i < ids.length && accountActive.current; i += 5) {
+                const batch = ids.slice(i, i + 5);
+                const results = await Promise.allSettled(
+                    batch.map(markMyIncidentNoticeRead)
+                );
+                for (const result of results) {
+                    if (result.status === 'fulfilled')
+                        confirmed.set(result.value.id, result.value);
+                    else failed = true;
+                }
+            }
+            if (!accountActive.current) return;
+            if (confirmed.size) {
+                // An older list response must not overwrite newly confirmed readAt values.
+                await queryClient.cancelQueries({
+                    queryKey: historyKey,
+                    exact: true,
+                });
+                if (!accountActive.current) return;
+                queryClient.setQueryData<
+                    InfiniteData<Awaited<ReturnType<typeof getMyNotifications>>>
+                >(
+                    historyKey,
+                    (data) =>
+                        data && {
+                            ...data,
+                            pages: data.pages.map((page) => ({
+                                ...page,
+                                items: page.items.map(
+                                    (item) => confirmed.get(item.id) ?? item
+                                ),
+                            })),
+                        }
+                );
+            }
+            if (failed)
+                toast.error(
+                    'Could not mark some incident notifications as read. Try again.'
+                );
+            await Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: historyKey,
+                    exact: true,
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: countKey,
+                    exact: true,
+                }),
+            ]);
+        } finally {
+            for (const id of ids) pendingReads.current.delete(id);
+        }
+    };
     const markRead = (ids: string[]) => {
-        if (!readReady) return;
-        const allowed = new Set(items.map((item) => item.id));
-        const next = [
-            ...new Set([
-                ...readRef.current,
-                ...ids.filter((id) => allowed.has(id)),
-            ]),
-        ];
-        readRef.current = next;
-        setReadIds(next);
-        writes.current = writes.current
-            .catch(() => undefined)
-            .then(() => saveNotificationReads(userId, next))
-            .catch(() => {
-                toast.error('Could not save read status on this device');
-            });
+        const requested = new Set(ids);
+        const local = new Set(readRef.current);
+        const incidents: string[] = [];
+        for (const item of items) {
+            if (!requested.has(item.id)) continue;
+            if (item.incident) {
+                if (
+                    student &&
+                    !item.incident.readAt &&
+                    !pendingReads.current.has(item.id)
+                ) {
+                    pendingReads.current.add(item.id);
+                    incidents.push(item.id);
+                }
+            } else if (readReady) {
+                local.add(item.id);
+            }
+        }
+        if (local.size !== readRef.current.length) {
+            const next = [...local];
+            readRef.current = next;
+            setLocalReadIds(next);
+            writes.current = writes.current
+                .catch(() => undefined)
+                .then(() => saveNotificationReads(userId, next))
+                .catch(() => {
+                    if (accountActive.current)
+                        toast.error(
+                            'Could not save read status on this device'
+                        );
+                });
+        }
+        if (incidents.length) void syncIncidentReads(incidents);
     };
     return (
         <Context.Provider
             value={{
                 items,
-                readIds,
+                ...summary,
                 readReady,
-                unread: readReady
-                    ? items.filter((item) => !readIds.includes(item.id)).length
-                    : 0,
+                student,
+                incidentUnread,
+                incidentCountError: student && incidentCount.isError,
                 connected: active && connected,
                 loading: history.isLoading,
                 error: history.isError,
@@ -212,9 +359,7 @@ function AccountInbox({
                 more: Boolean(history.hasNextPage),
                 loadingMore: history.isFetchingNextPage,
                 markRead,
-                refresh: () => {
-                    void refetch();
-                },
+                refresh,
                 loadMore: () => {
                     void history.fetchNextPage();
                 },

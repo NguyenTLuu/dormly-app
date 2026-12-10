@@ -1,19 +1,15 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import { FilterChip } from '@/components/SelectionControls';
 import HeaderChrome from '@/components/HeaderChrome';
 import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
 import AsyncState, { type AsyncPresentation } from '@/components/AsyncState';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
-import { StudentRequestHeader } from '@/components/student-requests';
+import StudentRequestHeader from '@/components/student-requests/StudentRequestHeader';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import {
-    ActivityIndicator,
-    RefreshControl,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 
 export default function ServicePage({
     title,
@@ -102,13 +98,13 @@ export function ServiceState({
                 <Text className="text-slate-600 leading-5">{message}</Text>
             ) : null}
             {retry ? (
-                <TouchableOpacity
+                <LabeledButton size="standard" layoutClassName="self-start"
                     accessibilityRole="button"
                     onPress={retry}
-                    className="self-start bg-blue-600 rounded-xl px-5 py-3"
+                    className="bg-blue-600"
                 >
-                    <Text className="text-white font-bold">Try again</Text>
-                </TouchableOpacity>
+                    <ButtonLabel className="text-white">Try again</ButtonLabel>
+                </LabeledButton>
             ) : null}
         </View>
     );
@@ -126,23 +122,19 @@ export function ServiceFilters({
     return (
         <ScrollHeaderFilters>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View className="flex-row gap-2">
+                <View className="flex-row gap-[8px]">
                     {values.map(({ value, label }) => (
-                        <TouchableOpacity
+                        <FilterChip
                             key={value}
-                            accessibilityRole="button"
-                            accessibilityState={{
-                                selected: value === selected,
+                            label={label}
+                            selected={value === selected}
+                            selectedPalette={{
+                                fill: '#2563EB',
+                                ink: '#FFFFFF',
+                                border: '#2563EB',
                             }}
                             onPress={() => onChange(value)}
-                            className={`px-4 py-3 rounded-full ${value === selected ? 'bg-blue-600' : 'bg-white'}`}
-                        >
-                            <Text
-                                className={`text-xs font-bold ${value === selected ? 'text-white' : 'text-slate-600'}`}
-                            >
-                                {label}
-                            </Text>
-                        </TouchableOpacity>
+                        />
                     ))}
                 </View>
             </ScrollView>

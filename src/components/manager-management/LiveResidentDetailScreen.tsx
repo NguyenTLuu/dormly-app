@@ -1,3 +1,4 @@
+import { useAuth } from '@/auth/AuthContext';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -6,6 +7,12 @@ import type { ResidentDocument } from '@/types/managerResident';
 import { getResidentProfileData } from '@/api/residentProfileApi';
 import { useRoomManagement } from '@/hooks/useRoomManagement';
 import { isResidentRole } from '@/utils/room-management';
+import ActionButton from '@/components/ActionButton';
+import { DormlyColors as colors } from '@/constants/theme';
+import {
+    ResidentSummary,
+    residentDetailType,
+} from './ResidentDetailPresentation';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -15,14 +22,13 @@ import ResidentContactEditor from './ResidentContactEditor';
 import ResidentProfileSections from './ResidentProfileSections';
 import ResidentDocumentPreview from './ResidentDocumentPreview';
 import RoomAssignmentEditor from './RoomAssignmentEditor';
-import {
-    ManagementButton,
-    ManagementQueryState,
-} from './ManagementFormControls';
+import { accessError } from './managementError';
+import { ManagementQueryState } from './ManagementFormControls';
 
 export default function LiveResidentDetailScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
     const router = useRouter();
+    const isAdmin = useAuth().hasRole('ADMIN');
     const query = useRoomManagement();
     const profile = useQuery({
         queryKey: ['resident-profile', id],
@@ -67,6 +73,7 @@ export default function LiveResidentDetailScreen() {
                     <ManagementQueryState
                         loading={query.isLoading}
                         error={query.isError}
+                        errorMessage={accessError(query.error)}
                         retry={() => void query.refetch()}
                     />
                     {!query.isLoading && !query.isError && !user ? (
@@ -76,51 +83,51 @@ export default function LiveResidentDetailScreen() {
                     ) : null}
                     {data && user ? (
                         <>
-                            <View className="bg-white border border-slate-100 rounded-2xl p-5 gap-3">
-                                <Text className="text-slate-800 text-xl font-bold">
-                                    {user.fullName}
-                                </Text>
-                                <Text className="text-slate-600">
-                                    {user.email}
-                                </Text>
-                                <Text className="text-slate-600">
-                                    Phone: {user.phoneNumber || 'Not provided'}
-                                </Text>
-                                <Text className="text-slate-600">
-                                    Gender: {user.gender || 'Not provided'}
-                                </Text>
-                                <Text className="text-slate-600">
-                                    Birth date:{' '}
-                                    {user.dateOfBirth?.slice(0, 10) ||
-                                        'Not provided'}
-                                </Text>
-                                <Text className="text-slate-600">
-                                    Account:{' '}
-                                    {user.isActive ? 'Active' : 'Inactive'}
-                                </Text>
-                                <ManagementButton
-                                    label="Edit contact"
-                                    onPress={() => setEditing(true)}
-                                />
-                                <ManagementButton
-                                    label="Assign / change room"
-                                    onPress={() => setAssigning(true)}
-                                    disabled={!user.isActive}
-                                />
-                            </View>
+                            <ResidentSummary
+                                user={user}
+                                data={data}
+                                onEdit={
+                                    isAdmin ? () => setEditing(true) : undefined
+                                }
+                                onAssign={() => setAssigning(true)}
+                                onRoom={(roomId) =>
+                                    router.push({
+                                        pathname:
+                                            '/manager-details/room/[code]',
+                                        params: { code: roomId },
+                                    })
+                                }
+                            />
                             {profile.isLoading ? (
-                                <Text className="text-slate-500 bg-white rounded-2xl p-4">
+                                <Text
+                                    style={[
+                                        residentDetailType.body,
+                                        {
+                                            padding: 12,
+                                            borderRadius: 16,
+                                            backgroundColor:
+                                                colors.surface.default,
+                                            color: colors.text.muted,
+                                        },
+                                    ]}
+                                >
                                     Loading academic profile and documents...
                                 </Text>
                             ) : null}
                             {profile.isError ? (
-                                <Text
-                                    className="text-red-700 bg-red-50 rounded-2xl p-4"
+                                <ActionButton
+                                    size="standard"
+                                    label="Could not load academic profile or documents. Tap to retry."
+                                    variant="ghost"
                                     onPress={() => void profile.refetch()}
-                                >
-                                    Could not load academic profile or
-                                    documents. Tap to retry.
-                                </Text>
+                                    textStyle={[
+                                        residentDetailType.body,
+                                        { color: colors.action.destructive },
+                                    ]}
+                                    style={{
+                                        backgroundColor: colors.status.danger,
+                                    }}
+                                />
                             ) : null}
                             {profile.data ? (
                                 <ResidentProfileSections
@@ -128,10 +135,20 @@ export default function LiveResidentDetailScreen() {
                                     onViewDocument={setPreviewDocument}
                                 />
                             ) : null}
-                            <Text className="text-slate-800 text-lg font-bold">
+                            <Text
+                                accessibilityRole="header"
+                                style={[
+                                    residentDetailType.heading,
+                                    { color: colors.text.primary },
+                                ]}
+                            >
                                 Room assignment history
                             </Text>
                             <ResidentAssignments
+                                presentation="compact"
+                                groupedCards
+                                historyCards
+                                readOnlyCards
                                 data={data}
                                 assignments={data.assignments.filter(
                                     (item) => item.userId === id
@@ -143,11 +160,12 @@ export default function LiveResidentDetailScreen() {
                 {data && user && assigning ? (
                     <RoomAssignmentEditor
                         data={data}
-                        initialUserId={id}
+                        initialUserId={user.id}
+                        residentDetail
                         onClose={() => setAssigning(false)}
                     />
                 ) : null}
-                {user && editing ? (
+                {isAdmin && user && editing ? (
                     <ResidentContactEditor
                         user={user}
                         onClose={() => setEditing(false)}

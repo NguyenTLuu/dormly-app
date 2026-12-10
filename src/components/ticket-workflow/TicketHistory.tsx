@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { getTicketHistory, getTicketReopens } from '@/api/ticketWorkflowApi';
 import { useAuth } from '@/auth/AuthContext';
 import { ticketLabel, ticketTime } from '@/utils/student-tickets';
@@ -5,12 +6,16 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
+import { DetailAccordion } from './TicketDetailSections';
+import { HistoryEventItem, ReopenReviewItem } from './TicketHistoryItems';
 export default function TicketHistory({
     id,
     reporter = false,
+    presentation = 'legacy',
 }: {
     id: string;
     reporter?: boolean;
+    presentation?: 'legacy' | 'compact';
 }) {
     const { session } = useAuth();
     const focused = useIsFocused();
@@ -27,18 +32,8 @@ export default function TicketHistory({
         queryFn: () => getTicketReopens(id, reporter),
         enabled: focused && expanded,
     });
-    return (
-        <View className="bg-white rounded-2xl p-4 gap-3 mb-4 border border-slate-200">
-            <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityState={{ expanded }}
-                onPress={() => setExpanded((value) => !value)}
-            >
-                <Text className="text-blue-700 font-bold">
-                    {expanded ? 'Hide' : 'View'} ticket history and reopening
-                    reviews
-                </Text>
-            </TouchableOpacity>
+    const content = (
+        <>
             {expanded && (
                 <>
                     {(history.isPending || reopens.isPending) && (
@@ -62,84 +57,130 @@ export default function TicketHistory({
                             (entry) =>
                                 !reporter || entry.visibility === 'PUBLIC'
                         )
-                        .map((entry) => (
-                            <View
-                                key={entry.id}
-                                className="border-t border-slate-100 pt-3 gap-1"
-                            >
-                                <Text className="text-slate-800 font-bold">
-                                    {ticketLabel(entry.type)}
-                                </Text>
-                                <Text className="text-slate-600">
-                                    {entry.actorName || 'System'} ·{' '}
-                                    {ticketTime(entry.occurredAt)}
-                                </Text>
-                                {entry.toStatus && (
+                        .map((entry) =>
+                            presentation === 'compact' ? (
+                                <HistoryEventItem
+                                    key={entry.id}
+                                    entry={entry}
+                                />
+                            ) : (
+                                <View
+                                    key={entry.id}
+                                    className="border-t border-slate-100 pt-3 gap-1"
+                                >
+                                    <Text className="text-slate-800 font-bold">
+                                        {ticketLabel(entry.type)}
+                                    </Text>
                                     <Text className="text-slate-600">
-                                        {entry.fromStatus
-                                            ? ticketLabel(entry.fromStatus) +
-                                              ' → '
-                                            : ''}
-                                        {ticketLabel(entry.toStatus)}
+                                        {entry.actorName || 'System'} ·{' '}
+                                        {ticketTime(entry.occurredAt)}
                                     </Text>
-                                )}
-                                {entry.note && (
-                                    <Text selectable className="text-slate-700">
-                                        {entry.note}
-                                    </Text>
-                                )}
-                            </View>
-                        ))}
+                                    {entry.toStatus && (
+                                        <Text className="text-slate-600">
+                                            {entry.fromStatus
+                                                ? ticketLabel(
+                                                      entry.fromStatus
+                                                  ) + ' → '
+                                                : ''}
+                                            {ticketLabel(entry.toStatus)}
+                                        </Text>
+                                    )}
+                                    {entry.note && (
+                                        <Text
+                                            selectable
+                                            className="text-slate-700"
+                                        >
+                                            {entry.note}
+                                        </Text>
+                                    )}
+                                </View>
+                            )
+                        )}
                     {history.data &&
                         history.data.pages.every(
                             (page) => page.content.length === 0
                         ) && (
                             <Text className="text-slate-500">
-                                No recorded history. Legacy activity is not
-                                fabricated.
+                                {presentation === 'compact'
+                                    ? 'No history yet.'
+                                    : 'No recorded history. Legacy activity is not fabricated.'}
                             </Text>
                         )}
                     {history.hasNextPage && (
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="standard"
                             disabled={history.isFetchingNextPage}
                             onPress={() => void history.fetchNextPage()}
                         >
-                            <Text className="text-blue-700 font-bold">
+                            <ButtonLabel className="text-blue-700">
                                 {history.isFetchingNextPage
                                     ? 'Loading…'
                                     : 'Load more history'}
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     )}
-                    {reopens.data?.map((request) => (
-                        <View
-                            key={request.id}
-                            className="bg-slate-50 rounded-xl p-3 gap-1"
-                        >
-                            <Text className="text-slate-800 font-bold">
-                                Reopening: {ticketLabel(request.status)}
-                            </Text>
-                            <Text selectable className="text-slate-700">
-                                {request.reason}
-                            </Text>
-                            <Text className="text-slate-500">
-                                Requested: {ticketTime(request.requestedAt)}
-                            </Text>
-                            {request.decisionReason && (
+                    {reopens.data?.map((request) =>
+                        presentation === 'compact' ? (
+                            <ReopenReviewItem
+                                key={request.id}
+                                request={request}
+                            />
+                        ) : (
+                            <View
+                                key={request.id}
+                                className="bg-slate-50 rounded-xl p-3 gap-1"
+                            >
+                                <Text className="text-slate-800 font-bold">
+                                    Reopening: {ticketLabel(request.status)}
+                                </Text>
                                 <Text selectable className="text-slate-700">
-                                    Review: {request.decisionReason}
+                                    {request.reason}
                                 </Text>
-                            )}
-                            {request.reviewedAt && (
                                 <Text className="text-slate-500">
-                                    {request.reviewerName || 'Management'} ·{' '}
-                                    {ticketTime(request.reviewedAt)}
+                                    Requested: {ticketTime(request.requestedAt)}
                                 </Text>
-                            )}
-                        </View>
-                    ))}
+                                {request.decisionReason && (
+                                    <Text selectable className="text-slate-700">
+                                        Review: {request.decisionReason}
+                                    </Text>
+                                )}
+                                {request.reviewedAt && (
+                                    <Text className="text-slate-500">
+                                        {request.reviewerName || 'Management'} ·{' '}
+                                        {ticketTime(request.reviewedAt)}
+                                    </Text>
+                                )}
+                            </View>
+                        )
+                    )}
                 </>
             )}
+        </>
+    );
+    if (presentation === 'compact')
+        return (
+            <DetailAccordion
+                title="Ticket history & reopening reviews"
+                icon="layers-outline"
+                expanded={expanded}
+                onExpandedChange={setExpanded}
+            >
+                {content}
+            </DetailAccordion>
+        );
+    return (
+        <View className="bg-white rounded-2xl p-4 gap-3 mb-4 border border-slate-200">
+            <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ expanded }}
+                onPress={() => setExpanded((value) => !value)}
+            >
+                <Text className="text-blue-700 font-bold">
+                    {expanded ? 'Hide' : 'View'} ticket history and reopening
+                    reviews
+                </Text>
+            </TouchableOpacity>
+            {content}
         </View>
     );
 }

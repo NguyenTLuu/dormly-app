@@ -159,7 +159,11 @@ test('SearchField forwards native ref/events/cursor and never normalizes or clea
         'value',
     ])
         assert.equal(input.props[key], props[key]);
-    assert.equal(style(input.props.style).minHeight, 52);
+    assert.equal(style(tree.props.style).minHeight, 50);
+    assert.equal(style(tree.props.style).borderRadius, 16);
+    assert.equal(style(input.props.style).fontSize, 14);
+    assert.equal(style(input.props.style).lineHeight, 20);
+    assert.equal(style(input.props.style).paddingVertical, 14);
     assert.equal(style(input.props.style).marginTop, 8);
     assert.equal(
         nodes(tree).some((node) => node.type === 'Pressable'),
@@ -176,6 +180,16 @@ test('SearchField forwards native ref/events/cursor and never normalizes or clea
     input.props.onBlur();
     assert.deepEqual(calls, ['  ĐẶNG ánh ', 'submit', 'focus', 'blur']);
     assert.equal(input.props.value, props.value);
+    const borderProps = { ...props, focusAppearance: 'border' };
+    tree = h.render(Search, borderProps);
+    const idleBorder = style(tree.props.style);
+    nodes(tree)
+        .find((node) => node.type === 'TextInput')
+        .props.onFocus();
+    const focusedBorder = style(h.render(Search, borderProps).props.style);
+    assert.equal(focusedBorder.borderColor, tokens.DormlyColors.focus.ring);
+    assert.equal(focusedBorder.borderWidth, idleBorder.borderWidth);
+    assert.equal(focusedBorder.outlineWidth, 0);
 });
 
 test('Search clear is named, minimum48, controlled and disabled without moving focus', () => {
@@ -342,10 +356,31 @@ test('FilterChip is an attribute control with checked/selected state and no impl
     };
     const chip = h.render(FilterChip, props);
     assert.equal(chip.props.accessibilityRole, 'radio');
+    for (const [label, expected] of [
+        ['IN_PROGRESS', 'In progress'],
+        ['All Priorities', 'All priorities'],
+        ['WI-FI', 'Wi-Fi'],
+        ['A301', 'A301'],
+    ]) {
+        const example = h.render(FilterChip, { ...props, label });
+        assert.equal(example.props.accessibilityLabel, expected);
+        assert.equal(textNodes(example).at(-1).props.children, expected);
+    }
     assert.equal(chip.props.accessibilityState.checked, true);
     assert.equal(chip.props.accessibilityState.selected, true);
-    assert.equal(style(chip.props.style).minWidth, 48);
-    assert.equal(style(chip.props.style).minHeight, 48);
+    assert.equal(style(chip.props.style({ pressed: false })).minWidth, 48);
+    assert.equal(style(chip.props.style({ pressed: false })).minHeight, 48);
+    const face = chip.props.children;
+    assert.deepEqual(
+        [
+            face.props.style.minHeight,
+            face.props.style.paddingHorizontal,
+            face.props.style.paddingVertical,
+            face.props.style.borderRadius,
+        ],
+        [32, 12, 4, 14]
+    );
+    assert.equal(face.props.children.props.style.fontSize, 13);
     assert.ok(
         textNodes(chip).every(
             (node) =>
@@ -390,7 +425,7 @@ test('fixture wiring preserves independent Tickets/Transfers search and filters 
         .find(
             (node) =>
                 node.props.accessibilityRole === 'radio' &&
-                node.props.accessibilityLabel === 'APPROVED'
+                node.props.accessibilityLabel === 'Approved'
         )
         .props.onPress();
     nodes(tree)
@@ -409,7 +444,7 @@ test('fixture wiring preserves independent Tickets/Transfers search and filters 
         nodes(tree).find(
             (node) =>
                 node.props.accessibilityRole === 'radio' &&
-                node.props.accessibilityLabel === 'OPEN'
+                node.props.accessibilityLabel === 'Open'
         ).props.accessibilityState.selected,
         true
     );
@@ -651,11 +686,7 @@ test('legacy status tabs and building filters preserve options, counts and immed
         });
         assert.equal(blocks.props.horizontal, true);
         nodes(blocks)
-            .filter(
-                (node) =>
-                    node.type ===
-                    (variant === 'legacy' ? 'TouchableOpacity' : 'Pressable')
-            )[1]
+            .filter((node) => node.type === 'Pressable')[1]
             .props.onPress();
         assert.deepEqual(calls, ['Approved', 'Building A']);
     }

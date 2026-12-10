@@ -1,7 +1,10 @@
-import { assignResident, getRoomManagementData } from '@/api/roomManagementApi';
+import { assignResident } from '@/api/roomManagementApi';
 import { useAuth } from '@/auth/AuthContext';
 import { useRefreshRoomManagement } from '@/hooks/useRoomManagement';
-import type { RoomManagementData } from '@/types/roomManagement';
+import type {
+    AssignResidentInput,
+    RoomManagementData,
+} from '@/types/roomManagement';
 import {
     activeAssignment,
     effectiveGender,
@@ -13,12 +16,8 @@ import {
     parseAssignmentDate,
     roomAllowsAssignment,
 } from '@/utils/room-management';
-import {
-    backendCanAutoAssign,
-    chooseAutomaticRoom,
-} from '@/utils/automatic-room';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Text } from 'react-native';
 import { toast } from 'sonner-native';
 import {
@@ -27,17 +26,31 @@ import {
     ManagementInput,
     ManagementSheet,
 } from './ManagementFormControls';
-import { managementError } from './managementError';
+import { roomAssignmentFailure } from './managementError';
+import {
+    editorBody,
+    editorCaption,
+    editorInput,
+    RoomEditorNote,
+    RoomEditorSection,
+    RoomEditorSheet,
+} from './RoomEditorPresentation';
 
 export default function RoomAssignmentEditor({
     data,
     initialUserId,
     initialRoomId,
+    roomDetail = false,
+    residentDetail = false,
+    manageSheet = false,
     onClose,
 }: {
     data: RoomManagementData;
     initialUserId?: string;
     initialRoomId?: string;
+    roomDetail?: boolean;
+    residentDetail?: boolean;
+    manageSheet?: boolean;
     onClose: () => void;
 }) {
     const { session } = useAuth();
@@ -59,130 +72,120 @@ export default function RoomAssignmentEditor({
     const rooms = data.nodes.filter(
         (item) => isRoom(item, data) && roomAllowsAssignment(item)
     );
-    const selectedRoom = rooms.find((item) => item.id === roomId);
+    const destinationId = roomDetail ? initialRoomId : roomId;
+    const automatic = !roomDetail && mode === 'AUTO';
+    const selectedRoom = rooms.find((item) => item.id === destinationId);
+    const destination = roomDetail
+        ? data.nodes.find((item) => item.id === destinationId)
+        : undefined;
+    const [failure, setFailure] = useState<ReturnType<
+        typeof roomAssignmentFailure
+    > | null>(null);
+    const sending = useRef(false);
     const mutation = useMutation({
-        mutationFn: async () => {
-            const automatic = mode === 'AUTO';
-            const startDate = automatic
-                ? localDateTime()
-                : parseAssignmentDate(start)!;
-            const endDate = end.trim() ? parseAssignmentDate(end)! : undefined;
-            if (endDate && endDate <= startDate)
-                throw new Error('The assignment end must be after the start.');
-            const input = {
-                userId,
-                startDate,
-                endDate,
-                assignedBy: session?.email,
-                notes: notes.trim() || undefined,
-                contractUrl: contractUrl.trim() || undefined,
-            };
-            if (!automatic)
-                return assignResident({ ...input, roomNodeId: roomId }, false);
-            const latest = await getRoomManagementData();
-            const chosen = chooseAutomaticRoom(
-                latest,
-                userId,
-                startDate,
-                endDate
-            );
-            if (!chosen)
-                throw new Error(
-                    'No compatible room has available capacity. Check room status, capacity, gender policy, and scheduled stays.'
-                );
-            if (
-                backendCanAutoAssign(latest, userId) &&
-                (!chosen.status ||
-                    ['ACTIVE', 'AVAILABLE', 'VACANT', 'OPEN'].includes(
-                        chosen.status.toUpperCase()
-                    ))
-            ) {
-                return assignResident(input, true);
-            }
-            // Legacy ENABLE rooms are omitted by the backend auto query. Manual
-            // assignment also correctly decrements an existing room's counter.
-            return assignResident({ ...input, roomNodeId: chosen.id }, false);
-        },
+        mutationFn: (input: AssignResidentInput) =>
+            assignResident(input, automatic),
+        retry: false,
         onSuccess: async (assignment) => {
             await refresh();
             const room = data.nodes.find(
                 (item) => item.id === assignment.roomNodeId
             );
-            toast.success(`Assigned to ${room?.name || 'room'}`);
+            const scheduled = Date.parse(assignment.startDate) > Date.now();
+            toast.success(
+                scheduled
+                    ? `Stay scheduled for ${room?.name || 'the selected room'}`
+                    : `Assigned to ${room?.name || 'room'}`
+            );
             onClose();
         },
-        onError: (error) =>
-            toast.error(
-                error instanceof Error && !('response' in error)
-                    ? error.message
-                    : managementError(error, 'Could not assign this resident')
-            ),
+        onError: async (error) => {
+            const issue = roomAssignmentFailure(
+                error,
+                'Could not assign this resident'
+            );
+            setFailure(issue);
+            toast.error(issue.message);
+            await refresh();
+        },
+        onSettled: () => {
+            sending.current = false;
+        },
     });
+    const startDate = automatic ? null : parseAssignmentDate(start);
+    const endDate = end.trim() ? parseAssignmentDate(end) : undefined;
+    let placementHint: string | undefined;
+    if (
+        selectedRoom &&
+        resident &&
+        selectedRoom.maxCapacity &&
+        startDate &&
+        endDate !== null &&
+        (!endDate || endDate > startDate)
+    ) {
+        const policy = effectiveGender(selectedRoom, data);
+        if (
+            !hasAssignmentCapacity(
+                data.assignments,
+                selectedRoom.id,
+                userId,
+                startDate,
+                endDate,
+                selectedRoom.maxCapacity
+            )
+        ) {
+            placementHint =
+                'This room appears full for these dates. The server will verify availability.';
+        } else if (
+            policy &&
+            policy !== 'MIXED' &&
+            resident.gender &&
+            resident.gender !== policy
+        ) {
+            placementHint =
+                'The recorded gender may not match this room. The server will verify the placement.';
+        }
+    }
+
     const submit = () => {
-        const startDate =
-            mode === 'AUTO' ? localDateTime() : parseAssignmentDate(start);
-        const endDate = end.trim() ? parseAssignmentDate(end) : undefined;
+        if (sending.current || mutation.isPending || failure?.outcomeUnknown)
+            return;
+        const effectiveStart = automatic ? localDateTime() : startDate;
         if (!resident?.isActive || !isResidentRole(resident.roles)) {
             toast.error('Choose an active resident account');
             return;
         }
         if (
-            !startDate ||
-            (end.trim() && !endDate) ||
-            (endDate && endDate <= startDate)
+            !effectiveStart ||
+            endDate === null ||
+            (endDate && endDate <= effectiveStart)
         ) {
             toast.error('Enter valid dates; end must be after start');
             return;
         }
-        if (endDate && new Date(endDate).getTime() <= data.asOf) {
+        if (endDate && endDate <= localDateTime()) {
             toast.error('The assignment end must be in the future');
             return;
         }
-        if (
-            mode === 'AUTO' &&
-            !chooseAutomaticRoom(data, userId, startDate, endDate || undefined)
-        ) {
-            toast.error(
-                'No compatible room is available. Check status, capacity, gender policy, and scheduled stays.'
-            );
-            return;
-        }
-        if (mode === 'MANUAL') {
+        if (!automatic) {
             if (!selectedRoom) {
-                toast.error('Choose an available room');
+                toast.error(
+                    roomDetail
+                        ? 'This room is unavailable for assignments'
+                        : 'Choose an available room'
+                );
                 return;
             }
             if (!selectedRoom.maxCapacity || selectedRoom.maxCapacity <= 0) {
                 toast.error('Set the room capacity before assigning residents');
                 return;
             }
-            if (current?.roomNodeId === roomId) {
+            if (current?.roomNodeId === selectedRoom.id) {
                 toast.error(
-                    'This resident already occupies this room. Choose another room to move them.'
+                    roomDetail
+                        ? 'This resident already occupies this room.'
+                        : 'This resident already occupies this room. Choose another room to move them.'
                 );
-                return;
-            }
-            if (
-                !hasAssignmentCapacity(
-                    data.assignments,
-                    roomId,
-                    userId,
-                    startDate,
-                    endDate || undefined,
-                    selectedRoom.maxCapacity
-                )
-            ) {
-                toast.error('This room is full during the requested stay');
-                return;
-            }
-            const policy = effectiveGender(selectedRoom, data);
-            if (
-                policy &&
-                policy !== 'MIXED' &&
-                resident.gender &&
-                resident.gender !== policy
-            ) {
-                toast.error('Resident gender does not match this room policy');
                 return;
             }
         }
@@ -193,79 +196,142 @@ export default function RoomAssignmentEditor({
             toast.error('Enter an http or https contract URL');
             return;
         }
-        mutation.mutate();
+        sending.current = true;
+        setFailure(null);
+        mutation.mutate({
+            userId,
+            ...(automatic ? {} : { roomNodeId: selectedRoom?.id }),
+            startDate: effectiveStart,
+            endDate: endDate || undefined,
+            assignedBy: session?.email,
+            notes: notes.trim() || undefined,
+            contractUrl: contractUrl.trim() || undefined,
+        });
     };
-    return (
-        <ManagementSheet
-            title="Assign resident to room"
-            onClose={onClose}
-            busy={mutation.isPending}
-        >
-            <ManagementChoice
-                label="Resident"
-                value={userId}
-                disabled={mutation.isPending || Boolean(initialUserId)}
-                options={data.users
-                    .filter(
-                        (item) => item.isActive && isResidentRole(item.roles)
-                    )
-                    .map((item) => ({
-                        value: item.id,
-                        label: `${item.fullName} · ${item.email}`,
-                    }))}
-                onChange={setUserId}
-            />
-            {currentRoom ? (
-                <Text className="text-amber-700 bg-amber-50 p-3 rounded-xl">
-                    Current room: {nodePath(currentRoom, data)}. Assigning
-                    another room closes the previous assignment at the chosen
-                    start time.
-                </Text>
-            ) : null}
-            <ManagementChoice
-                label="Assignment method"
-                value={mode}
-                disabled={mutation.isPending}
-                onChange={setMode}
-                options={[
-                    { value: 'MANUAL', label: 'Choose a room' },
-                    { value: 'AUTO', label: 'Automatically assign' },
-                ]}
-            />
-            {mode === 'MANUAL' ? (
-                <ManagementChoice
-                    label="Room"
-                    value={roomId}
-                    disabled={mutation.isPending}
-                    onChange={setRoomId}
-                    options={rooms.map((item) => ({
-                        value: item.id,
-                        label: `${nodePath(item, data)} · ${data.assignments.filter((assignment) => assignment.roomNodeId === item.id && activeAssignment(assignment, data.asOf)).length}/${item.maxCapacity ?? '—'} · ${effectiveGender(item, data) || 'Any gender'}`,
-                    }))}
-                />
-            ) : (
-                <Text className="text-slate-600">
-                    A compatible room is selected automatically. The backend
-                    uses resident preferences when it supports the available
-                    rooms; legacy ENABLE rooms and resident moves use safe room
-                    selection in the app. The assignment starts immediately.
-                </Text>
-            )}
-            {mode === 'MANUAL' ? (
+
+    const detailSheet = roomDetail || residentDetail || manageSheet;
+    const variant = detailSheet ? 'everyday' : 'legacy';
+    const inputPresentation = detailSheet
+        ? {
+              variant: 'everyday' as const,
+              focusAppearance: 'border' as const,
+              disabled: mutation.isPending,
+              labelStyle: editorBody,
+              helperTextStyle: editorCaption,
+              style: editorInput,
+          }
+        : {};
+    const residentField = (
+        <ManagementChoice
+            variant={variant}
+            textStyle={detailSheet ? editorBody : undefined}
+            label="Resident"
+            value={userId}
+            disabled={mutation.isPending || Boolean(initialUserId)}
+            options={data.users
+                .filter((item) => item.isActive && isResidentRole(item.roles))
+                .map((item) => ({
+                    value: item.id,
+                    label: `${item.fullName} · ${item.email}`,
+                }))}
+            onChange={setUserId}
+        />
+    );
+    const currentRoomNote = currentRoom ? (
+        detailSheet ? (
+            <RoomEditorNote warning>
+                {currentRoom.id === destinationId
+                    ? 'This resident already occupies this room.'
+                    : `Current room: ${nodePath(currentRoom, data)}. Overlapping stays may end or be cancelled when the new stay is saved.`}
+            </RoomEditorNote>
+        ) : (
+            <Text className="text-amber-700 bg-amber-50 p-3 rounded-xl">
+                Current room: {nodePath(currentRoom, data)}. Overlapping stays
+                may end or be cancelled when the new stay is saved.
+            </Text>
+        )
+    ) : null;
+    const methodField = (
+        <ManagementChoice
+            variant={variant}
+            textStyle={detailSheet ? editorBody : undefined}
+            columns={detailSheet ? 2 : undefined}
+            label="Assignment method"
+            value={mode}
+            disabled={mutation.isPending}
+            onChange={setMode}
+            options={[
+                { value: 'MANUAL', label: 'Choose a room' },
+                { value: 'AUTO', label: 'Automatically assign' },
+            ]}
+        />
+    );
+    const roomField = !automatic ? (
+        <ManagementChoice
+            variant={variant}
+            textStyle={detailSheet ? editorBody : undefined}
+            label="Room"
+            value={roomId}
+            disabled={mutation.isPending}
+            onChange={setRoomId}
+            options={rooms.map((item) => ({
+                value: item.id,
+                label: `${nodePath(item, data)} · ${data.assignments.filter((assignment) => assignment.roomNodeId === item.id && activeAssignment(assignment, data.asOf)).length}/${item.maxCapacity ?? '—'} · ${effectiveGender(item, data) || 'Any gender'}`,
+            }))}
+        />
+    ) : detailSheet ? (
+        <RoomEditorNote>
+            A compatible room is selected automatically. The assignment starts
+            immediately.
+        </RoomEditorNote>
+    ) : (
+        <Text className="text-slate-600">
+            A compatible room is selected automatically using resident
+            preferences. The assignment starts immediately.
+        </Text>
+    );
+    const dateFields = (
+        <>
+            {!automatic ? (
                 <ManagementInput
-                    label="Start (YYYY-MM-DD or YYYY-MM-DDTHH:mm)"
+                    {...inputPresentation}
+                    label={
+                        detailSheet
+                            ? 'Start date'
+                            : 'Start (YYYY-MM-DD or YYYY-MM-DDTHH:mm)'
+                    }
+                    helperText={
+                        detailSheet
+                            ? 'YYYY-MM-DD or YYYY-MM-DDTHH:mm'
+                            : undefined
+                    }
                     value={start}
                     onChangeText={setStart}
                     autoCapitalize="none"
                 />
             ) : null}
             <ManagementInput
-                label="End (optional, same format)"
+                {...inputPresentation}
+                label={
+                    detailSheet
+                        ? 'End date (optional)'
+                        : 'End (optional, same format)'
+                }
+                helperText={
+                    detailSheet && automatic
+                        ? 'YYYY-MM-DD or YYYY-MM-DDTHH:mm'
+                        : undefined
+                }
                 value={end}
                 onChangeText={setEnd}
                 autoCapitalize="none"
             />
+        </>
+    );
+    const optionalFields = (
+        <>
             <ManagementInput
+                {...inputPresentation}
                 label="Contract URL (optional)"
                 value={contractUrl}
                 onChangeText={setContractUrl}
@@ -273,11 +339,121 @@ export default function RoomAssignmentEditor({
                 keyboardType="url"
             />
             <ManagementInput
+                {...inputPresentation}
                 label="Notes (optional)"
                 value={notes}
                 onChangeText={setNotes}
                 multiline
             />
+        </>
+    );
+
+    const feedback = (
+        <>
+            {placementHint && !failure ? (
+                <RoomEditorNote warning>{placementHint}</RoomEditorNote>
+            ) : null}
+            {failure ? (
+                <RoomEditorNote warning>{failure.message}</RoomEditorNote>
+            ) : null}
+        </>
+    );
+
+    if (detailSheet) {
+        return (
+            <RoomEditorSheet
+                title={
+                    residentDetail ? 'Assign / change room' : 'Assign resident'
+                }
+                icon="person-add-outline"
+                onClose={onClose}
+                busy={mutation.isPending}
+                action={{
+                    label: mutation.isPending
+                        ? 'Assigning…'
+                        : automatic
+                          ? 'Auto assign'
+                          : 'Assign resident',
+                    onPress: submit,
+                    disabled:
+                        Boolean(failure?.outcomeUnknown) ||
+                        (roomDetail && !selectedRoom),
+                }}
+            >
+                {roomDetail ? (
+                    <>
+                        <RoomEditorNote warning={!selectedRoom}>
+                            {destination
+                                ? nodePath(destination, data)
+                                : 'Room unavailable'}
+                            {!selectedRoom
+                                ? '\nThis room is unavailable for assignments.'
+                                : null}
+                        </RoomEditorNote>
+                        <RoomEditorSection
+                            title="Resident selection"
+                            icon="person-outline"
+                        >
+                            {residentField}
+                            {currentRoomNote}
+                        </RoomEditorSection>
+                    </>
+                ) : (
+                    <>
+                        {residentDetail ? (
+                            <>
+                                <RoomEditorNote>
+                                    {resident?.fullName || 'Resident'}
+                                    {resident?.email
+                                        ? ` · ${resident.email}`
+                                        : ''}
+                                </RoomEditorNote>
+                                {currentRoomNote}
+                            </>
+                        ) : (
+                            <RoomEditorSection
+                                title="Resident selection"
+                                icon="person-outline"
+                            >
+                                {residentField}
+                                {currentRoomNote}
+                            </RoomEditorSection>
+                        )}
+                        <RoomEditorSection
+                            title="Room selection"
+                            icon="bed-outline"
+                        >
+                            {methodField}
+                            {roomField}
+                        </RoomEditorSection>
+                    </>
+                )}
+                <RoomEditorSection title="Stay dates" icon="calendar-outline">
+                    {dateFields}
+                    {feedback}
+                </RoomEditorSection>
+                <RoomEditorSection
+                    title="Assignment details"
+                    icon="document-text-outline"
+                >
+                    {optionalFields}
+                </RoomEditorSection>
+            </RoomEditorSheet>
+        );
+    }
+    return (
+        <ManagementSheet
+            title="Assign resident to room"
+            onClose={onClose}
+            busy={mutation.isPending}
+        >
+            {residentField}
+            {currentRoomNote}
+            {methodField}
+            {roomField}
+            {dateFields}
+            {feedback}
+            {optionalFields}
             <ManagementButton
                 label={
                     mutation.isPending
@@ -287,7 +463,9 @@ export default function RoomAssignmentEditor({
                           : 'Assign and save'
                 }
                 onPress={submit}
-                disabled={mutation.isPending}
+                disabled={
+                    mutation.isPending || Boolean(failure?.outcomeUnknown)
+                }
             />
         </ManagementSheet>
     );

@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -153,7 +154,7 @@ export default function ProfileScreen() {
                     />
                 </HeaderChrome>
                 <HeaderScrollView className="bg-white flex-1 relative">
-                    <View className="mx-4 p-4 bg-white mt-2 shadow-xl border-gray-900 flex-row items-center rounded-2xl">
+                    <View className="mx-4 p-4 bg-white mt-2 border-gray-900 flex-row items-center rounded-2xl shadow-dormly-card">
                         <View className="w-28 h-28 rounded-full items-center justify-center relative">
                             <Image
                                 source={require('@/assets/icons/user-icon.png')}
@@ -179,8 +180,9 @@ export default function ProfileScreen() {
                                 {profileData.major || '-'}
                             </Text>
                         </View>
-                        <TouchableOpacity
-                            className="flex-row items-center justify-center gap-2 p-2 border border-blue-500 rounded-xl"
+                        <LabeledButton
+                            size="compact"
+                            className="flex-row items-center justify-center gap-2 border-blue-500"
                             onPress={handleOpenEdit}
                             disabled={userProfile.isLoading}
                         >
@@ -189,10 +191,10 @@ export default function ProfileScreen() {
                                 size={16}
                                 color="#3b82f6"
                             />
-                            <Text className="font-medium text-sm text-blue-500">
+                            <ButtonLabel className="text-blue-500">
                                 Edit
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
 
                     <SectionCard className="mt-4 mx-4 flex-col">
@@ -429,9 +431,10 @@ export default function ProfileScreen() {
                                     style={{ marginRight: 10 }}
                                 />
                             </ActionRow>
-                            <TouchableOpacity
+                            <LabeledButton
+                                size="standard"
                                 activeOpacity={0.7}
-                                className="flex-row items-center py-3.5"
+                                className="flex-row items-center"
                                 onPress={() => void signOut()}
                             >
                                 <View className="w-8 items-start justify-center">
@@ -441,15 +444,15 @@ export default function ProfileScreen() {
                                         color="red"
                                     />
                                 </View>
-                                <Text className="flex-1 text-sm font-medium text-red-500">
+                                <ButtonLabel className="flex-1 text-red-500">
                                     Log out
-                                </Text>
+                                </ButtonLabel>
                                 <Entypo
                                     name="chevron-right"
                                     size={20}
                                     color="#EF4444"
                                 />
-                            </TouchableOpacity>
+                            </LabeledButton>
                         </View>
                     </SectionCard>
                     <StudentProfileEditModal

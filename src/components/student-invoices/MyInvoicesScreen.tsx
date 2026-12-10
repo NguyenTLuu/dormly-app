@@ -1,3 +1,4 @@
+import OperationalSearchField from '@/components/OperationalSearchField';
 import { getMyInvoices } from '@/api/studentServicesApi';
 import { useAuth } from '@/auth/AuthContext';
 import FeatureInfo from '@/components/FeatureInfo';
@@ -17,7 +18,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 
 export function InvoiceStatusBadge({ status }: { status: string }) {
     const palette =
@@ -68,7 +69,7 @@ export default function MyInvoicesScreen() {
                 instructions. Payment status is recorded by management.
             </FeatureInfo>
             {query.data ? (
-                <View className="bg-white border border-slate-200 rounded-2xl p-4 gap-1">
+                <View className="bg-white border border-slate-200 rounded-2xl p-4 gap-1 shadow-dormly-card">
                     <Text className="text-slate-600 text-sm">
                         Outstanding balance
                     </Text>
@@ -87,13 +88,13 @@ export default function MyInvoicesScreen() {
                     </Text>
                 </View>
             ) : null}
-            <TextInput
+            <OperationalSearchField
                 accessibilityLabel="Search invoices by month, room or fee"
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search month, room or fee"
                 placeholderTextColor="#64748B"
-                className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-800"
+
             />
             <ServiceFilters
                 selected={status}
@@ -123,7 +124,7 @@ export default function MyInvoicesScreen() {
                             params: { id: item.id },
                         })
                     }
-                    className="bg-white border border-slate-200 rounded-2xl p-4 gap-3"
+                    className="bg-white border border-slate-200 rounded-2xl p-4 gap-3 shadow-dormly-card"
                 >
                     <View className="flex-row items-center gap-2">
                         <Text className="text-slate-800 flex-1 text-base font-bold">

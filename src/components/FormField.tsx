@@ -1,12 +1,13 @@
 import { IconButton } from '@/components/ActionButton';
 import {
     DormlyColors as colors,
+    DormlyInput,
     DormlyRadius,
     DormlySpacing,
     DormlyTypography,
 } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { useId, useState, type ComponentPropsWithRef } from 'react';
+import { useId, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import {
     ActivityIndicator,
     Text,
@@ -46,7 +47,10 @@ export function FieldLabel({
 export function FieldMessages({
     helperText,
     error,
-}: Pick<FieldPresentation, 'helperText' | 'error'>) {
+    helperTextStyle,
+}: Pick<FieldPresentation, 'helperText' | 'error'> & {
+    helperTextStyle?: TextProps['style'];
+}) {
     return (
         <>
             {helperText ? (
@@ -54,6 +58,7 @@ export function FieldMessages({
                     style={[
                         DormlyTypography.supporting,
                         { color: colors.text.secondary },
+                        helperTextStyle,
                     ]}
                 >
                     {helperText}
@@ -82,7 +87,10 @@ export interface FormFieldProps
     pending?: boolean;
     /** Contained focus treatment for fields inside clipped scrolling sheets. */
     focusAppearance?: 'outline' | 'border';
+    leadingIcon?: ReactNode;
+    restingBorderColor?: string;
     labelStyle?: TextProps['style'];
+    helperTextStyle?: TextProps['style'];
     containerProps?: ViewProps;
     passwordVisibility?: { visible: boolean; onToggle: () => void };
 }
@@ -95,7 +103,10 @@ export default function FormField({
     disabled,
     pending,
     focusAppearance = 'outline',
+    leadingIcon,
+    restingBorderColor = colors.border.decorative,
     labelStyle,
+    helperTextStyle,
     passwordVisibility,
     containerProps,
     style,
@@ -127,14 +138,14 @@ export default function FormField({
                 style={{
                     flexDirection: 'row',
                     alignItems: props.multiline ? 'flex-start' : 'center',
-                    borderRadius: DormlyRadius.input,
+                    ...DormlyInput.frame,
                     borderCurve: 'continuous',
                     borderWidth: 1,
                     borderColor: error
                         ? colors.action.destructive
                         : focused && focusAppearance === 'border'
                           ? colors.focus.ring
-                          : colors.border.control,
+                          : restingBorderColor,
                     backgroundColor: disabled
                         ? colors.action.disabled
                         : readonly
@@ -147,6 +158,11 @@ export default function FormField({
                     outlineStyle: 'solid',
                 }}
             >
+                {leadingIcon ? (
+                    <View accessible={false} style={{ marginLeft: 12 }}>
+                        {leadingIcon}
+                    </View>
+                ) : null}
                 <TextInput
                     {...props}
                     placeholderTextColor={placeholderTextColor}
@@ -187,13 +203,10 @@ export default function FormField({
                         onBlur?.(event);
                     }}
                     style={[
-                        DormlyTypography.body,
                         {
                             flex: 1,
                             minWidth: 0,
-                            minHeight: 52,
                             paddingHorizontal: DormlySpacing[12],
-                            paddingVertical: DormlySpacing[12],
                             color: disabled
                                 ? colors.action.onDisabled
                                 : colors.text.primary,
@@ -202,6 +215,8 @@ export default function FormField({
                                 : 'center',
                         },
                         style,
+                        DormlyInput.text,
+                        !props.multiline && { minHeight: 0 },
                     ]}
                 />
                 {pending ? (
@@ -235,7 +250,11 @@ export default function FormField({
             </View>
             {helperText || error ? (
                 <View style={{ gap: DormlySpacing[4] }}>
-                    <FieldMessages helperText={helperText} error={error} />
+                    <FieldMessages
+                        helperText={helperText}
+                        error={error}
+                        helperTextStyle={helperTextStyle}
+                    />
                 </View>
             ) : null}
         </View>

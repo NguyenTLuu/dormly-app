@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { DormlyColors as colors, DormlyTypography } from '@/constants/theme';
 import SectionCard from '@/components/SectionCard';
 import SemanticBadge from '@/components/SemanticBadge';
@@ -35,15 +36,16 @@ export default function HomeBills({
                 >
                     Bills & deadlines
                 </Text>
-                <TouchableOpacity
+                <LabeledButton
+                    size="compact"
                     accessibilityRole="button"
                     onPress={() => router.push('/student-services/invoices')}
-                    className="min-h-[48px] justify-center"
+                    className=" justify-center"
                 >
-                    <Text className="text-dormly-supporting font-semibold text-dormly-action-on-secondary">
+                    <ButtonLabel className="text-dormly-supporting text-dormly-action-on-secondary">
                         View all
-                    </Text>
-                </TouchableOpacity>
+                    </ButtonLabel>
+                </LabeledButton>
             </View>
             <SectionCard
                 variant="grouped"

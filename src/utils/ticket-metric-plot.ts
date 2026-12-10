@@ -51,10 +51,10 @@ export function metricPlot(
                               '/' +
                               data.rework.eligibleTicketCount +
                               ' tickets'
-                            : data.closedReopen.reopenRequestCount +
+                            : data.closedReopen.requestedTicketCount +
                               '/' +
-                              data.closedReopen.eligibleClosureCount +
-                              ' closures',
+                              data.closedReopen.eligibleTicketCount +
+                              ' tickets',
         };
     const durations = {
         FIRST_RESPONSE: data.firstResponse,
@@ -94,6 +94,15 @@ export function metricPlot(
                       count: data.closure.autoClosedCount,
                       color: '#B45309',
                   },
+                  ...(data.closure.unknownCount == null
+                      ? []
+                      : [
+                            {
+                                label: 'Unknown',
+                                count: data.closure.unknownCount,
+                                color: '#64748B',
+                            },
+                        ]),
                   {
                       label: 'Admin',
                       count: data.closure.adminClosedCount,

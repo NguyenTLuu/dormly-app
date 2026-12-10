@@ -80,7 +80,7 @@ const DormlyColors = /** @type {const} */ ({
         onDisabled: color.slate[600],
     },
     selection: { background: color.blue[100], foreground: color.blue[700] },
-    border: { decorative: color.slate[200], control: color.slate[300] },
+    border: { decorative: color.slate[200], control: color.slate[300], neutral: '#B8C5D5' },
     focus: { ring: color.blue[700] },
     status: {
         success: color.green[100],
@@ -111,7 +111,7 @@ const DormlyLayout = /** @type {const} */ ({
 });
 
 const DormlyRadius = /** @type {const} */ ({
-    input: radius[12],
+    input: radius[16],
     button: radius[12],
     control: radius[12],
     card: radius[16],
@@ -166,6 +166,23 @@ const DormlyTypographyPlatforms = /** @type {const} */ ({
 });
 
 module.exports = {
+    DormlyShadow: {
+        listItem: { boxShadow: '0px 2px 8px rgba(15, 23, 42, 0.06)' },
+    },
+    DormlyButton: {
+        target: 48,
+        borderWidth: 1,
+        label: { fontSize: 13, lineHeight: 18, fontWeight: fontWeight.semibold },
+        sizes: {
+            compact: { minHeight: 32, minWidth: 72, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 6 },
+            standard: { minHeight: 40, minWidth: 88, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 8 },
+            form: { minHeight: 48, minWidth: 96, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 12 },
+        },
+    },
+    DormlyInput: {
+        frame: { minHeight: 50, borderRadius: DormlyRadius.input },
+        text: { fontSize: 14, lineHeight: 20, paddingVertical: 14 },
+    },
     DormlyPrimitives,
     DormlyColors,
     DormlySpacing,

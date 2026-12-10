@@ -1,3 +1,5 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import { FilterChip } from '@/components/SelectionControls';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
@@ -37,28 +39,22 @@ function ChoiceRow({
     onChange,
 }: ChoiceRowProps) {
     return (
-        <View className="flex-row flex-wrap gap-2">
+        <View className="flex-row flex-wrap gap-[8px]">
             {options.map((option) => {
                 const active = selected === option;
 
                 return (
-                    <TouchableOpacity
+                    <FilterChip
                         key={option}
-                        activeOpacity={0.75}
-                        onPress={() => onChange(option)}
-                        className="rounded-full px-3 py-2 border"
-                        style={{
-                            backgroundColor: active ? bgColor : '#FFFFFF',
-                            borderColor: active ? color : '#E2E8F0',
+                        label={option}
+                        selected={active}
+                        selectedPalette={{
+                            fill: '#EFF6FF',
+                            ink: '#1D4ED8',
+                            border: '#93C5FD',
                         }}
-                    >
-                        <Text
-                            className="text-xs font-bold"
-                            style={{ color: active ? color : '#64748B' }}
-                        >
-                            {option}
-                        </Text>
-                    </TouchableOpacity>
+                        onPress={() => onChange(option)}
+                    />
                 );
             })}
         </View>
@@ -100,7 +96,10 @@ export default function StudentFilterModal({
             animationType="slide"
             onRequestClose={onClose}
         >
-            <Pressable className="flex-1 bg-black/30 justify-end" onPress={onClose}>
+            <Pressable
+                className="flex-1 bg-black/30 justify-end"
+                onPress={onClose}
+            >
                 <Pressable className="bg-[#F8FAFC] rounded-t-3xl px-4 pt-4 pb-8 max-h-[82%]">
                     <View className="flex-row items-center justify-between mb-4">
                         <View>
@@ -162,30 +161,30 @@ export default function StudentFilterModal({
                     </ScrollView>
 
                     <View className="flex-row gap-3 mt-4">
-                        <TouchableOpacity
+                        <LabeledButton size="form" layoutClassName="flex-1"
                             activeOpacity={0.75}
                             onPress={() => {
                                 setDraftMajor('All');
                                 setDraftBlock('All');
                                 setDraftFloor('All');
                             }}
-                            className="flex-1 bg-white border border-gray-200 rounded-2xl py-3 items-center"
+                            className="bg-white border-gray-200 items-center"
                         >
-                            <Text className="text-[#64748B] text-sm font-bold">
+                            <ButtonLabel className="text-[#64748B]">
                                 Clear
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
+                            </ButtonLabel>
+                        </LabeledButton>
+                        <LabeledButton size="form" layoutClassName="flex-1"
                             activeOpacity={0.75}
                             onPress={() =>
                                 onApply(draftMajor, draftBlock, draftFloor)
                             }
-                            className="flex-1 bg-[#2563EB] rounded-2xl py-3 items-center"
+                            className="bg-[#2563EB] items-center"
                         >
-                            <Text className="text-white text-sm font-bold">
+                            <ButtonLabel className="text-white">
                                 Apply Filters
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
                 </Pressable>
             </Pressable>

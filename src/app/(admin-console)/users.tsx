@@ -1,3 +1,5 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import { FilterChip } from '@/components/SelectionControls';
 import HeaderChrome from '@/components/HeaderChrome';
 import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
@@ -108,17 +110,17 @@ export default function AdminUsersScreen() {
                 >
                     <ScrollHeaderFilters>
                         <View className="bg-white rounded-2xl border border-slate-100 p-3 mb-4">
-                            <TouchableOpacity
+                            <LabeledButton size="standard" layoutClassName="mb-3"
                                 onPress={() =>
                                     router.push('/admin-details/system' as Href)
                                 }
-                                className="bg-blue-50 rounded-xl p-3 mb-3"
+                                className="bg-blue-50 "
                             >
-                                <Text className="text-blue-700 font-bold">
+                                <ButtonLabel className="text-blue-700">
                                     Configure roles and permissions
-                                </Text>
-                            </TouchableOpacity>
-                            <View className="flex-row items-center border border-slate-200 rounded-xl px-3">
+                                </ButtonLabel>
+                            </LabeledButton>
+                            <View className="flex-row items-center border border-slate-200 px-3 dormly-input-frame">
                                 <Ionicons
                                     name="search-outline"
                                     size={22}
@@ -129,7 +131,7 @@ export default function AdminUsersScreen() {
                                     onChangeText={setQuery}
                                     placeholder="Search name, email or role"
                                     placeholderTextColor="#94A3B8"
-                                    className="flex-1 ml-2 py-3 text-[#1E293B]"
+                                    className="flex-1 ml-2 text-[#1E293B] dormly-input-text"
                                 />
                                 <Ionicons
                                     name="options-outline"
@@ -200,19 +202,19 @@ function FilterRow({
             showsHorizontalScrollIndicator={false}
             className="mt-3"
         >
-            <View className="flex-row gap-2">
+            <View className="flex-row gap-[8px]">
                 {values.map((value) => (
-                    <TouchableOpacity
+                    <FilterChip
                         key={value}
+                        label={value}
+                        selected={selected === value}
+                        selectedPalette={{
+                            fill: '#EFF6FF',
+                            ink: '#2563EB',
+                            border: '#2563EB',
+                        }}
                         onPress={() => onChange(value)}
-                        className={`px-4 py-2 rounded-xl border ${selected === value ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white'}`}
-                    >
-                        <Text
-                            className={`text-xs font-bold ${selected === value ? 'text-blue-600' : 'text-slate-600'}`}
-                        >
-                            {value}
-                        </Text>
-                    </TouchableOpacity>
+                    />
                 ))}
             </View>
         </ScrollView>
@@ -239,7 +241,7 @@ function UserCard({
               ? 'bg-purple-50 text-purple-600 border-purple-200'
               : 'bg-sky-50 text-sky-600 border-sky-200';
     return (
-        <View className="bg-white rounded-2xl p-4 border border-slate-100">
+        <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-dormly-card">
             <View className="flex-row items-start">
                 <View className="w-14 h-14 rounded-full bg-blue-50 items-center justify-center">
                     <Ionicons name="person" size={26} color="#2563EB" />
@@ -284,16 +286,17 @@ function UserCard({
                         ? `Created ${formatDate(user.createdAt)}`
                         : 'Account information'}
                 </Text>
-                <View className="flex-row gap-2">
-                    <TouchableOpacity
+                <View className="flex-row gap-[8px]">
+                    <LabeledButton
+                        size="standard"
                         disabled={busy}
                         onPress={onToggle}
-                        className="rounded-xl border border-blue-600 px-3 py-2"
+                        className="border-blue-600"
                     >
-                        <Text className="text-blue-600 text-xs font-bold">
+                        <ButtonLabel className="text-blue-600">
                             {user.isActive ? 'Deactivate' : 'Activate'}
-                        </Text>
-                    </TouchableOpacity>
+                        </ButtonLabel>
+                    </LabeledButton>
                     {canDelete ? (
                         <TouchableOpacity
                             disabled={busy}
@@ -348,21 +351,21 @@ function DeleteUserModal({
                         removed.
                     </Text>
                     <View className="flex-row gap-3 w-full mt-6">
-                        <TouchableOpacity
+                        <LabeledButton size="form" layoutClassName="flex-1"
                             onPress={onCancel}
-                            className="flex-1 rounded-xl border border-slate-200 py-3 items-center"
+                            className="border-slate-200 items-center"
                         >
-                            <Text className="text-slate-700 font-bold">
+                            <ButtonLabel className="text-slate-700">
                                 Cancel
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
+                            </ButtonLabel>
+                        </LabeledButton>
+                        <LabeledButton size="compact" layoutClassName="flex-1"
                             disabled={busy}
                             onPress={onConfirm}
-                            className="flex-1 rounded-xl bg-red-600 py-3 items-center"
+                            className="bg-red-600 items-center"
                         >
-                            <Text className="text-white font-bold">Delete</Text>
-                        </TouchableOpacity>
+                            <ButtonLabel className="text-white">Delete</ButtonLabel>
+                        </LabeledButton>
                     </View>
                 </View>
             </View>

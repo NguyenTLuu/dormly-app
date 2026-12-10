@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import { DormRoom } from '@/data/manager-management';
 import { Ionicons } from '@expo/vector-icons';
@@ -310,7 +311,7 @@ export default function RoomEditModal({
                                     onSubmitEditing={addCustomAmenity}
                                     placeholder="Add custom amenity"
                                     placeholderTextColor="#94A3B8"
-                                    className="flex-1 h-11 bg-[#F8FAFC] rounded-xl px-3 text-[#1E293B]"
+                                    className="flex-1 bg-[#F8FAFC] border border-slate-200 px-3 text-[#1E293B] dormly-input-text dormly-input-frame"
                                 />
                                 <TouchableOpacity
                                     activeOpacity={0.75}
@@ -332,24 +333,24 @@ export default function RoomEditModal({
                             </Text>
                         )}
                         <View className="bg-white border-t border-gray-100 p-4 flex-row gap-3">
-                            <TouchableOpacity
+                            <LabeledButton size="form" layoutClassName="flex-1"
                                 activeOpacity={0.75}
                                 onPress={onClose}
-                                className="flex-1 rounded-2xl py-3 border border-gray-200 items-center"
+                                className="border-gray-200 items-center"
                             >
-                                <Text className="text-[#64748B] text-sm font-bold">
+                                <ButtonLabel className="text-[#64748B]">
                                     Cancel
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
+                                </ButtonLabel>
+                            </LabeledButton>
+                            <LabeledButton size="form" layoutClassName="flex-1"
                                 activeOpacity={0.75}
                                 onPress={handleSave}
-                                className="flex-1 rounded-2xl py-3 bg-blue-600 items-center"
+                                className="bg-blue-600 items-center"
                             >
-                                <Text className="text-white text-sm font-bold">
+                                <ButtonLabel className="text-white">
                                     Save Changes
-                                </Text>
-                            </TouchableOpacity>
+                                </ButtonLabel>
+                            </LabeledButton>
                         </View>
                     </ScrollView>
                 </Pressable>
@@ -372,7 +373,7 @@ function EditField({
             <TextInput
                 {...textInputProps}
                 placeholderTextColor="#94A3B8"
-                className="h-11 bg-[#F8FAFC] rounded-xl px-3 text-[#1E293B] border border-gray-100"
+                className="bg-[#F8FAFC] px-3 text-[#1E293B] border border-slate-200 dormly-input-text dormly-input-frame"
             />
         </View>
     );

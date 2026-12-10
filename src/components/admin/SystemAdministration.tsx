@@ -2,15 +2,24 @@ import HeaderChrome from '@/components/HeaderChrome';
 import { HeaderLayout } from '@/components/HeaderMotion';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
-import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
-import FeatureInfo from '@/components/FeatureInfo';
+import ActionButton from '@/components/ActionButton';
+import AsyncState from '@/components/AsyncState';
+import FormField from '@/components/FormField';
+import FormSheet from '@/components/FormSheet';
+import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
+import { ManagementListTabs } from '@/components/manager-management/ManagementListControls';
+import {
+    DormlyColors as colors,
+    DormlyTypography as type,
+} from '@/constants/theme';
+import { Ionicons } from '@expo/vector-icons';
 import { axiosClient } from '@/api/axiosClient';
 import { useAuth } from '@/auth/AuthContext';
 import { ManagerHeader } from '@/components/manager-dashboard';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 type Kind = 'roles' | 'permissions';
@@ -20,6 +29,22 @@ interface Row {
 }
 type Payload = Record<string, string | number | boolean | string[]>;
 const kinds: Kind[] = ['roles', 'permissions'];
+const titleText = { ...type.supporting, fontWeight: '600' } as const;
+const captionText = { ...type.caption, fontSize: 12, lineHeight: 16 };
+const controlStyle = {
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+};
+const sectionLabels: Record<Kind, string> = {
+    roles: 'Roles',
+    permissions: 'Permissions',
+};
+const choiceLabels: Record<string, string> = {
+    action: 'Action',
+    roleIds: 'Linked roles',
+    permissionIds: 'Permissions',
+};
 const strings = (value: unknown): string[] =>
     Array.isArray(value)
         ? value.filter((item): item is string => typeof item === 'string')
@@ -155,7 +180,7 @@ export default function SystemAdministration() {
         multiple = true
     ) => (
         <View key={key} className="gap-2">
-            <Text className="font-bold text-slate-700">{key}</Text>
+            <Text style={titleText}>{choiceLabels[key]}</Text>
             <View className="flex-row flex-wrap gap-2">
                 {options.map((option) => {
                     const selected = multiple
@@ -164,6 +189,12 @@ export default function SystemAdministration() {
                     return (
                         <TouchableOpacity
                             key={option.id}
+                            accessibilityRole={multiple ? 'checkbox' : 'radio'}
+                            accessibilityState={{
+                                checked: selected,
+                                disabled: busy,
+                            }}
+                            disabled={busy}
                             onPress={() =>
                                 change(
                                     key,
@@ -183,14 +214,19 @@ export default function SystemAdministration() {
                             }
                             className={
                                 selected
-                                    ? 'bg-blue-600 rounded-xl p-2'
-                                    : 'bg-slate-100 rounded-xl p-2'
+                                    ? 'min-h-12 justify-center rounded-xl border border-blue-300 bg-blue-50 px-3 py-1.5'
+                                    : 'min-h-12 justify-center rounded-xl border border-slate-200 bg-white px-3 py-1.5'
                             }
                         >
                             <Text
-                                className={
-                                    selected ? 'text-white' : 'text-slate-700'
-                                }
+                                style={[
+                                    type.status,
+                                    {
+                                        color: selected
+                                            ? colors.action.onSecondary
+                                            : colors.text.secondary,
+                                    },
+                                ]}
                             >
                                 {option.name}
                             </Text>
@@ -219,169 +255,245 @@ export default function SystemAdministration() {
                             backgroundColor: '#F4FAFD',
                         }}
                     >
-                        <View className="flex-row flex-wrap gap-2 mb-4">
-                            {kinds.map((item) => (
-                                <TouchableOpacity
-                                    key={item}
-                                    onPress={() => setKind(item)}
-                                    className="bg-white rounded-xl p-3"
-                                >
-                                    <Text
-                                        className={
-                                            kind === item
-                                                ? 'text-blue-700 font-bold'
-                                                : 'text-slate-600'
-                                        }
-                                    >
-                                        {item}
-                                    </Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
+                        <ManagementListTabs
+                            value={kind}
+                            onChange={setKind}
+                            accessibilityLabel="System administration sections"
+                            options={[
+                                {
+                                    value: 'roles',
+                                    label: 'Roles',
+                                    icon: 'people-outline',
+                                },
+                                {
+                                    value: 'permissions',
+                                    label: 'Permissions',
+                                    icon: 'key-outline',
+                                },
+                            ]}
+                        />
                     </HeaderLayout>
                 </HeaderChrome>
                 <HeaderScrollView
-                    keyboardAware
                     className="px-4"
-                    contentContainerStyle={{ paddingBottom: 40 }}
-                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{ paddingBottom: 40, gap: 12 }}
                 >
-                    <View className="mb-4">
-                        <FeatureInfo
+                    <View className="flex-row items-center gap-2">
+                        <View className="min-w-0 flex-1 gap-1">
+                            <Text accessibilityRole="header" style={titleText}>
+                                {sectionLabels[kind]}
+                            </Text>
+                            <Text
+                                style={[
+                                    captionText,
+                                    { color: colors.text.secondary },
+                                ]}
+                            >
+                                {kind === 'roles'
+                                    ? 'Manage access for existing roles.'
+                                    : 'Manage resource and action permissions.'}
+                            </Text>
+                        </View>
+                        <ListRefreshButton
+                            busy={data.isFetching}
+                            onPress={() => void data.refetch()}
+                        />
+                    </View>
+                    {data.isPending ? (
+                        <AsyncState
+                            kind="loading"
+                            title="Loading configuration"
+                        />
+                    ) : null}
+                    {data.isError ? (
+                        <AsyncState
+                            kind={data.data ? 'refresh-error' : 'error'}
+                            title="Could not load configuration"
+                            action={{
+                                label: 'Retry',
+                                onPress: () => void data.refetch(),
+                            }}
+                        />
+                    ) : null}
+                    {data.data && kind === 'permissions' ? (
+                        <ActionButton
+                            size="form"
+                            label="Create permission"
+                            icon={(color) => (
+                                <Ionicons
+                                    name="add-outline"
+                                    size={18}
+                                    color={color}
+                                />
+                            )}
+                            onPress={() => openEditor(null)}
+                            textStyle={type.status}
+                            style={controlStyle}
+                        />
+                    ) : null}
+                    {data.data && !data.isError && !rows.length ? (
+                        <AsyncState
+                            kind="empty"
                             title={
                                 kind === 'roles'
-                                    ? 'Role permissions'
-                                    : 'Permission management'
+                                    ? 'No roles found'
+                                    : 'No permissions found'
                             }
-                            icon="shield-checkmark-outline"
-                        >
-                            {kind === 'roles'
-                                ? 'Choose an existing role, tap Edit and select its permissions. Save to update access for accounts assigned to that role.'
-                                : 'Define a permission with a resource and an action such as READ or CREATE. The server generates its code. Assign permissions to roles from the Roles tab.'}
-                        </FeatureInfo>
-                    </View>
-                    <TouchableOpacity onPress={() => void data.refetch()}>
-                        <Text className="text-blue-700 mb-3">
-                            {data.isFetching ? 'Loading...' : 'Refresh'}
-                        </Text>
-                    </TouchableOpacity>
-                    {data.isError ? (
-                        <Text className="text-red-700">
-                            Could not load configuration. Refresh to retry.
-                        </Text>
-                    ) : null}
-                    {data.data && kind !== 'roles' ? (
-                        <TouchableOpacity
-                            onPress={() => openEditor(null)}
-                            className="bg-blue-600 rounded-xl p-3 mb-3"
-                        >
-                            <Text className="text-white font-bold">
-                                Create {kind}
-                            </Text>
-                        </TouchableOpacity>
+                        />
                     ) : null}
                     {rows.map((row) => {
+                        const detail =
+                            kind === 'roles'
+                                ? `${strings(row.permissions).length} permissions`
+                                : String(row.code || row.action || '');
                         return (
                             <View
                                 key={row.id}
-                                className="bg-white rounded-xl p-4 mb-3 gap-2"
+                                className="gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-dormly-card"
                             >
-                                <Text className="text-slate-800 font-bold">
-                                    {label(row)}
-                                </Text>
-                                <Text className="text-slate-500">
-                                    {String(row.email || row.code || '')}
-                                </Text>
-                                <TouchableOpacity
-                                    onPress={() => openEditor(row)}
-                                >
-                                    <Text className="text-blue-700">Edit</Text>
-                                </TouchableOpacity>
-                                {kind === 'permissions' ? (
-                                    <TouchableOpacity
-                                        onPress={() => setDeleting(row)}
-                                    >
-                                        <Text className="text-red-700">
-                                            Delete
+                                <View className="flex-row items-center gap-2">
+                                    <View className="h-9 w-9 items-center justify-center rounded-xl bg-blue-50">
+                                        <Ionicons
+                                            name={
+                                                kind === 'roles'
+                                                    ? 'shield-checkmark-outline'
+                                                    : 'key-outline'
+                                            }
+                                            size={18}
+                                            color={colors.action.onSecondary}
+                                            accessible={false}
+                                        />
+                                    </View>
+                                    <View className="min-w-0 flex-1 gap-1">
+                                        <Text
+                                            style={[
+                                                titleText,
+                                                { color: colors.text.primary },
+                                            ]}
+                                        >
+                                            {label(row)}
                                         </Text>
-                                    </TouchableOpacity>
+                                        {detail ? (
+                                            <Text
+                                                style={[
+                                                    captionText,
+                                                    {
+                                                        color: colors.text
+                                                            .secondary,
+                                                    },
+                                                ]}
+                                            >
+                                                {detail}
+                                            </Text>
+                                        ) : null}
+                                    </View>
+                                    {kind === 'roles' ? (
+                                        <ActionButton
+                                            size="compact"
+                                            variant="outline"
+                                            label="Edit"
+                                            accessibilityLabel={`Edit ${label(row)}`}
+                                            onPress={() => openEditor(row)}
+                                            style={[controlStyle, { alignSelf: 'center' }]}
+                                            textStyle={type.status}
+                                        />
+                                    ) : null}
+                                </View>
+                                {kind === 'permissions' ? (
+                                    <View className="flex-row flex-wrap justify-end gap-2 border-t border-slate-100 pt-2">
+                                        <ActionButton
+                                            size="compact"
+                                            variant="outline"
+                                            label="Edit"
+                                            accessibilityLabel={`Edit ${label(row)}`}
+                                            onPress={() => openEditor(row)}
+                                            style={controlStyle}
+                                            textStyle={type.status}
+                                        />
+                                        <ActionButton
+                                            size="compact"
+                                            variant="outline"
+                                            label="Delete"
+                                            accessibilityLabel={`Delete ${label(row)}`}
+                                            onPress={() => setDeleting(row)}
+                                            style={controlStyle}
+                                            textStyle={[
+                                                type.status,
+                                                {
+                                                    color: colors.action
+                                                        .destructive,
+                                                },
+                                            ]}
+                                        />
+                                    </View>
                                 ) : null}
                             </View>
                         );
                     })}
                 </HeaderScrollView>
-                <Modal
-                    visible={editor !== null}
-                    onRequestClose={() => !busy && setEditor(null)}
-                    animationType="slide"
-                >
-                    <ScrollView
-                        className="bg-white px-5 pt-12"
-                        keyboardShouldPersistTaps="handled"
-                        contentContainerStyle={{ paddingBottom: 70, gap: 16 }}
+                {editor ? (
+                    <FormSheet
+                        title={
+                            kind === 'roles'
+                                ? 'Edit role'
+                                : editor.row
+                                  ? 'Edit permission'
+                                  : 'Create permission'
+                        }
+                        titleStyle={{ fontSize: 16, lineHeight: 22 }}
+                        busy={busy}
+                        onClose={() => setEditor(null)}
+                        footer={
+                            <View className="flex-row flex-wrap gap-2">
+                                <ActionButton
+                                    size="form"
+                                    label="Cancel"
+                                    variant="outline"
+                                    disabled={busy}
+                                    onPress={() => setEditor(null)}
+                                    style={[controlStyle, { flex: 1 }]}
+                                    textStyle={type.status}
+                                />
+                                <ActionButton
+                                    size="form"
+                                    label="Save"
+                                    busy={busy}
+                                    onPress={() => void save()}
+                                    style={[controlStyle, { flex: 1 }]}
+                                    textStyle={type.status}
+                                />
+                            </View>
+                        }
                     >
-                        <Text className="text-xl font-bold">
-                            {editor?.row ? 'Edit' : 'Create'} {kind}
-                        </Text>
-                        <FeatureInfo title="How to edit">
-                            {kind === 'roles'
-                                ? 'The role name is fixed. Tap permissions to select or remove them, then save.'
-                                : 'Enter the resource name and choose an action. Save the permission, then configure role membership in Roles.'}
-                        </FeatureInfo>
-                        {editor &&
-                            Object.entries(editor.value)
-                                .filter(
-                                    ([key]) =>
-                                        ![
-                                            'roleIds',
-                                            'permissionIds',
-                                            'action',
-                                        ].includes(key)
-                                )
-                                .map(([key, value]) => (
-                                    <View key={key}>
-                                        <Text className="font-bold mb-2">
-                                            {key}
-                                        </Text>
-                                        {typeof value === 'boolean' ? (
-                                            <TouchableOpacity
-                                                onPress={() =>
-                                                    change(key, !value)
-                                                }
-                                            >
-                                                <Text>
-                                                    {value
-                                                        ? 'Enabled'
-                                                        : 'Disabled'}
-                                                </Text>
-                                            </TouchableOpacity>
-                                        ) : (
-                                            <TextInput
-                                                value={String(value)}
-                                                editable={
-                                                    !busy &&
-                                                    !(
-                                                        kind === 'roles' &&
-                                                        key === 'name'
-                                                    )
-                                                }
-                                                onChangeText={(text) =>
-                                                    change(
-                                                        key,
-                                                        typeof value ===
-                                                            'number'
-                                                            ? Number(text)
-                                                            : text
-                                                    )
-                                                }
-                                                autoCapitalize="sentences"
-                                                className="border border-slate-200 rounded-xl p-3"
-                                            />
-                                        )}
-                                    </View>
-                                ))}
-                        {kind === 'permissions' ? (
+                        {kind === 'roles' ? (
                             <>
+                                <FormField
+                                    label="Role name"
+                                    value={String(editor.value.name)}
+                                    editable={false}
+                                />
+                                {choices(
+                                    'permissionIds',
+                                    (data.data?.permissions ?? []).map(
+                                        (row) => ({
+                                            id: row.id,
+                                            name: String(row.code),
+                                        })
+                                    )
+                                )}
+                            </>
+                        ) : (
+                            <>
+                                <FormField
+                                    label="Resource"
+                                    value={String(editor.value.resource)}
+                                    editable={!busy}
+                                    onChangeText={(text) =>
+                                        change('resource', text)
+                                    }
+                                    autoCapitalize="sentences"
+                                    focusAppearance="border"
+                                />
                                 {choices(
                                     'action',
                                     [
@@ -401,61 +513,49 @@ export default function SystemAdministration() {
                                     }))
                                 )}
                             </>
-                        ) : null}
-                        {kind === 'roles'
-                            ? choices(
-                                  'permissionIds',
-                                  (data.data?.permissions ?? []).map((row) => ({
-                                      id: row.id,
-                                      name: String(row.code),
-                                  }))
-                              )
-                            : null}
-                        <TouchableOpacity
-                            disabled={busy}
-                            onPress={() => void save()}
-                            className="bg-blue-600 rounded-xl p-3"
+                        )}
+                    </FormSheet>
+                ) : null}
+                {deleting ? (
+                    <FormSheet
+                        title="Delete permission"
+                        titleStyle={{ fontSize: 16, lineHeight: 22 }}
+                        busy={busy}
+                        onClose={() => setDeleting(null)}
+                        footer={
+                            <View className="flex-row flex-wrap gap-2">
+                                <ActionButton
+                                    size="form"
+                                    label="Cancel"
+                                    variant="outline"
+                                    disabled={busy}
+                                    onPress={() => setDeleting(null)}
+                                    style={[controlStyle, { flex: 1 }]}
+                                    textStyle={type.status}
+                                />
+                                <ActionButton
+                                    size="form"
+                                    label="Confirm delete"
+                                    variant="destructive"
+                                    busy={busy}
+                                    onPress={() => void remove()}
+                                    style={[controlStyle, { flex: 1 }]}
+                                    textStyle={type.status}
+                                />
+                            </View>
+                        }
+                    >
+                        <Text
+                            style={[
+                                type.navigation,
+                                { color: colors.text.secondary },
+                            ]}
                         >
-                            <Text className="text-white font-bold">
-                                {busy ? 'Saving...' : 'Save'}
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            disabled={busy}
-                            onPress={() => setEditor(null)}
-                        >
-                            <Text>Cancel</Text>
-                        </TouchableOpacity>
-                    </ScrollView>
-                </Modal>
-                <Modal
-                    transparent
-                    visible={deleting !== null}
-                    onRequestClose={() => !busy && setDeleting(null)}
-                >
-                    <View className="flex-1 bg-black/40 justify-center p-6">
-                        <View className="bg-white rounded-xl p-5 gap-4">
-                            <Text>
-                                Delete {deleting ? label(deleting) : ''}? This
-                                can affect linked records.
-                            </Text>
-                            <TouchableOpacity
-                                disabled={busy}
-                                onPress={() => void remove()}
-                            >
-                                <Text className="text-red-700">
-                                    Confirm delete
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                disabled={busy}
-                                onPress={() => setDeleting(null)}
-                            >
-                                <Text>Cancel</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </Modal>
+                            Delete {label(deleting)}? This can affect linked
+                            records.
+                        </Text>
+                    </FormSheet>
+                ) : null}
             </View>
         </ScrollHeaderScope>
     );

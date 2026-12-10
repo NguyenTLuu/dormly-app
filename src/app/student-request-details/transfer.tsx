@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -11,7 +12,7 @@ import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/auth/AuthContext';
 import React, { useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 export default function StudentTransferRequestScreen() {
@@ -111,24 +112,24 @@ export default function StudentTransferRequestScreen() {
                                 editable={!isSubmitting}
                                 placeholder="Example: I need a quieter room to study due to recurring noise at night."
                                 placeholderTextColor="#94A3B8"
-                                className="min-h-36 bg-slate-50 border border-slate-100 rounded-2xl px-4 py-3 text-[#1E293B] text-sm mt-3"
+                                className="min-h-36 bg-slate-50 border border-slate-200 px-4 text-[#1E293B] mt-3 dormly-input-text rounded-dormly-input"
                             />
                         </View>
 
-                        <TouchableOpacity
+                        <LabeledButton size="form" layoutClassName="mt-5"
                             activeOpacity={0.8}
                             disabled={isSubmitting}
                             onPress={handleSubmit}
-                            className={`rounded-2xl py-4 items-center mt-5 ${
+                            className={` items-center ${
                                 isSubmitting ? 'bg-blue-300' : 'bg-blue-600'
                             }`}
                         >
-                            <Text className="text-white text-base font-bold">
+                            <ButtonLabel className="text-white">
                                 {isSubmitting
                                     ? 'Submitting request...'
                                     : 'Submit transfer request'}
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
                 </HeaderScrollView>
             </View>

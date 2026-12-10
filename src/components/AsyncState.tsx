@@ -103,6 +103,7 @@ function StateMessage({
             </View>
             {action ? (
                 <ActionButton
+                    size="standard"
                     label={action.label}
                     onPress={action.onPress}
                     accessibilityLabel={

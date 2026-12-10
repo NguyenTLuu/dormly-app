@@ -24,6 +24,7 @@ function nodes(tree) {
 function style(value) { return Object.assign({}, ...[value].flat(Infinity).filter(Boolean)); }
 const theme = { ...tokens, DormlyTypography: tokens.DormlyTypographyPlatforms.default };
 const native = Object.fromEntries(['Text', 'View', 'TouchableOpacity', 'ScrollView', 'StatusBar', 'RefreshControl', 'ActivityIndicator'].map(name => [name, name]));
+native.useWindowDimensions = () => ({ width: 390, fontScale: 1 });
 
 
 for (const [name, file] of [
@@ -63,6 +64,7 @@ for (const state of ['ready', 'loading', 'error']) {
         let refreshes = 0;
         const queryKeys = [];
         const Dashboard = load('src/app/(admin)/dashboard.tsx', {
+        '@/auth/AuthContext': { useAuth: () => ({ hasRole: () => true }) },
             react: { ...React, useMemo: callback => callback() },
             '@/constants/theme': theme, 'react-native': native,
             'expo-router': { useRouter: () => ({ push: value => { destination = value; } }) },

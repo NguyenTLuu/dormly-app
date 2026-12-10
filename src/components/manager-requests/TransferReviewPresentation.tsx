@@ -185,6 +185,7 @@ export function DestinationRooms({
                     onChangeText={setSearch}
                     editable={!disabled}
                     placeholder="Search rooms"
+                    leadingIcon={<Ionicons name="search-outline" size={21} color="#475569" accessible={false} />}
                     style={{ ...DormlyTypography.supporting, minHeight: 48 }}
                 />
             ) : null}

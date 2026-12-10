@@ -12,6 +12,7 @@ function loader(mocks = {}) {
         const module = {exports: {}}; cache.set(file, module);
         const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX}}).outputText;
         vm.runInNewContext(code, {module, exports: module.exports, Date, require(name) {
+            if (name === '@/components/SelectionControls') return require('./helpers/filter-chip-mock.cjs');
             if (name in mocks) return mocks[name]; const shellMocks = require('./helpers/header-shell-mocks.cjs')(mocks); if (name in shellMocks) return shellMocks[name];
             if (name === '@/constants/theme') return { ...tokens, DormlyTypography: tokens.DormlyTypographyPlatforms.default };
             if (name.startsWith('@/') || name.startsWith('.')) {
@@ -77,10 +78,10 @@ test('status tabs use equal cells on normal phones and wrap on narrow or larger-
     for (const [width, scale, narrow] of [[390, 1, false], [320, 1, true], [390, 1.4, true]]) {
         const {InvoiceFilters} = media(width, scale); let selected;
         const elements = descendants(InvoiceFilters({selected: 'ALL', counts: {ALL: 4, UNPAID: 1, PAID: 1, OVERDUE: 2}, onChange: value => {selected = value;}}));
-        const buttons = elements.filter(item => item.type === 'Button');
+        const buttons = elements.filter(item => item.type === 'Pressable');
         assert.equal(buttons.length, 4); assert.equal(buttons[0].props.accessibilityState.selected, true);
         assert.equal(buttons[3].props.style.width, narrow ? '48%' : undefined);
-        assert.equal(buttons[3].props.style.minHeight, 52);
+        assert.equal(buttons[3].props.accessibilityRole, 'radio');
         buttons[3].props.onPress(); assert.equal(selected, 'OVERDUE');
         assert.equal(buttons[3].props.accessibilityLabel, 'Overdue invoices, 2');
     }

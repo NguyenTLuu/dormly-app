@@ -1,7 +1,8 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import type { InactiveResidentAccount } from '@/api/accountActivationApi';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 interface AccountRequestCardProps {
     request: InactiveResidentAccount;
@@ -17,7 +18,7 @@ export default function AccountRequestCard({
     onOpenProfile,
 }: AccountRequestCardProps) {
     return (
-        <View className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xl">
+        <View className="bg-white rounded-2xl p-4 border border-gray-100 shadow-dormly-card">
             <View className="flex-row items-center">
                 <View className="w-11 h-11 rounded-full bg-[#E0F2FE] items-center justify-center">
                     <Text className="text-[#0284C7] text-sm font-bold">
@@ -58,26 +59,26 @@ export default function AccountRequestCard({
                 </View>
             </View>
 
-            <TouchableOpacity
+            <LabeledButton size="compact" layoutClassName="mt-3"
                 onPress={onOpenProfile}
                 accessibilityRole="button"
-                className="rounded-xl bg-blue-50 py-2.5 items-center mt-3"
+                className="bg-blue-50 items-center"
             >
-                <Text className="text-blue-700 text-sm font-bold">
+                <ButtonLabel className="text-blue-700">
                     View profile and documents
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
 
-            <TouchableOpacity
+            <LabeledButton size="form" layoutClassName="mt-3"
                 activeOpacity={0.8}
                 disabled={busy}
                 onPress={() => onActivate(request)}
-                className={`bg-[#DCFCE7] rounded-xl py-3 items-center mt-3 ${busy ? 'opacity-50' : ''}`}
+                className={`bg-[#DCFCE7] items-center ${busy ? 'opacity-50' : ''}`}
             >
-                <Text className="text-[#16A34A] text-sm font-bold">
+                <ButtonLabel className="text-[#16A34A]">
                     Activate account
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }

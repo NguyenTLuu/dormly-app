@@ -12,12 +12,14 @@ import {
     Text,
     View,
     type PressableProps,
+    type TextProps,
 } from 'react-native';
 
 interface SelectionItemProps extends Omit<PressableProps, 'children'> {
     label: string;
     selected: boolean;
     count?: number | null;
+    textStyle?: TextProps['style'];
 }
 
 function SelectionItem({
@@ -35,6 +37,7 @@ function SelectionItem({
     onHoverIn,
     onHoverOut,
     style,
+    textStyle,
     ...props
 }: SelectionItemProps) {
     const [focused, setFocused] = useState(false);
@@ -135,6 +138,7 @@ function SelectionItem({
                               ? colors.selection.foreground
                               : colors.text.secondary,
                     },
+                    textStyle,
                 ]}
             >
                 {display}
@@ -144,8 +148,99 @@ function SelectionItem({
 }
 
 /** Attribute selection only; no automatic toggling or applying a draft filter. */
-export function FilterChip(props: SelectionItemProps) {
-    return <SelectionItem {...props} accessibilityRole="radio" />;
+export const filterChipGap = 8;
+
+export interface FilterChipPalette {
+    fill: string;
+    ink: string;
+    border: string;
+}
+
+function filterChipLabel(label: string) {
+    const value = label.replace(/_/g, ' ').trim();
+    if (/^[A-Z]+[- ]?\d[\dA-Z-]*$/.test(value)) return value;
+
+    const sentence = value.toLowerCase();
+    return (sentence.charAt(0).toUpperCase() + sentence.slice(1))
+        .replace(/\bwi-fi\b/gi, 'Wi-Fi')
+        .replace(/\b(?:sla|api|id|qr|pdf)\b/gi, (word) => word.toUpperCase());
+}
+
+export function FilterChip({
+    label,
+    selected,
+    count,
+    selectedPalette,
+    disabled,
+    style,
+    accessibilityLabel,
+    ...props
+}: Omit<SelectionItemProps, 'textStyle'> & {
+    selectedPalette?: FilterChipPalette;
+}) {
+    const [focused, setFocused] = useState(false);
+    const palette = selectedPalette ?? {
+        fill: colors.selection.background,
+        ink: colors.selection.foreground,
+        border: colors.selection.foreground,
+    };
+    const text = filterChipLabel(label);
+    const display = count == null ? text : text + ' (' + count + ')';
+    return (
+        <Pressable
+            {...props}
+            accessibilityRole="radio"
+            accessibilityLabel={accessibilityLabel ?? display}
+            accessibilityState={{
+                selected,
+                checked: selected,
+                disabled: Boolean(disabled),
+            }}
+            disabled={disabled}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            cssInterop={false}
+            style={(state) => [
+                {
+                    minHeight: 48,
+                    minWidth: 48,
+                    justifyContent: 'center',
+                    opacity: state.pressed || disabled ? 0.7 : 1,
+                },
+                typeof style === 'function' ? style(state) : style,
+            ]}
+        >
+            <View
+                style={{
+                    minHeight: 32,
+                    paddingVertical: 4,
+                    paddingHorizontal: 12,
+                    borderRadius: 14,
+                    borderWidth: 1,
+                    justifyContent: 'center',
+                    borderColor: focused
+                        ? colors.focus.ring
+                        : selected
+                          ? palette.border
+                          : colors.border.decorative,
+                    backgroundColor: selected
+                        ? palette.fill
+                        : colors.surface.default,
+                }}
+            >
+                <Text
+                    style={{
+                        ...DormlyTypography.caption,
+                        fontWeight: selected ? '700' : '500',
+                        textAlign: 'center',
+                        color: selected ? palette.ink : colors.text.secondary,
+                    }}
+                >
+                    {display}
+                </Text>
+            </View>
+        </Pressable>
+    );
 }
 
 export interface GroupOption<T extends string> {

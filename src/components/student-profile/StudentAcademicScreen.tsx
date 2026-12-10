@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -158,7 +159,7 @@ function AcademicEditor({
                 maxLength={limit}
                 keyboardType={numeric ? 'number-pad' : 'default'}
                 autoCapitalize="none"
-                className="bg-slate-50 rounded-xl border border-slate-200 px-3 py-3 text-slate-800"
+                className="bg-slate-50 border border-slate-200 px-3 text-slate-800 dormly-input-text dormly-input-frame"
             />
         </View>
     );
@@ -241,21 +242,21 @@ function AcademicEditor({
                                 5 · {item.high}
                             </Text>
                         </View>
-                        <TouchableOpacity
+                        <LabeledButton size="compact" layoutClassName="self-start"
                             accessibilityRole="button"
                             accessibilityState={{
                                 selected: draft[item.key] === null,
                             }}
                             disabled={mutation.isPending}
                             onPress={() => update(item.key, null)}
-                            className="self-start py-2"
+                            className=""
                         >
-                            <Text className="text-blue-700 text-xs font-semibold">
+                            <ButtonLabel className="text-blue-700">
                                 {draft[item.key] === null
                                     ? 'Unspecified'
                                     : 'Clear preference'}
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
                 ))}
             </FormSection>
@@ -312,18 +313,19 @@ function AcademicEditor({
                     {error}
                 </Text>
             ) : null}
-            <TouchableOpacity
+            <LabeledButton
+                size="form"
                 accessibilityRole="button"
                 disabled={mutation.isPending}
                 onPress={save}
-                className={`rounded-xl py-4 items-center ${mutation.isPending ? 'bg-slate-200' : 'bg-blue-600'}`}
+                className={` items-center ${mutation.isPending ? 'bg-slate-200' : 'bg-blue-600'}`}
             >
-                <Text
-                    className={`font-bold ${mutation.isPending ? 'text-slate-600' : 'text-white'}`}
+                <ButtonLabel
+                    className={` ${mutation.isPending ? 'text-slate-600' : 'text-white'}`}
                 >
                     {mutation.isPending ? 'Saving...' : 'Save student profile'}
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }

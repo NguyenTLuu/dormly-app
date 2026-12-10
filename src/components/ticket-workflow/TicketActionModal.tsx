@@ -14,6 +14,13 @@ import {
 import { Image, Text, TouchableOpacity, View } from 'react-native';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
+const footerButton = {
+    minHeight: 48,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+};
+const footerText = { ...DormlyTypography.caption, fontWeight: '600' } as const;
 const subtitles: Partial<Record<TicketAction, string>> = {
     ASSIGN: 'Select staff or managers to handle this ticket.',
     START: 'Start working on this ticket. Add a note if needed.',
@@ -64,17 +71,26 @@ export default function TicketActionModal({
     const footer = recovery ? (
         <View className="gap-dormly-8">
             <ActionButton
+                size="form"
                 label="Cancel"
-                variant="secondary"
+                variant="outline"
                 disabled={pending}
                 onPress={onClose}
-                textStyle={DormlyTypography.supporting}
+                style={footerButton}
+                textStyle={footerText}
             />
             <ActionButton
+                size="standard"
                 label="Retry previous submission"
                 busy={pending}
                 onPress={onRetry}
-                textStyle={DormlyTypography.supporting}
+                style={{
+                    ...footerButton,
+                    borderColor: pending
+                        ? colors.border.control
+                        : colors.action.primaryPressed,
+                }}
+                textStyle={footerText}
             />
         </View>
     ) : (
@@ -85,37 +101,34 @@ export default function TicketActionModal({
             }}
         >
             <ActionButton
+                size="form"
                 label="Cancel"
-                variant="secondary"
+                variant="outline"
                 disabled={busy}
                 onPress={onClose}
                 style={{
+                    ...footerButton,
                     flex: stacked ? undefined : 1,
-                    minHeight: 48,
-                    paddingVertical: 8,
-                    paddingHorizontal: 12,
                 }}
-                textStyle={{
-                    ...DormlyTypography.supporting,
-                    fontWeight: '600',
-                }}
+                textStyle={footerText}
             />
             <ActionButton
+                size="form"
                 label={label}
                 variant={destructive ? 'destructive' : 'primary'}
                 disabled={busy}
                 busy={pending}
                 onPress={onSubmit}
                 style={{
+                    ...footerButton,
                     flex: stacked ? undefined : 1.4,
-                    minHeight: 48,
-                    paddingVertical: 8,
-                    paddingHorizontal: 12,
+                    borderColor: busy
+                        ? colors.border.control
+                        : destructive
+                          ? colors.action.destructivePressed
+                          : colors.action.primaryPressed,
                 }}
-                textStyle={{
-                    ...DormlyTypography.supporting,
-                    fontWeight: '600',
-                }}
+                textStyle={footerText}
                 icon={(color) => (
                     <Ionicons
                         name={
@@ -415,6 +428,7 @@ export function TicketStaffPicker({
             <FormField
                 label="Search staff"
                 placeholder="Search by name or email"
+                leadingIcon={<Ionicons name="search-outline" size={21} color="#475569" accessible={false} />}
                 value={search}
                 onChangeText={setSearch}
                 editable={!disabled}
@@ -426,6 +440,7 @@ export function TicketStaffPicker({
             ) : null}
             {error ? (
                 <ActionButton
+                    size="standard"
                     label="Could not load staff. Retry."
                     onPress={onRetry}
                     variant="secondary"
@@ -584,6 +599,7 @@ export function TicketStaffPicker({
                 </Text>
             ) : null}
             <ActionButton
+                size="compact"
                 label="Clear staff selection"
                 variant="ghost"
                 onPress={() => onChange([])}

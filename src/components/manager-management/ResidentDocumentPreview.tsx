@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { getResidentDocumentImage } from '@/api/residentDocumentFileApi';
 import type { ResidentDocument } from '@/types/managerResident';
 import { Ionicons } from '@expo/vector-icons';
@@ -118,15 +119,16 @@ function PreviewContent({
                         <Text className="text-slate-200 text-center">
                             Could not open this document image.
                         </Text>
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="standard"
                             onPress={tryAgain}
                             accessibilityRole="button"
-                            className="rounded-xl bg-blue-600 px-5 py-2.5"
+                            className="bg-blue-600"
                         >
-                            <Text className="text-white font-bold">
+                            <ButtonLabel className="text-white">
                                 Try again
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
                 ) : null}
                 {imageUri && !error ? (

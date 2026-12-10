@@ -124,3 +124,12 @@ test('only USER accounts are resident choices, including backend prefix/case', (
     assert.equal(isResidentRole(['ROLE_USER']), true);
     assert.equal(isResidentRole(['STAFF', 'ADMIN']), false);
 });
+
+test('cancelled bookings do not consume capacity across their zero-length stay', () => {
+    const cancelled = assignment('cancelled', '2026-11-10', '2026-11-10');
+    const stays = [assignment('resident', '2026-11-10', '2026-11-15'), cancelled];
+    assert.equal(
+        hasAssignmentCapacity(stays, 'R', 'new', '2026-11-01', '2026-11-20', 2),
+        true
+    );
+});

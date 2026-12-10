@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import type { TicketAttachment } from '@/types/ticket';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
@@ -116,12 +117,12 @@ export default function AttachmentPicker({
                 </View>
             ))}
 
-            <TouchableOpacity
+            <LabeledButton size="compact" layoutClassName="mt-3"
                 activeOpacity={0.75}
                 disabled={disabled}
                 accessibilityRole="button"
                 onPress={handlePickFiles}
-                className="border border-dashed rounded-2xl py-4 items-center justify-center mt-3"
+                className="border-dashed items-center justify-center"
                 style={{ borderColor: accentColor, backgroundColor: accentBg }}
             >
                 <Ionicons
@@ -129,13 +130,13 @@ export default function AttachmentPicker({
                     size={23}
                     color={accentColor}
                 />
-                <Text
-                    className="text-sm font-bold mt-1.5"
+                <ButtonLabel
+                    className="mt-1.5"
                     style={{ color: accentColor }}
                 >
                     Add attachments ({attachments.length}/5)
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }

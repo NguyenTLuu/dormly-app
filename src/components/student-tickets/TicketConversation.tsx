@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { allowsTicket } from '@/utils/ticket-workflow';
 import { addMyTicketComment } from '@/api/ticketApi';
 import { useAuth } from '@/auth/AuthContext';
@@ -14,7 +15,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 export function ticketRequestMessage(error: unknown) {
@@ -153,7 +154,7 @@ export default function TicketConversation({
                     textAlignVertical="top"
                     placeholder="Add details or ask about your ticket..."
                     placeholderTextColor="#64748B"
-                    className="min-h-28 bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800"
+                    className="min-h-28 bg-slate-50 border border-slate-200 px-3 text-slate-800 dormly-input-text rounded-dormly-input"
                 />
                 {allowsTicket(ticket, 'COMMENT') || files.length > 0 ? (
                     <AttachmentPicker
@@ -167,7 +168,8 @@ export default function TicketConversation({
                         }
                     />
                 ) : null}
-                <TouchableOpacity
+                <LabeledButton
+                    size="form"
                     accessibilityRole="button"
                     disabled={
                         comment.isPending ||
@@ -175,14 +177,14 @@ export default function TicketConversation({
                         !body.trim()
                     }
                     onPress={send}
-                    className={`rounded-xl py-3.5 items-center ${comment.isPending || !allowsTicket(ticket, 'COMMENT') || !body.trim() ? 'bg-slate-200' : 'bg-blue-600'}`}
+                    className={` items-center ${comment.isPending || !allowsTicket(ticket, 'COMMENT') || !body.trim() ? 'bg-slate-200' : 'bg-blue-600'}`}
                 >
-                    <Text
-                        className={`font-bold ${comment.isPending || !allowsTicket(ticket, 'COMMENT') || !body.trim() ? 'text-slate-600' : 'text-white'}`}
+                    <ButtonLabel
+                        className={` ${comment.isPending || !allowsTicket(ticket, 'COMMENT') || !body.trim() ? 'text-slate-600' : 'text-white'}`}
                     >
                         {comment.isPending ? 'Sending...' : 'Send message'}
-                    </Text>
-                </TouchableOpacity>
+                    </ButtonLabel>
+                </LabeledButton>
             </View>
         </View>
     );

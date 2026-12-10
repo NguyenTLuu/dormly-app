@@ -1,27 +1,28 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { isAxiosError } from 'axios';
 import { axiosClient } from '@/api/axiosClient';
 import type { AdminTicketAttachment } from '@/types/admin';
 import { useState } from 'react';
-import {
-    Image,
-    Modal,
-    Platform,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { Image, Modal, Platform, Text, View } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { toast } from 'sonner-native';
+import {
+    AttachmentRow,
+    AttachmentViewer,
+    AttachmentDeleteDialog,
+} from './TicketAttachmentUi';
 
 export default function TicketFiles({
     files,
     onChanged,
     canDelete = () => true,
+    presentation = 'legacy',
 }: {
     files: AdminTicketAttachment[];
     onChanged: (deletedId?: string) => void;
     canDelete?: (file: AdminTicketAttachment) => boolean;
+    presentation?: 'legacy' | 'compact';
 }) {
     const [preview, setPreview] = useState<string | null>(null);
     const [previewFile, setPreviewFile] =
@@ -50,7 +51,11 @@ export default function TicketFiles({
                 reader.onerror = reject;
                 reader.readAsDataURL(response.data);
             });
-            if (file.contentType?.startsWith('image/') && !download) {
+            if (
+                !download &&
+                (presentation === 'compact' ||
+                    file.contentType?.startsWith('image/'))
+            ) {
                 setPreviewFile(file);
                 setPreview(uri);
             } else if (Platform.OS === 'web') {
@@ -115,6 +120,57 @@ export default function TicketFiles({
             setBusy(false);
         }
     };
+    if (presentation === 'compact')
+        return (
+            <View className="gap-2">
+                {busy ? (
+                    <Text className="text-slate-500 text-xs">
+                        Processing attachment...
+                    </Text>
+                ) : null}
+                {files.map((file) => (
+                    <AttachmentRow
+                        key={file.id}
+                        file={file}
+                        busy={busy}
+                        canDelete={canDelete(file)}
+                        onOpen={() => void open(file)}
+                        onDelete={() => setDeleting(file)}
+                    />
+                ))}
+                {files.length ? (
+                    <Text className="text-slate-500 text-xs">
+                        Resolution, rework and reopening evidence is protected
+                        from deletion.
+                    </Text>
+                ) : null}
+                {preview && previewFile ? (
+                    <AttachmentViewer
+                        file={previewFile}
+                        uri={preview}
+                        busy={busy}
+                        onClose={() => {
+                            setPreview(null);
+                            setPreviewFile(null);
+                        }}
+                        onDownload={() => void open(previewFile, true)}
+                        onImageError={() =>
+                            toast.error('Could not display image')
+                        }
+                    />
+                ) : null}
+                {deleting ? (
+                    <AttachmentDeleteDialog
+                        file={deleting}
+                        busy={busy}
+                        onCancel={() => {
+                            if (!busy) setDeleting(null);
+                        }}
+                        onConfirm={() => void remove()}
+                    />
+                ) : null}
+            </View>
+        );
     return (
         <View className="gap-2">
             {busy ? (
@@ -144,29 +200,31 @@ export default function TicketFiles({
                         {(file.sizeBytes / (1024 * 1024)).toFixed(2)} MB
                     </Text>
                     <View className="flex-row flex-wrap gap-x-6">
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="compact"
                             disabled={busy}
                             onPress={() => void open(file)}
                             accessibilityRole="button"
                             accessibilityLabel={`View or download ${file.originalFilename}`}
-                            className="py-3"
+                            className=""
                         >
-                            <Text className="text-blue-700 font-bold">
+                            <ButtonLabel className="text-blue-700">
                                 View / download
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                         {canDelete(file) ? (
-                            <TouchableOpacity
+                            <LabeledButton
+                                size="compact"
                                 disabled={busy}
                                 onPress={() => setDeleting(file)}
                                 accessibilityRole="button"
                                 accessibilityLabel={`Delete ${file.originalFilename}`}
-                                className="py-3"
+                                className=""
                             >
-                                <Text className="text-red-700 font-bold">
+                                <ButtonLabel className="text-red-700">
                                     Delete
-                                </Text>
-                            </TouchableOpacity>
+                                </ButtonLabel>
+                            </LabeledButton>
                         ) : null}
                     </View>
                 </View>
@@ -176,23 +234,25 @@ export default function TicketFiles({
                 onRequestClose={() => setPreview(null)}
             >
                 <View className="flex-1 bg-slate-950 p-5 pt-12">
-                    <TouchableOpacity
+                    <LabeledButton
+                        size="form"
                         accessibilityRole="button"
                         onPress={() => setPreview(null)}
                     >
-                        <Text className="text-white font-bold mb-4">
+                        <ButtonLabel className="text-white mb-4">
                             Close preview
-                        </Text>
-                    </TouchableOpacity>
+                        </ButtonLabel>
+                    </LabeledButton>
                     {previewFile ? (
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="compact"
                             disabled={busy}
                             onPress={() => void open(previewFile, true)}
                         >
-                            <Text className="text-white font-bold mb-4">
+                            <ButtonLabel className="text-white mb-4">
                                 {busy ? 'Opening...' : 'Download / open image'}
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     ) : null}
                     {preview ? (
                         <Image
@@ -222,20 +282,22 @@ export default function TicketFiles({
                         <Text>
                             This removes the attachment from the ticket.
                         </Text>
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="form"
                             disabled={busy}
                             onPress={() => void remove()}
                         >
-                            <Text className="text-red-700 font-bold">
+                            <ButtonLabel className="text-red-700">
                                 {busy ? 'Deleting...' : 'Confirm delete'}
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
+                            </ButtonLabel>
+                        </LabeledButton>
+                        <LabeledButton
+                            size="form"
                             disabled={busy}
                             onPress={() => setDeleting(null)}
                         >
-                            <Text>Cancel</Text>
-                        </TouchableOpacity>
+                            <ButtonLabel>Cancel</ButtonLabel>
+                        </LabeledButton>
                     </View>
                 </View>
             </Modal>

@@ -1,3 +1,5 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import { FilterChip } from '@/components/SelectionControls';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import {
     DormlyColors,
@@ -8,10 +10,22 @@ import {
 } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import {
+    Text,
+    TouchableOpacity,
+    View,
+    type StyleProp,
+    type TextStyle,
+} from 'react-native';
 
 // Blue reuses Dormly tokens; purple preserves the existing Resident Documents accent.
 const palettes = {
+    orange: {
+        accent: '#F97316',
+        tint: '#FFEDD5',
+        ink: '#9A3412',
+        border: '#FDBA74',
+    },
     blue: {
         accent: DormlyColors.action.primary,
         tint: DormlyColors.selection.background,
@@ -31,8 +45,10 @@ export function ManagementListTabs<T extends string>({
     value,
     options,
     onChange,
+    accessibilityLabel,
 }: {
     value: T;
+    accessibilityLabel?: string;
     options: {
         value: T;
         label: string;
@@ -42,7 +58,11 @@ export function ManagementListTabs<T extends string>({
     onChange: (value: T) => void;
 }) {
     return (
-        <View style={{ flexDirection: 'row', gap: DormlySpacing[8] }}>
+        <View
+            accessibilityRole="tablist"
+            accessibilityLabel={accessibilityLabel}
+            style={{ flexDirection: 'row', gap: DormlySpacing[8] }}
+        >
             {options.map((option) => (
                 <ListTab
                     key={option.value}
@@ -148,11 +168,18 @@ export function ManagementFilterPanel({
     tone = 'blue',
     onClear,
     canClear = false,
+    compact = false,
+    textStyle,
+    typography = 'default',
 }: {
     groups: ManagementFilterGroup[];
     tone?: ListControlTone;
     onClear?: () => void;
     canClear?: boolean;
+    /** Opt-in inline groups for compact history filters; legacy layout stays unchanged. */
+    compact?: boolean;
+    textStyle?: StyleProp<TextStyle>;
+    typography?: 'default' | 'form';
 }) {
     return (
         <View
@@ -161,7 +188,9 @@ export function ManagementFilterPanel({
                 borderWidth: 1,
                 borderColor: DormlyColors.border.decorative,
                 backgroundColor: DormlyColors.surface.default,
-                paddingHorizontal: DormlySpacing[12],
+                paddingHorizontal: compact
+                    ? DormlySpacing[8]
+                    : DormlySpacing[12],
             }}
         >
             {groups.map((group, index) => (
@@ -177,11 +206,18 @@ export function ManagementFilterPanel({
                             : undefined
                     }
                 >
-                    <FilterGroup group={group} tone={tone} />
+                    <FilterGroup
+                        group={group}
+                        tone={tone}
+                        compact={compact}
+                        textStyle={textStyle}
+                        typography={typography}
+                    />
                 </View>
             ))}
             {onClear ? (
-                <TouchableOpacity
+                <LabeledButton
+                    size="compact"
                     accessibilityRole="button"
                     accessibilityLabel="Clear all location filters"
                     accessibilityState={{ disabled: !canClear }}
@@ -196,7 +232,7 @@ export function ManagementFilterPanel({
                         paddingHorizontal: DormlySpacing[8],
                     }}
                 >
-                    <Text
+                    <ButtonLabel
                         style={[
                             DormlyTypography.supporting,
                             {
@@ -208,8 +244,8 @@ export function ManagementFilterPanel({
                         ]}
                     >
                         Clear all
-                    </Text>
-                </TouchableOpacity>
+                    </ButtonLabel>
+                </LabeledButton>
             ) : null}
         </View>
     );
@@ -218,14 +254,27 @@ export function ManagementFilterPanel({
 function FilterGroup({
     group,
     tone,
+    compact = false,
+    textStyle,
+    typography = 'default',
 }: {
     group: ManagementFilterGroup;
     tone: ListControlTone;
+    compact?: boolean;
+    textStyle?: StyleProp<TextStyle>;
+    typography?: 'default' | 'form';
 }) {
     const [expanded, setExpanded] = useState(true);
     const palette = palettes[tone];
     return (
-        <View style={{ paddingBottom: expanded ? DormlySpacing[8] : 0 }}>
+        <View
+            style={{
+                paddingBottom: !compact && expanded ? DormlySpacing[8] : 0,
+                flexDirection: compact ? 'row' : 'column',
+                alignItems: compact ? 'center' : undefined,
+                gap: compact && expanded ? DormlySpacing[8] : 0,
+            }}
+        >
             <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={group.label}
@@ -234,25 +283,32 @@ function FilterGroup({
                 activeOpacity={0.7}
                 style={{
                     minHeight: 48,
+                    width: compact && expanded ? 112 : undefined,
+                    flex: compact && !expanded ? 1 : undefined,
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: DormlySpacing[8],
+                    gap: compact ? DormlySpacing[4] : DormlySpacing[8],
                 }}
             >
                 <Ionicons
                     name={group.icon}
-                    size={18}
+                    size={compact ? 16 : 18}
                     color={DormlyColors.text.secondary}
                     accessible={false}
                 />
                 <Text
                     style={[
-                        DormlyTypography.supporting,
+                        typography === 'form'
+                            ? DormlyTypography.fieldLabel
+                            : compact
+                              ? DormlyTypography.caption
+                              : DormlyTypography.supporting,
                         {
                             flex: 1,
                             color: DormlyColors.text.primary,
-                            fontWeight: '700',
+                            fontWeight: typography === 'form' ? '500' : '700',
                         },
+                        textStyle,
                     ]}
                 >
                     {group.label}
@@ -263,6 +319,7 @@ function FilterGroup({
                         style={[
                             DormlyTypography.caption,
                             { maxWidth: '35%', color: palette.ink },
+                            textStyle,
                         ]}
                     >
                         {
@@ -281,6 +338,7 @@ function FilterGroup({
             </TouchableOpacity>
             {expanded ? (
                 <ScrollView
+                    style={compact ? { flex: 1, minWidth: 0 } : undefined}
                     horizontal
                     nestedScrollEnabled
                     showsHorizontalScrollIndicator
@@ -290,60 +348,22 @@ function FilterGroup({
                     }}
                     accessibilityLabel={`${group.label} options`}
                 >
-                    {group.options.map((option) => {
-                        const selected = group.value === option.value;
-                        return (
-                            <TouchableOpacity
-                                key={option.value}
-                                accessibilityRole="radio"
-                                accessibilityLabel={`${group.label}: ${option.label}`}
-                                accessibilityState={{ selected }}
-                                onPress={() => group.onChange(option.value)}
-                                activeOpacity={0.7}
-                                style={{
-                                    minHeight: 48,
-                                    minWidth: 48,
-                                    justifyContent: 'center',
-                                }}
-                            >
-                                <View
-                                    style={{
-                                        minHeight: 32,
-                                        borderRadius: 9999,
-                                        borderWidth: 1,
-                                        borderColor: selected
-                                            ? palette.border
-                                            : DormlyColors.border.decorative,
-                                        backgroundColor: selected
-                                            ? palette.tint
-                                            : DormlyColors.surface.default,
-                                        paddingHorizontal: DormlySpacing[12],
-                                        paddingVertical: DormlySpacing[4],
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                    }}
-                                >
-                                    <Text
-                                        style={[
-                                            DormlyTypography.caption,
-                                            {
-                                                color: selected
-                                                    ? palette.ink
-                                                    : DormlyColors.text
-                                                          .secondary,
-                                                fontWeight: selected
-                                                    ? '700'
-                                                    : '500',
-                                                textAlign: 'center',
-                                            },
-                                        ]}
-                                    >
-                                        {option.label}
-                                    </Text>
-                                </View>
-                            </TouchableOpacity>
-                        );
-                    })}
+                    {group.options.map((option) => (
+                        <FilterChip
+                            key={option.value}
+                            label={option.label}
+                            accessibilityLabel={
+                                group.label + ': ' + option.label
+                            }
+                            selected={group.value === option.value}
+                            selectedPalette={{
+                                fill: palette.tint,
+                                ink: palette.ink,
+                                border: palette.border,
+                            }}
+                            onPress={() => group.onChange(option.value)}
+                        />
+                    ))}
                 </ScrollView>
             ) : null}
         </View>

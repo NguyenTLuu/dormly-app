@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import {
     ManagerNotification,
     NotificationPriority,
@@ -5,7 +6,7 @@ import {
 } from '@/data/manager-dashboard-actions';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 const statusStyle: Record<
     NotificationStatus,
@@ -40,7 +41,7 @@ export default function NotificationCard({
     const priority = priorityStyle[notification.priority];
 
     return (
-        <View className="bg-white rounded-2xl p-4 border border-gray-100 shadow-xl">
+        <View className="bg-white rounded-2xl p-4 border border-gray-100 shadow-dormly-card">
             <View className="flex-row items-start">
                 <View
                     className="w-10 h-10 rounded-full items-center justify-center"
@@ -96,27 +97,27 @@ export default function NotificationCard({
                 </Text>
             </View>
             {onSend && notification.status !== 'Sent' ? (
-                <TouchableOpacity
+                <LabeledButton size="form" layoutClassName="mt-3"
                     activeOpacity={0.8}
                     onPress={() => onSend(notification.id)}
-                    className="bg-[#EFF6FF] rounded-xl py-2.5 mt-3 flex-row items-center justify-center"
+                    className="bg-[#EFF6FF] flex-row items-center justify-center"
                 >
                     <Ionicons name="send-outline" size={16} color="#2563EB" />
-                    <Text className="text-[#2563EB] text-sm font-bold ml-2">
+                    <ButtonLabel className="text-[#2563EB] ml-2">
                         Send now
-                    </Text>
-                </TouchableOpacity>
+                    </ButtonLabel>
+                </LabeledButton>
             ) : onDelete && notification.status === 'Sent' ? (
-                <TouchableOpacity
+                <LabeledButton size="compact" layoutClassName="mt-3"
                     activeOpacity={0.8}
                     onPress={() => onDelete(notification.id)}
-                    className="bg-[#FEF2F2] rounded-xl py-2.5 mt-3 flex-row items-center justify-center"
+                    className="bg-[#FEF2F2] flex-row items-center justify-center"
                 >
                     <Ionicons name="trash-outline" size={16} color="#DC2626" />
-                    <Text className="text-[#DC2626] text-sm font-bold ml-2">
+                    <ButtonLabel className="text-[#DC2626] ml-2">
                         Delete sent notification
-                    </Text>
-                </TouchableOpacity>
+                    </ButtonLabel>
+                </LabeledButton>
             ) : null}
         </View>
     );

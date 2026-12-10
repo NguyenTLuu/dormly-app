@@ -137,6 +137,7 @@ function harness({
     screen = 'editor',
     roleFlags = {},
     rejectRefresh = false,
+    documents = [],
 } = {}) {
     const state = new Map(),
         calls = [],
@@ -196,6 +197,12 @@ function harness({
         isActive: true,
     }));
     const mocks = {
+        '@/components/HeaderActionButton': {
+            __esModule: true,
+            default: ({ label, ...props }) =>
+                React.createElement('TouchableOpacity', props, label),
+        },
+        '@/components/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
         react: {
             ...React,
             useState: slot,
@@ -223,6 +230,7 @@ function harness({
             }),
         },
         '@/api/managerResidentApi': api,
+        '@/components/manager-management/managementError': { accessError: () => undefined },
         '@/api/axiosClient': { axiosClient: client },
         '@/utils/resident-account-form': helpers,
         '@/constants/theme': {
@@ -239,6 +247,13 @@ function harness({
         },
         'expo-router': {
             useRouter: () => ({ push: (path) => calls.push(['push', path]) }),
+        },
+        '@/components/OperationalSearchField': { __esModule: true, default: 'SearchField' },
+        '@/components/ActionButton': {
+            __esModule: true,
+            default: 'Action',
+            ButtonLabel: 'Text',
+            LabeledButton: 'TouchableOpacity',
         },
         '@/components/manager-dashboard': {
             ManagerHeader: ({ rightAction, ...props }) =>
@@ -270,7 +285,9 @@ function harness({
                             ? roles
                             : options.queryKey[0] === 'manager-resident-users'
                               ? accounts
-                              : options.queryKey[0] === 'system-administration'
+                              : options.queryKey[0] === 'manager-resident-documents'
+                                ? documents
+                                : options.queryKey[0] === 'system-administration'
                                 ? {
                                       roles: [
                                           {
@@ -323,7 +340,6 @@ function harness({
         },
     };
     for (const [name, host] of Object.entries({
-        ActionButton: 'Action',
         AsyncState: 'AsyncState',
         FormField: 'Field',
         FormSheet: 'Sheet',
@@ -358,6 +374,7 @@ function harness({
             };
         }
         nodes.push(element);
+        if (element.type === 'Sheet') walk(element.props.footer, `${scope}/footer`);
         React.Children.forEach(element.props.children, (child, i) =>
             walk(child, `${scope}/${child?.key ?? i}`)
         );
@@ -503,7 +520,7 @@ test('account form waits for deliberate focus, keeps contained fields and Next f
     assert.equal(h.find('Field', 'Full name').props.value, 'New name');
 });
 
-test('compact Resident actions preserve named controls and role selection semantics', () => {
+test('Resident actions use standard density and preserve role selection semantics', () => {
     const resident = harness({ screen: 'resident' });
     const create = resident.find('TouchableOpacity', 'Create account');
     const readText = (node) =>
@@ -511,15 +528,35 @@ test('compact Resident actions preserve named controls and role selection semant
             ? React.Children.toArray(node.props.children).map(readText).join('')
             : String(node ?? '');
     assert.equal(readText(create), 'New');
-    assert.match(create.props.className, /min-h-11/);
+    assert.equal(create.props.icon, 'person-add-outline');
     const edit = resident.find('TouchableOpacity', 'Edit roles for student');
     assert.equal(edit.props.style.justifyContent, 'center');
     const label = edit.props.children.find((n) => n.type === 'Text');
     const profile = resident.nodes.find(
         (n) => n.type === 'Text' && readText(n) === 'View resident profile'
     );
-    assert.equal(label.props.style.fontSize, profile.props.style.fontSize);
-    assert.equal(label.props.style.fontSize, 14);
+    assert.equal(edit.props.size, 'standard');
+    const actionRow = resident.nodes.find((n) =>
+        n.props.className === 'mt-3 flex-row gap-2' &&
+        React.Children.toArray(n.props.children).some(
+            (child) => child.props.accessibilityLabel === 'Edit roles for student'
+        )
+    );
+    assert.deepEqual(
+        React.Children.toArray(actionRow.props.children).map((child) => child.props.style.flex),
+        [1, 1]
+    );
+    assert.deepEqual(
+        React.Children.toArray(actionRow.props.children).map((child) => child.props.size),
+        ['standard', 'standard']
+    );
+    const deactivate = resident.nodes.find(
+        (n) => n.type === 'TouchableOpacity' && readText(n) === 'Deactivate'
+    );
+    assert.equal(deactivate.props.style[0].backgroundColor, '#FEF2F2');
+    assert.equal(deactivate.props.style[0].borderColor, '#FECACA');
+    assert.ok(label);
+    assert.ok(profile);
     const editor = harness({
         user: { id: 'target', email: 'x@example.com', roles: ['USER'] },
     });
@@ -538,6 +575,33 @@ test('compact Resident actions preserve named controls and role selection semant
             .checked,
         true
     );
+});
+
+test('document preview sits under its status and pending decisions still require review', () => {
+    const h = harness({
+        screen: 'resident',
+        documents: [
+            { id: 'approved', residentName: 'Student A', residentEmail: 'a@example.com', documentType: 'OTHER', status: 'APPROVED', fileUrl: '/a.pdf' },
+            { id: 'pending', residentName: 'Student B', residentEmail: 'b@example.com', documentType: 'OTHER', status: 'PENDING', fileUrl: '/b.pdf' },
+        ],
+    });
+    const readText = (node) =>
+        React.isValidElement(node)
+            ? React.Children.toArray(node.props.children).map(readText).join('')
+            : String(node ?? '');
+    h.pressText('Documents');
+    h.press('Review status: ALL');
+    const column = h.nodes.find(
+        (node) => node.props.className === 'ml-2 max-w-[48%] items-end gap-1' &&
+            React.Children.toArray(node.props.children)[0]?.props.label === 'APPROVED'
+    );
+    assert.ok(column);
+    const preview = React.Children.toArray(column.props.children)[1];
+    assert.equal(readText(preview), 'View file');
+    for (const label of ['Approve', 'Reject']) {
+        const action = h.nodes.find((node) => node.type === 'TouchableOpacity' && readText(node) === label);
+        assert.equal(action.props.disabled, true);
+    }
 });
 
 test('editing sends only selected raw role names and retains unknown existing roles', async () => {
@@ -625,7 +689,7 @@ test('editor guards non-admin, self-edit and stale ADMIN callbacks', () => {
     assert.equal(h.nodes.length, 0);
 });
 
-test('Resident shows new-account and other-account role actions only for ADMIN, preserving activation/profile controls', async () => {
+test('Resident shows new-account and other-account role actions only for ADMIN, and activation only for ADMIN, preserving profile controls', async () => {
     for (const role of ['ADMIN', 'STAFF', 'USER']) {
         const h = harness({ screen: 'resident', role });
         const labels = h.nodes
@@ -639,16 +703,19 @@ test('Resident shows new-account and other-account role actions only for ADMIN, 
         assert.equal(labels.includes('Edit roles for actor'), false);
         h.pressText('View resident profile');
         assert.ok(h.calls.some((c) => c[0] === 'push'));
-        h.pressText('Deactivate');
-        await h.flush();
-        assert.ok(h.calls.some((c) => c[0] === 'toggle'));
         if (role === 'ADMIN') {
+            h.pressText('Deactivate');
+            await h.flush();
+            assert.ok(h.calls.some((c) => c[0] === 'toggle'));
             h.press('Edit roles for student');
             assert.equal(h.find('Editor').props.user.id, 'student');
             h.find('Editor').props.onClose();
             h.render();
             h.press('Create account');
             assert.equal(h.find('Editor').props.user, undefined);
+        } else {
+            assert.throws(() => h.pressText('Deactivate'));
+            assert.equal(h.calls.some((c) => c[0] === 'toggle'), false);
         }
     }
 });
@@ -659,7 +726,7 @@ test('Resident manual Refresh retains all cache invalidations without pull-to-re
     h.press('Refresh list');
     await h.flush();
     assert.deepEqual(h.calls.filter((call) => call[0] === 'invalidate').map((call) => call[1]), [
-        ['manager-resident-users'], ['manager-resident-documents'], ['admin-users'], ['inactive-resident-accounts'],
+        ['manager-resident-users'], ['manager-resident-documents'], ['admin-users'], ['room-management'], ['notification-residents'], ['inactive-resident-accounts'],
     ]);
 });
 
@@ -678,11 +745,10 @@ test('Resident keeps its current heading and Refresh as the first sticky scroll 
 
 test('System permissions create and confirmed deletion retain existing API contracts', async () => {
     const h = harness({ screen: 'system' });
-    h.pressText('permissions');
-    h.pressText('Create permissions');
-    h.find('TextInput').props.onChangeText(' rooms ');
-    h.render();
-    h.pressText('Save');
+    h.press('Permissions');
+    h.press('Create permission');
+    h.change('Resource', ' rooms ');
+    h.press('Save');
     await h.flush();
     assert.deepEqual(
         h.calls.find((c) => c[0] === 'post'),
@@ -692,12 +758,12 @@ test('System permissions create and confirmed deletion retain existing API contr
             { resource: 'rooms', action: 'READ', roleIds: [] },
         ]
     );
-    h.pressText('Delete');
+    h.press('Delete');
     assert.equal(
         h.calls.some((c) => c[0] === 'delete'),
         false
     );
-    h.pressText('Confirm delete');
+    h.press('Confirm delete');
     await h.flush();
     assert.deepEqual(
         h.calls.find((c) => c[0] === 'delete'),
@@ -715,28 +781,18 @@ test('System administration loads only roles and permissions and retains role-pe
             ['get', '/api/permissions'],
         ]
     );
-    const text = (n) =>
-        React.Children.toArray(n.props.children)
-            .filter((x) => typeof x === 'string')
-            .join('');
-    const edit = h.nodes.find(
-        (n) =>
-            n.type === 'TouchableOpacity' &&
-            React.Children.toArray(n.props.children).some(
-                (c) => React.isValidElement(c) && text(c) === 'Edit'
+    const roleRow = h.nodes.find(
+        (node) =>
+            node.type === 'View' &&
+            node.props.className === 'flex-row items-center gap-2' &&
+            React.Children.toArray(node.props.children).some(
+                (child) => child.props?.accessibilityLabel === 'Edit USER'
             )
     );
-    edit.props.onPress();
-    h.render();
-    assert.equal(h.find('TextInput').props.editable, false);
-    const save = h.nodes.find(
-        (n) =>
-            n.type === 'TouchableOpacity' &&
-            React.Children.toArray(n.props.children).some(
-                (c) => React.isValidElement(c) && text(c) === 'Save'
-            )
-    );
-    save.props.onPress();
+    assert.ok(roleRow);
+    h.press('Edit');
+    assert.equal(h.find('Field', 'Role name').props.editable, false);
+    h.press('Save');
     await h.flush();
     assert.deepEqual(
         h.calls.find((c) => c[0] === 'put'),
@@ -744,4 +800,33 @@ test('System administration loads only roles and permissions and retains role-pe
     );
     const staff = harness({ screen: 'system', role: 'STAFF' });
     assert.equal(staff.queries[0].enabled, false);
+});
+
+test('resident directory and documents work without access to the account registry', async () => {
+    const calls = [];
+    const resident = { id: 'r1', fullName: 'Resident One', email: 'r1@example.com', isActive: false, studentCode: 'SV1' };
+    const api = load('src/api/managerResidentApi.ts', {
+        './axiosClient': {
+            axiosClient: {
+                async get(path) {
+                    calls.push(path);
+                    if (path === '/api/residents')
+                        return { data: { result: [resident] } };
+                    if (path === '/api/users/me/documents/grouped-by-user-id')
+                        return { data: { result: { r1: [{ id: 'doc' }], missing: [{ id: 'other' }] } } };
+                    throw Object.assign(new Error('Forbidden'), { response: { status: 403 } });
+                },
+            },
+        },
+    });
+    const [entry] = await api.getResidentUsers();
+    assert.equal(entry.roles.join(','), 'USER');
+    assert.equal(entry.studentCode, 'SV1');
+    assert.equal(entry.gender, undefined);
+    assert.equal(entry.isActive, false);
+    const [document, unknown] = await api.getResidentDocuments();
+    assert.equal(document.residentName, 'Resident One');
+    assert.equal(unknown.residentName, 'Dorm resident');
+    assert.deepEqual(calls, ['/api/residents', '/api/residents', '/api/users/me/documents/grouped-by-user-id']);
+    await assert.rejects(api.getAccountUsers(), /Forbidden/);
 });

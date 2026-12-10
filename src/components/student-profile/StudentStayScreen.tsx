@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import {
     getMyCurrentStay,
     getMyStayHistory,
@@ -12,7 +13,7 @@ import type { BuildingNode, CurrentRoomAssignment } from '@/types/room';
 import { contractLink, stayLocation, stayStatus } from '@/utils/student-stay';
 import { newestFirst, serviceTime } from '@/utils/student-services';
 import { useState } from 'react';
-import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 export default function StudentStayScreen() {
@@ -130,7 +131,7 @@ function StayCard({
         }
     };
     return (
-        <View className="bg-white border border-slate-200 rounded-2xl p-4 gap-3">
+        <View className="bg-white border border-slate-200 rounded-2xl p-4 gap-3 shadow-dormly-card">
             <View className="flex-row gap-2 items-start">
                 <Text className="text-slate-800 text-lg font-bold flex-1">
                     {room.room}
@@ -175,16 +176,17 @@ function StayCard({
                     >
                         {url}
                     </Text>
-                    <TouchableOpacity
+                    <LabeledButton
+                        size="compact"
                         accessibilityRole="button"
                         disabled={opening}
                         onPress={() => void open()}
-                        className="bg-blue-600 rounded-xl py-3 items-center"
+                        className="bg-blue-600 items-center"
                     >
-                        <Text className="text-white font-bold">
+                        <ButtonLabel className="text-white">
                             {opening ? 'Opening...' : 'Open contract link'}
-                        </Text>
-                    </TouchableOpacity>
+                        </ButtonLabel>
+                    </LabeledButton>
                     <Text className="text-slate-500 text-xs">
                         Opens outside the app. The document provider may require
                         you to sign in.

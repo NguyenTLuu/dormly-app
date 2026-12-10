@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import InvoicePaymentEvidence from '@/components/admin/InvoicePaymentEvidence';
 import { invoicePaidTime } from '@/utils/ticket-workflow';
 import { getMyInvoice } from '@/api/studentServicesApi';
@@ -14,7 +15,7 @@ import {
     serviceTime,
 } from '@/utils/student-services';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { InvoiceStatusBadge } from './MyInvoicesScreen';
 
 export default function StudentInvoiceDetailScreen() {
@@ -49,7 +50,7 @@ export default function StudentInvoiceDetailScreen() {
             ) : null}
             {item ? (
                 <>
-                    <View className="bg-white rounded-2xl border border-slate-200 p-4 gap-3">
+                    <View className="bg-white rounded-2xl border border-slate-200 p-4 gap-3 shadow-dormly-card">
                         <View className="flex-row flex-wrap items-center justify-between gap-2">
                             <Text className="flex-1 text-slate-800 text-lg font-bold">
                                 {serviceLabel(item.feeCategory)}
@@ -114,7 +115,8 @@ export default function StudentInvoiceDetailScreen() {
                         </Text>
                     </View>
                     {['UNPAID', 'OVERDUE'].includes(invoiceStatus(item)) && (
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="compact"
                             accessibilityRole="button"
                             onPress={() =>
                                 router.push({
@@ -123,12 +125,12 @@ export default function StudentInvoiceDetailScreen() {
                                     params: { id: item.id },
                                 })
                             }
-                            className="bg-blue-50 rounded-xl p-4 items-center"
+                            className="bg-blue-50 items-center"
                         >
-                            <Text className="text-blue-700 font-bold">
+                            <ButtonLabel className="text-blue-700">
                                 View payment demo
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     )}
                     <InvoicePaymentEvidence invoice={item} />
                     <FeatureInfo

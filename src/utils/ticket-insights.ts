@@ -1,4 +1,4 @@
-import { deadlineInput } from './ticket-workflow';
+import { reportDate, vietnamDateTime } from './report-dates';
 import type {
     MetricsFilter,
     MetricsResponse,
@@ -10,9 +10,11 @@ export function metricsFilter(
     category: string,
     priority: string
 ): MetricsFilter {
+    const date = (value: string, end = false) =>
+        value.includes('T') ? vietnamDateTime(value) : reportDate(value, end);
     const result: MetricsFilter = {
-        ...(from.trim() ? { from: deadlineInput(from.trim()) } : {}),
-        ...(to.trim() ? { to: deadlineInput(to.trim()) } : {}),
+        ...(from.trim() ? { from: date(from.trim()) } : {}),
+        ...(to.trim() ? { to: date(to.trim(), true) } : {}),
         ...(category !== 'ALL' ? { category } : {}),
         ...(priority !== 'ALL' ? { priority } : {}),
     };
@@ -84,14 +86,14 @@ export function metricSummary(data: MetricsResponse, metric: TicketMetric) {
         return {
             value:
                 rate == null
-                    ? 'No eligible closures'
+                    ? 'No eligible tickets'
                     : `${(rate * 100).toFixed(1)}%`,
-            detail: `${data.closedReopen.reopenRequestCount} requests · ${data.closedReopen.pendingCount} pending · ${data.closedReopen.approvedCount} approved · ${data.closedReopen.rejectedCount} rejected`,
+            detail: `${data.closedReopen.requestedTicketCount}/${data.closedReopen.eligibleTicketCount} tickets requested · ${data.closedReopen.approvedTicketCount}/${data.closedReopen.eligibleTicketCount} approved (${data.closedReopen.approvedReopenRate == null ? 'No eligible tickets' : (100 * data.closedReopen.approvedReopenRate).toFixed(1) + '%'})`,
         };
     if (metric === 'CLOSURE')
         return {
             value: String(data.closure.totalClosures),
-            detail: `${data.closure.studentConfirmedCount} confirmed · ${data.closure.autoClosedCount} auto · ${data.closure.adminClosedCount} admin`,
+            detail: `${data.closure.studentConfirmedCount} confirmed · ${data.closure.autoClosedCount} auto · ${data.closure.adminClosedCount} admin · ${data.closure.unknownCount ?? '—'} unknown`,
         };
     return {
         value: String(data.backlog.openCount + data.backlog.inProgressCount),

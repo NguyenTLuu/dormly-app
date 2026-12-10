@@ -1,5 +1,6 @@
+import { FilterChip } from '@/components/SelectionControls';
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { View } from 'react-native';
 
 interface RoomFloorSelectorProps {
     floors: string[];
@@ -13,30 +14,23 @@ export default function RoomFloorSelector({
     onChange,
 }: RoomFloorSelectorProps) {
     return (
-        <View className="bg-white rounded-2xl p-1.5 border border-gray-100 flex-row">
+        <View className="bg-white rounded-2xl p-1.5 border border-gray-100 flex-row flex-wrap gap-[8px]">
             {floors.map((floor) => {
                 const active = selectedFloor === floor;
                 const label = floor === 'All' ? 'All floors' : floor;
 
                 return (
-                    <TouchableOpacity
+                    <FilterChip
                         key={floor}
-                        activeOpacity={0.75}
-                        onPress={() => onChange(floor)}
-                        className="flex-1 rounded-xl py-2.5 items-center"
-                        style={{
-                            backgroundColor: active ? '#EDE9FE' : '#FFFFFF',
+                        label={label}
+                        selected={active}
+                        selectedPalette={{
+                            fill: '#EDE9FE',
+                            ink: '#6B21A8',
+                            border: '#D8B4FE',
                         }}
-                    >
-                        <Text
-                            numberOfLines={1}
-                            adjustsFontSizeToFit
-                            className="text-xs font-bold"
-                            style={{ color: active ? '#7C3AED' : '#64748B' }}
-                        >
-                            {label}
-                        </Text>
-                    </TouchableOpacity>
+                        onPress={() => onChange(floor)}
+                    />
                 );
             })}
         </View>

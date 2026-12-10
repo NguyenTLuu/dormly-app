@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { getMyTransfer } from '@/api/transferApi';
 import { getStayLocations } from '@/api/studentStayApi';
 import { useAuth } from '@/auth/AuthContext';
@@ -8,8 +9,9 @@ import ServicePage, {
 import { useStudentServiceQuery } from '@/hooks/useStudentServiceQuery';
 import { serviceTime } from '@/utils/student-services';
 import { stayLocation } from '@/utils/student-stay';
+import { transferExecutionLabel } from '@/utils/transfer-review';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { TransferBadge } from './MyTransfersScreen';
 
 export default function StudentTransferDetailScreen() {
@@ -24,6 +26,10 @@ export default function StudentTransferDetailScreen() {
         getStayLocations
     );
     const item = query.data;
+    const execution = item && transferExecutionLabel(item);
+    const destination = item?.toRoomId && locations.data
+        ? stayLocation(item.toRoomId, locations.data)
+        : null;
     const room = item?.fromRoomId
         ? stayLocation(item.fromRoomId, locations.data ?? [])
         : null;
@@ -53,7 +59,7 @@ export default function StudentTransferDetailScreen() {
                 />
             ) : null}
             {item ? (
-                <View className="bg-white border border-slate-200 rounded-2xl p-4 gap-4">
+                <View className="bg-white border border-slate-200 rounded-2xl p-4 gap-4 shadow-dormly-card">
                     <TransferBadge status={item.status} />
                     <Text className="text-slate-800 text-lg font-bold">
                         Your reason
@@ -97,12 +103,27 @@ export default function StudentTransferDetailScreen() {
                             >
                                 {item.reviewNote || 'No review note provided.'}
                             </Text>
-                            {item.status === 'APPROVED' ? (
-                                <FeatureInfo>
-                                    The request record does not include a
-                                    destination room. Check Room or Stay &
-                                    contract for your current accommodation.
-                                </FeatureInfo>
+                            {execution ? (
+                                <>
+                                    <FeatureInfo>{execution}</FeatureInfo>
+                                    {item.toRoomId ? (
+                                        <Text className="text-slate-600">
+                                            Destination: {destination
+                                                ? [destination.location, destination.room].filter(Boolean).join(' / ')
+                                                : 'Room name unavailable'}
+                                        </Text>
+                                    ) : null}
+                                    {item.executedAt ? (
+                                        <Text className="text-slate-600">
+                                            Last attempt: {serviceTime(item.executedAt)}
+                                        </Text>
+                                    ) : null}
+                                    {item.executionStatus === 'FAILED' && item.failureReason ? (
+                                        <Text selectable className="text-slate-700">
+                                            {item.failureReason}
+                                        </Text>
+                                    ) : null}
+                                </>
                             ) : null}
                         </>
                     )}
@@ -111,15 +132,16 @@ export default function StudentTransferDetailScreen() {
                     </Text>
                 </View>
             ) : null}
-            <TouchableOpacity
+            <LabeledButton
+                size="compact"
                 accessibilityRole="button"
                 onPress={() => router.push('/room')}
-                className="py-3 items-center"
+                className=" items-center"
             >
-                <Text className="text-blue-700 font-bold">
+                <ButtonLabel className="text-blue-700">
                     View current room
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
         </ServicePage>
     );
 }

@@ -1,3 +1,6 @@
+import { ManagementListTabs } from '@/components/manager-management/ManagementListControls';
+import { FilterChip } from '@/components/SelectionControls';
+import { transferExecutionLabel } from '@/utils/transfer-review';
 import HeaderChrome from '@/components/HeaderChrome';
 import { HeaderLayout } from '@/components/HeaderMotion';
 import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
@@ -39,7 +42,6 @@ import {
     Text,
     TouchableOpacity,
     View,
-    useWindowDimensions,
 } from 'react-native';
 
 type RequestGroup = 'tickets' | 'transfers';
@@ -122,9 +124,22 @@ export default function RequestScreen() {
                         title="Requests"
                         subtitle="Manage tickets and room transfers"
                         rightAction={
-                            group === 'tickets' ? (
+                            <View
+                                pointerEvents={
+                                    group === 'tickets' ? 'auto' : 'none'
+                                }
+                                importantForAccessibility={
+                                    group === 'tickets'
+                                        ? 'auto'
+                                        : 'no-hide-descendants'
+                                }
+                                accessibilityElementsHidden={
+                                    group !== 'tickets'
+                                }
+                                style={{ opacity: group === 'tickets' ? 1 : 0 }}
+                            >
                                 <SlaReportButton />
-                            ) : undefined
+                            </View>
                         }
                     />
                     <HeaderLayout
@@ -132,52 +147,51 @@ export default function RequestScreen() {
                             paddingHorizontal: 16,
                             paddingTop: 8,
                             paddingBottom: 8,
+                            gap: 8,
                             backgroundColor: '#F4FAFD',
                         }}
                     >
-                        <View
-                            accessibilityRole="tablist"
+                        <ManagementListTabs
                             accessibilityLabel="Request groups"
-                            className="bg-white rounded-2xl p-[4px] flex-row gap-[8px] border border-slate-100"
-                        >
-                            <GroupTab
-                                label="Tickets"
-                                icon="ticket-outline"
-                                active={group === 'tickets'}
-                                palette={requestGroupPalette.tickets}
-                                onPress={() => setGroup('tickets')}
-                            />
-                            <GroupTab
-                                label="Transfers"
-                                icon="swap-horizontal-outline"
-                                active={group === 'transfers'}
-                                palette={requestGroupPalette.transfers}
-                                onPress={() => setGroup('transfers')}
-                            />
-                        </View>
+                            value={group}
+                            options={[
+                                {
+                                    value: 'tickets',
+                                    label: 'Tickets',
+                                    tone: 'orange',
+                                    icon: 'ticket-outline',
+                                },
+                                {
+                                    value: 'transfers',
+                                    label: 'Transfers',
+                                    tone: 'blue',
+                                    icon: 'swap-horizontal-outline',
+                                },
+                            ]}
+                            onChange={setGroup}
+                        />
+                        <RequestSearchBar
+                            group={group}
+                            value={searchByGroup[group]}
+                            onChange={(value) =>
+                                setSearchByGroup((current) => ({
+                                    ...current,
+                                    [group]: value,
+                                }))
+                            }
+                        />
                     </HeaderLayout>
                 </HeaderChrome>
                 <HeaderScrollView
                     stickyHeaderIndices={[
-                        2 + (loading ? 1 : 0) + (error ? 1 : 0),
+                        1 + (loading ? 1 : 0) + (error ? 1 : 0),
                     ]}
                     keyboardAware
-                    className="mt-2 px-4"
+                    className="px-4"
                     keyboardShouldPersistTaps="handled"
                     keyboardDismissMode="on-drag"
                     contentContainerStyle={{ paddingBottom: 32 }}
                 >
-                    <RequestSearchBar
-                        group={group}
-                        value={searchByGroup[group]}
-                        onChange={(value) =>
-                            setSearchByGroup((current) => ({
-                                ...current,
-                                [group]: value,
-                            }))
-                        }
-                    />
-
                     <ScrollHeaderFilters>
                         {group === 'tickets' ? (
                             <>
@@ -311,120 +325,7 @@ export default function RequestScreen() {
 }
 
 // Category accents match the operational Dashboard; these are not status colors.
-const requestGroupPalette = {
-    tickets: {
-        accent: '#F97316',
-        tint: '#FFEDD5',
-        selectedIconTint: '#FED7AA',
-        ink: '#9A3412',
-    },
-    transfers: {
-        accent: '#2563EB',
-        tint: '#DBEAFE',
-        selectedIconTint: '#BFDBFE',
-        ink: '#1D4ED8',
-    },
-};
-
-function GroupTab({
-    label,
-    icon,
-    active,
-    palette,
-    onPress,
-}: {
-    label: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    active: boolean;
-    palette: {
-        accent: string;
-        tint: string;
-        selectedIconTint: string;
-        ink: string;
-    };
-    onPress: () => void;
-}) {
-    const [focused, setFocused] = useState(false);
-    const { fontScale } = useWindowDimensions();
-    const stacked = fontScale > 1.3;
-    return (
-        <TouchableOpacity
-            onPress={onPress}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            activeOpacity={0.7}
-            accessibilityRole="tab"
-            accessibilityLabel={label}
-            accessibilityState={{ selected: active }}
-            className="flex-1"
-            style={{
-                minWidth: 0,
-                minHeight: 48,
-                paddingHorizontal: DormlySpacing[8],
-                paddingVertical: DormlySpacing[8],
-                flexDirection: stacked ? 'column' : 'row',
-                justifyContent: 'center',
-                alignItems: 'center',
-                gap: DormlySpacing[8],
-                borderRadius: DormlyRadius.button,
-                backgroundColor: active
-                    ? palette.tint
-                    : DormlyColors.surface.default,
-                borderWidth: 1,
-                borderColor: active
-                    ? palette.ink
-                    : DormlyColors.border.decorative,
-                borderBottomWidth: 3,
-                borderBottomColor: active
-                    ? palette.accent
-                    : DormlyColors.border.decorative,
-                outlineWidth: focused ? 2 : 0,
-                outlineOffset: 2,
-                outlineColor: palette.ink,
-                outlineStyle: 'solid',
-            }}
-        >
-            <View
-                accessible={false}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 8,
-                    backgroundColor: active
-                        ? palette.selectedIconTint
-                        : palette.tint,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                }}
-            >
-                <Ionicons name={icon} size={18} color={palette.accent} />
-            </View>
-            <Text
-                style={[
-                    DormlyTypography.supporting,
-                    {
-                        minWidth: 0,
-                        flexShrink: 1,
-                        color: palette.ink,
-                        fontWeight: active ? '700' : '600',
-                        textAlign: 'center',
-                    },
-                ]}
-            >
-                {label}
-            </Text>
-        </TouchableOpacity>
-    );
-}
-
-const ticketPriorities: ManagerTicket['priority'][] = [
-    'URGENT',
-    'HIGH',
-    'MEDIUM',
-    'LOW',
-];
+const ticketPriorities: ManagerTicket['priority'][] = ['URGENT', 'HIGH', 'MEDIUM', 'LOW'];
 
 function PriorityFilterRow({
     value,
@@ -437,54 +338,35 @@ function PriorityFilterRow({
         <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="mt-3"
+            className="mt-[4px]"
         >
-            <View className="flex-row gap-2">
-                <TouchableOpacity
-                    onPress={() => onChange('ALL')}
-                    className="rounded-full px-3 py-2 border"
-                    style={{
-                        backgroundColor:
-                            value === 'ALL' ? '#E0F2FE' : '#FFFFFF',
-                        borderColor: value === 'ALL' ? '#38BDF8' : '#E2E8F0',
+            <View className="flex-row gap-[8px]">
+                <FilterChip
+                    label="All priorities"
+                    selected={value === 'ALL'}
+                    selectedPalette={{
+                        fill: '#E0F2FE',
+                        ink: '#0369A1',
+                        border: '#38BDF8',
                     }}
-                >
-                    <Text
-                        className="text-xs font-bold"
-                        style={{
-                            color: value === 'ALL' ? '#0369A1' : '#64748B',
-                        }}
-                    >
-                        All priorities
-                    </Text>
-                </TouchableOpacity>
+                    onPress={() => onChange('ALL')}
+                />
                 {ticketPriorities.map((option) => {
                     const palette = priorityPalette(option);
                     const active = value === option;
 
                     return (
-                        <TouchableOpacity
+                        <FilterChip
                             key={option}
-                            onPress={() => onChange(option)}
-                            className="rounded-full px-3 py-2 border"
-                            style={{
-                                backgroundColor: active
-                                    ? palette.background
-                                    : '#FFFFFF',
-                                borderColor: active
-                                    ? palette.border
-                                    : '#E2E8F0',
+                            label={formatLabel(option)}
+                            selected={active}
+                            selectedPalette={{
+                                fill: palette.background,
+                                ink: palette.text,
+                                border: palette.border,
                             }}
-                        >
-                            <Text
-                                className="text-xs font-bold"
-                                style={{
-                                    color: active ? palette.text : '#64748B',
-                                }}
-                            >
-                                {formatLabel(option)}
-                            </Text>
-                        </TouchableOpacity>
+                            onPress={() => onChange(option)}
+                        />
                     );
                 })}
             </View>
@@ -505,21 +387,21 @@ function FilterRow({
         <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="mt-4"
+            className="mt-[4px]"
         >
-            <View className="flex-row gap-2">
+            <View className="flex-row gap-[8px]">
                 {options.map((option) => (
-                    <TouchableOpacity
+                    <FilterChip
                         key={option}
+                        label={formatLabel(option)}
+                        selected={value === option}
+                        selectedPalette={{
+                            fill: '#EFF6FF',
+                            ink: '#1D4ED8',
+                            border: '#93C5FD',
+                        }}
                         onPress={() => onChange(option)}
-                        className={`rounded-full px-3 py-2 border ${value === option ? 'bg-blue-50 border-blue-300' : 'bg-white border-slate-200'}`}
-                    >
-                        <Text
-                            className={`text-xs font-bold ${value === option ? 'text-blue-700' : 'text-slate-600'}`}
-                        >
-                            {formatLabel(option)}
-                        </Text>
-                    </TouchableOpacity>
+                    />
                 ))}
             </View>
         </ScrollView>
@@ -541,42 +423,29 @@ function StatusRow({
         <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="mt-4"
+            className="mt-[4px]"
         >
-            <View className="flex-row gap-2">
+            <View className="flex-row gap-[8px]">
                 {options.map((option) => {
                     const palette = statusPalette(option);
                     const active = value === option;
 
                     return (
-                        <TouchableOpacity
+                        <FilterChip
                             key={option}
-                            onPress={() => onChange(option)}
-                            className="rounded-xl px-3 py-2.5 border"
-                            style={{
-                                backgroundColor: active
-                                    ? palette.solid
-                                    : palette.background,
-                                borderColor: active
-                                    ? palette.solid
-                                    : palette.border,
+                            label={formatLabel(option)}
+                            count={
+                                counts.filter((item) => item.status === option)
+                                    .length
+                            }
+                            selected={active}
+                            selectedPalette={{
+                                fill: palette.solid,
+                                ink: '#FFFFFF',
+                                border: palette.solid,
                             }}
-                        >
-                            <Text
-                                className="text-xs font-bold"
-                                style={{
-                                    color: active ? '#FFFFFF' : palette.text,
-                                }}
-                            >
-                                {formatLabel(option)} ({' '}
-                                {
-                                    counts.filter(
-                                        (item) => item.status === option
-                                    ).length
-                                }
-                                )
-                            </Text>
-                        </TouchableOpacity>
+                            onPress={() => onChange(option)}
+                        />
                     );
                 })}
             </View>
@@ -585,6 +454,7 @@ function StatusRow({
 }
 
 function TransferCard({ item }: { item: ManagerTransfer }) {
+    const execution = transferExecutionLabel(item);
     const router = useRouter();
     return (
         <TouchableOpacity
@@ -595,7 +465,7 @@ function TransferCard({ item }: { item: ManagerTransfer }) {
                 })
             }
             accessibilityRole="button"
-            accessibilityLabel={`Review room transfer ${item.id.slice(0, 8)}`}
+            accessibilityLabel={`Review room transfer ${item.id.slice(0, 8)}, ${formatLabel(item.status)}${execution ? `, ${execution}` : ''}`}
             activeOpacity={0.75}
             style={{
                 borderWidth: 1,
@@ -683,6 +553,11 @@ function TransferCard({ item }: { item: ManagerTransfer }) {
                         >
                             {item.reason}
                         </Text>
+                        {execution ? (
+                            <Text className="text-dormly-supporting text-dormly-text-secondary">
+                                {execution}
+                            </Text>
+                        ) : null}
                     </View>
                 </View>
                 <View

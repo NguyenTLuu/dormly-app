@@ -129,6 +129,7 @@ function harness({
         jsxs: wrapModule.exports.default(realJSX.jsxs),
     };
     const mocks = {
+        '@/components/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
         react: {
             ...React,
             useMemo: (fn) => fn(),
@@ -323,7 +324,7 @@ function textOf(node) {
 }
 function button(h, prefix) {
     const n = h.nodes.find(
-        (n) => n.type === 'TouchableOpacity' && textOf(n).startsWith(prefix)
+        (n) => ['TouchableOpacity', 'Pressable'].includes(n.type) && textOf(n).toLowerCase().startsWith(prefix.toLowerCase())
     );
     assert.ok(n, prefix);
     return n;
@@ -341,18 +342,7 @@ function statusCount(h, value) {
 test('Requests uses Dashboard-colored full-width groups and retains legacy search/filters/SLA/query functions', () => {
     const h = harness();
     assert.equal(h.find('Tickets').props.accessibilityState.selected, true);
-    const iconFills = () =>
-        h.nodes
-            .filter(
-                (n) =>
-                    n.type === 'View' &&
-                    n.props.style?.width === 28 &&
-                    n.props.style?.height === 28
-            )
-            .map((n) => n.props.style.backgroundColor);
-    assert.deepEqual(iconFills(), ['#FED7AA', '#DBEAFE']);
-
-    assert.ok(h.find('Tickets').props.className.includes('flex-1'));
+    assert.equal(h.find('Tickets').props.style.flex, 1);
     assert.equal(h.find('Tickets').props.style.backgroundColor, '#FFEDD5');
     assert.equal(h.find('Tickets').props.style.borderBottomColor, '#F97316');
     assert.equal(h.find('Tickets').props.style.minHeight, 48);
@@ -383,11 +373,11 @@ test('Requests uses Dashboard-colored full-width groups and retains legacy searc
     ]);
     assert.equal(
         h.nodes.find((n) => n.type === 'KeyboardScroll').props.className,
-        'mt-2 px-4'
+        'px-4'
     );
     assert.ok(
         !h.components.some((c) =>
-            ['GroupTabs', 'FilterChip', 'FilterStrip', 'AsyncState'].includes(
+            ['GroupTabs', 'FilterStrip', 'AsyncState'].includes(
                 c.name
             )
         )
@@ -398,12 +388,7 @@ test('Requests uses Dashboard-colored full-width groups and retains legacy searc
     assert.deepEqual(h.calls.splice(0), ['dismiss-keyboard']);
     h.press('Transfers');
     assert.equal(h.find('Transfers').props.style.backgroundColor, '#DBEAFE');
-    assert.deepEqual(iconFills(), ['#FFEDD5', '#BFDBFE']);
-    assert.ok(
-        !h.nodes.some(
-            (n) => n.props.accessibilityLabel === 'Open ticket SLA report'
-        )
-    );
+    assert.ok(h.nodes.some((node) => node.props.accessibilityElementsHidden && node.props.style?.opacity === 0));
     assert.equal(component(h, 'StatusRow').props.value, 'PENDING');
     assert.deepEqual(Array.from(component(h, 'StatusRow').props.options), [
         'PENDING',
@@ -620,25 +605,29 @@ test('Restored transfer cards retain prefix/reason/date/status and original navi
     assert.equal(h.calls.at(-1).params.id, transferData[0].id);
 });
 
-test('Restored filters use compact legacy classes and SLA opts back into legacy presentation', () => {
+test('Filters remain compact and SLA uses header-specific button density', () => {
     const h = harness();
     assert.equal(component(h, 'SlaReportButton').props.variant, undefined);
     assert.equal(
-        h.find('Open ticket SLA report').props.className,
-        'min-h-11 flex-row items-center gap-2 rounded-xl border border-white/40 px-3 py-2'
+        h.find('Open ticket SLA report').props.style.borderColor,
+        'rgba(255, 255, 255, 0.35)'
     );
     assert.equal(
-        button(h, 'URGENT').props.className,
-        'rounded-full px-3 py-2 border'
+        h.find('Open ticket SLA report').props.style.minHeight,
+        36
     );
     assert.equal(
-        button(h, 'OPEN').props.className,
-        'rounded-xl px-3 py-2.5 border'
+        button(h, 'URGENT').props.accessibilityRole,
+        'radio'
     );
-    assert.ok(h.find('Tickets').props.className.includes('flex-1'));
-    assert.ok(h.find('Transfers').props.className.includes('flex-1'));
+    assert.equal(
+        button(h, 'OPEN').props.accessibilityRole,
+        'radio'
+    );
+    assert.equal(h.find('Tickets').props.style.flex, 1);
+    assert.equal(h.find('Transfers').props.style.flex, 1);
     assert.equal(
         h.input().props.className,
-        'min-h-12 flex-1 px-3 py-3 text-sm text-slate-900'
+        'ml-2 min-w-0 flex-1 text-[#1E293B]'
     );
 });

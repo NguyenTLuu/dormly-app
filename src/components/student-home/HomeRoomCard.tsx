@@ -1,16 +1,20 @@
-import { IconButton } from '@/components/ActionButton';
+import { ButtonLabel, LabeledButton, IconButton } from '@/components/ActionButton';
 import { DormlyColors as colors, DormlyTypography } from '@/constants/theme';
 import SectionCard from '@/components/SectionCard';
 import type { StudentRoomOverview } from '@/types/room';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 import HomeQueryFeedback, { type HomeQuery } from './HomeQueryFeedback';
 
 export default function HomeRoomCard({
     query,
+    occupancy,
+    occupancyLoading = false,
 }: {
     query: HomeQuery<StudentRoomOverview>;
+    occupancy?: number;
+    occupancyLoading?: boolean;
 }) {
     const router = useRouter();
     return (
@@ -74,23 +78,25 @@ export default function HomeRoomCard({
                                 color={colors.text.muted}
                             />
                             <Text className="text-dormly-supporting text-dormly-text-secondary">
-                                {query.data.occupancy}{' '}
-                                {query.data.occupancy === 1
-                                    ? 'resident'
-                                    : 'residents'}
+                                {occupancy === undefined
+                                    ? occupancyLoading
+                                        ? 'Loading occupancy…'
+                                        : 'Occupancy unavailable'
+                                    : `${occupancy} ${occupancy === 1 ? 'resident' : 'residents'}`}
                             </Text>
                         </View>
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="standard"
                             accessibilityRole="button"
                             onPress={() =>
                                 router.push('/student-request-details/contract')
                             }
-                            className="min-h-[48px] justify-center"
+                            className=" justify-center"
                         >
-                            <Text className="text-dormly-supporting font-semibold text-dormly-action-on-secondary">
+                            <ButtonLabel className="text-dormly-supporting text-dormly-action-on-secondary">
                                 Stay & contract
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
                 </>
             ) : (

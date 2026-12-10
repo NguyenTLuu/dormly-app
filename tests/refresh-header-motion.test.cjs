@@ -128,7 +128,8 @@ test('Manage manual Refresh retains query ownership and appears beside its list 
                 __esModule: true,
                 default: button,
             },
-            '@/components/manager-dashboard': { ManagerHeader: 'Header' },
+            '@/components/OperationalSearchField': { __esModule: true, default: 'SearchField' },
+        '@/components/manager-dashboard': { ManagerHeader: 'Header' },
             '@/hooks/useDebouncedValue': {
                 __esModule: true,
                 default: (value) => value,
@@ -158,6 +159,8 @@ test('Manage manual Refresh retains query ownership and appears beside its list 
                 ManagementLocationCard: 'LocationCard',
             },
             './ManagementFormControls': { ManagementQueryState: 'QueryState' },
+            '@/auth/AuthContext': { useAuth: () => ({ hasRole: () => true }) },
+            './managementError': { accessError: () => undefined },
             './ManagementFilters': { __esModule: true, default: 'Filters' },
             './ManagementListControls': { ManagementListTabs: 'Tabs' },
             './RoomAssignmentEditor': {

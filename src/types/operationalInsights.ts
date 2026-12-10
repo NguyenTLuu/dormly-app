@@ -2,6 +2,7 @@ import type { ManagerTicket, ManagerTransfer } from '@/api/managerRequestsApi';
 import type { RoomManagementData } from './roomManagement';
 
 export interface AnalyticsOverview {
+    kpis?: { label: string; value: number | string | null; change: number | null; trend: string | null }[];
     totalStudents: number;
     activeTickets: number;
     ticketVolume: { month: string; created: number; resolved: number }[];
@@ -14,7 +15,7 @@ export interface AnalyticsResidents {
 
 export interface AnalyticsOperations {
     statusDistribution: { name: string; value: number }[];
-    resolutionTrends: { month: string; created: number; resolved: number }[];
+    resolutionTrends: { month: string; created: number; resolved: number; days?: number | null }[];
 }
 
 export interface OperationalInsights {

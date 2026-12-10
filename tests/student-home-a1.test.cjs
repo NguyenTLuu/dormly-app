@@ -59,6 +59,7 @@ function home({
         },
     };
     const mocks = {
+        '@/components/incidents/StudentIncidents': { ActiveStudentIncidents: () => null },
         react: {
             ...React,
             useState: (initial) => [
@@ -106,6 +107,7 @@ function home({
         '@/hooks/useMyTickets': { useMyTickets: () => tickets },
         '@/hooks/useStudentRoomOverview': {
             useStudentRoomOverview: () => room,
+            useStudentRoommates: () => query('roommates', []),
         },
         '@/hooks/useStudentServiceQuery': {
             useStudentServiceQuery: (key) =>

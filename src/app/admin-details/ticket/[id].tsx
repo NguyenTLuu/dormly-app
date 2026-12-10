@@ -1,8 +1,14 @@
+import LinkedIncidentButton from '@/components/incidents/LinkedIncidentButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
 import { allowsTicket } from '@/utils/ticket-workflow';
 import TicketHistory from '@/components/ticket-workflow/TicketHistory';
+import {
+    DetailAccordion,
+    DetailTextBlock,
+} from '@/components/ticket-workflow/TicketDetailSections';
+import TicketCommentThread from '@/components/ticket-workflow/TicketCommentThread';
 
 import { addAdminTicketComment, getAdminTicketDetail } from '@/api/adminApi';
 import TicketFiles from '@/components/admin/TicketFiles';
@@ -15,14 +21,7 @@ import { DormlyColors, DormlyTypography } from '@/constants/theme';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-    ActivityIndicator,
-    RefreshControl,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 export default function AdminTicketDetailScreen() {
@@ -158,144 +157,61 @@ export default function AdminTicketDetailScreen() {
                     }
                 >
                     <TicketSummary ticket={item} />
+                    {item.linkedIncident ? <LinkedIncidentButton item={item.linkedIncident} operator /> : null}
+                    <DetailTextBlock
+                        title="Description"
+                        highlightIcon
+                        icon="document-text-outline"
+                        text={item.description || 'No description provided.'}
+                    />
                     <TicketWorkEditor ticket={item} onSaved={refresh} />
-                    <InfoCard title="Description" icon="document-text-outline">
-                        <Text className="text-[#334155] text-sm leading-6">
-                            {item.description || 'No description provided.'}
-                        </Text>
-                    </InfoCard>
-                    <InfoCard
+                    <DetailAccordion
                         title={`Attachments (${item.attachments?.length ?? 0})`}
                         icon="attach-outline"
                     >
-                        <TicketFiles
-                            files={item.attachments ?? []}
-                            onChanged={refresh}
-                        />
-                    </InfoCard>
-                    <InfoCard
+                        {item.attachments?.length ? (
+                            <TicketFiles
+                                files={item.attachments}
+                                presentation="compact"
+                                onChanged={refresh}
+                            />
+                        ) : (
+                            <Text
+                                style={[
+                                    DormlyTypography.supporting,
+                                    { color: DormlyColors.text.muted },
+                                ]}
+                            >
+                                No attachments.
+                            </Text>
+                        )}
+                    </DetailAccordion>
+                    <DetailAccordion
                         title={`Comments (${item.comments?.length ?? 0})`}
                         icon="chatbubble-ellipses-outline"
                     >
-                        {item.comments?.length ? (
-                            item.comments.map((entry) => (
-                                <View
-                                    key={entry.id}
-                                    className="border-b border-slate-100 pb-3 mb-3"
-                                >
-                                    <View className="flex-row items-center">
-                                        <View className="w-9 h-9 rounded-full bg-blue-50 items-center justify-center">
-                                            <Text className="text-blue-600 font-bold">
-                                                {initials(entry.authorName)}
-                                            </Text>
-                                        </View>
-                                        <Text className="text-[#1E293B] text-sm font-bold ml-2">
-                                            {entry.authorName}
-                                        </Text>
-                                        <View
-                                            className={`ml-2 px-2 py-0.5 rounded-full ${entry.internal ? 'bg-blue-50' : 'bg-purple-50'}`}
-                                        >
-                                            <Text
-                                                className={`text-[10px] font-bold ${entry.internal ? 'text-blue-600' : 'text-purple-600'}`}
-                                            >
-                                                {entry.internal
-                                                    ? 'Internal'
-                                                    : 'Student'}
-                                            </Text>
-                                        </View>
-                                    </View>
-                                    <Text className="text-[#334155] text-sm leading-5 mt-2 ml-11">
-                                        {entry.body}
-                                    </Text>
-                                    <TicketFiles
-                                        files={entry.attachments ?? []}
-                                        onChanged={refresh}
-                                    />
-                                    <Text className="text-[#94A3B8] text-[10px] mt-1 ml-11">
-                                        {entry.createdAt
-                                            ? formatDateTime(entry.createdAt)
-                                            : 'Just now'}
-                                    </Text>
-                                </View>
-                            ))
-                        ) : (
-                            <Text className="text-slate-500 text-sm">
-                                No comments yet.
-                            </Text>
-                        )}
-                        {allowsTicket(item, 'COMMENT') && (
-                            <View className="border border-slate-200 rounded-xl mt-1">
-                                <TextInput
-                                    value={comment}
-                                    onChangeText={setComment}
-                                    multiline
-                                    placeholder="Add a comment..."
-                                    placeholderTextColor="#94A3B8"
-                                    className="min-h-20 px-3 py-3 text-[#1E293B]"
-                                    textAlignVertical="top"
-                                />
-                                <View className="p-3 gap-2">
-                                    <TouchableOpacity
-                                        disabled={commentMutation.isPending}
-                                        onPress={() => void pickFiles()}
-                                    >
-                                        <Text className="text-blue-700 font-bold">
-                                            Attach images / PDF (max 5)
-                                        </Text>
-                                    </TouchableOpacity>
-                                    {files.map((file, index) => (
-                                        <TouchableOpacity
-                                            key={file.uri + index}
-                                            disabled={commentMutation.isPending}
-                                            onPress={() =>
-                                                setFiles((current) =>
-                                                    current.filter(
-                                                        (_, position) =>
-                                                            position !== index
-                                                    )
-                                                )
-                                            }
-                                        >
-                                            <Text className="text-slate-600">
-                                                {file.name} · Remove
-                                            </Text>
-                                        </TouchableOpacity>
-                                    ))}
-                                </View>
-                                <View className="flex-row items-center justify-between border-t border-slate-100 px-3 py-2">
-                                    <TouchableOpacity
-                                        onPress={() =>
-                                            setInternal((value) => !value)
-                                        }
-                                        className={`px-2.5 py-1.5 rounded-lg ${internal ? 'bg-blue-50' : 'bg-purple-50'}`}
-                                    >
-                                        <Text
-                                            className={`text-[10px] font-bold ${internal ? 'text-blue-600' : 'text-purple-600'}`}
-                                        >
-                                            {internal
-                                                ? 'Internal comment'
-                                                : 'Student-visible'}
-                                        </Text>
-                                    </TouchableOpacity>
-                                    <TouchableOpacity
-                                        disabled={
-                                            !comment.trim() ||
-                                            commentMutation.isPending
-                                        }
-                                        onPress={() => commentMutation.mutate()}
-                                        className="w-9 h-9 rounded-full bg-blue-600 items-center justify-center"
-                                    >
-                                        <Ionicons
-                                            name="send"
-                                            size={16}
-                                            color="white"
-                                        />
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
-                        )}
-                    </InfoCard>
-                    <TicketHistory id={item.id} />
+                        <TicketCommentThread
+                            comments={item.comments ?? []}
+                            onChanged={refresh}
+                            value={comment}
+                            onChange={setComment}
+                            internal={internal}
+                            onInternalChange={setInternal}
+                            files={files}
+                            onPickFiles={() => void pickFiles()}
+                            onRemoveFile={(index) =>
+                                setFiles((current) =>
+                                    current.filter(
+                                        (_, position) => position !== index
+                                    )
+                                )
+                            }
+                            onSubmit={() => commentMutation.mutate()}
+                            canComment={allowsTicket(item, 'COMMENT')}
+                            pending={commentMutation.isPending}
+                        />
+                    </DetailAccordion>
+                    <TicketHistory id={item.id} presentation="compact" />
                 </HeaderScrollView>
             </View>
         </ScrollHeaderScope>
@@ -305,7 +221,7 @@ export default function AdminTicketDetailScreen() {
 function TicketSummary({ ticket }: { ticket: AdminTicketDetail }) {
     return (
         <View
-            className="bg-white rounded-2xl p-3 mb-4"
+            className="bg-white rounded-2xl p-3 mb-4 shadow-dormly-card"
             style={{
                 borderWidth: 1,
                 borderColor: DormlyColors.status.info,
@@ -367,30 +283,6 @@ function TicketSummary({ ticket }: { ticket: AdminTicketDetail }) {
                     }
                 />
             </View>
-        </View>
-    );
-}
-
-function InfoCard({
-    title,
-    icon,
-    children,
-}: {
-    title: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    children: React.ReactNode;
-}) {
-    return (
-        <View className="bg-white rounded-2xl border border-slate-100 p-4 mb-4">
-            <View className="flex-row items-center mb-3">
-                <View className="w-10 h-10 rounded-full bg-blue-50 items-center justify-center">
-                    <Ionicons name={icon} size={21} color="#2563EB" />
-                </View>
-                <Text className="text-[#1E293B] text-base font-bold ml-3">
-                    {title}
-                </Text>
-            </View>
-            {children}
         </View>
     );
 }
@@ -470,14 +362,6 @@ function StatusChip({ status }: { status: AdminTicketStatus }) {
     );
 }
 
-function initials(name?: string) {
-    return (name || 'User')
-        .split(' ')
-        .map((part) => part[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase();
-}
 function formatDateTime(value: string) {
     return new Intl.DateTimeFormat('en', {
         month: 'short',

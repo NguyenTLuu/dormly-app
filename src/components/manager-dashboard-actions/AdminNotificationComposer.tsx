@@ -1,16 +1,19 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import {
     publishNotification,
     type PublishNotificationInput,
 } from '@/api/notificationApi';
 import FeatureInfo from '@/components/FeatureInfo';
+import FormField from '@/components/FormField';
+import { DormlyTypography as type } from '@/constants/theme';
 import type { NotificationPriority } from '@/data/manager-dashboard-actions';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { toast } from 'sonner-native';
 
-import NotificationPrioritySelector from './NotificationPrioritySelector';
+import NotificationOptionGroup from './NotificationOptionGroup';
 import NotificationRecipientPicker, {
     useNotificationAudience,
 } from './NotificationRecipientPicker';
@@ -18,6 +21,12 @@ import NotificationRecipientPicker, {
 const channelOptions = [
     { id: 'WEBSOCKET', label: 'In-app' },
     { id: 'EMAIL', label: 'Email' },
+] as const;
+
+const priorityChoices = [
+    { value: 'Normal', label: 'Normal', tone: 'info' },
+    { value: 'Important', label: 'Important', tone: 'warning' },
+    { value: 'Emergency', label: 'Emergency', tone: 'danger' },
 ] as const;
 
 export default function AdminNotificationComposer() {
@@ -101,86 +110,67 @@ export default function AdminNotificationComposer() {
                 audience={audience}
                 disabled={pending}
             />
-            <View className="flex-row flex-wrap gap-2">
-                {channelOptions.map(({ id, label }) => (
-                    <TouchableOpacity
-                        key={id}
-                        disabled={pending}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: channels.includes(id) }}
-                        onPress={() =>
-                            setChannels((current) =>
-                                current.includes(id)
-                                    ? current.filter(
-                                          (channel) => channel !== id
-                                      )
-                                    : [...current, id]
-                            )
-                        }
-                        className={
-                            channels.includes(id)
-                                ? 'bg-blue-600 rounded-xl p-2'
-                                : 'bg-slate-100 rounded-xl p-2'
-                        }
-                    >
-                        <Text
-                            className={
-                                channels.includes(id)
-                                    ? 'text-white'
-                                    : 'text-slate-700'
-                            }
-                        >
-                            {label}
-                        </Text>
-                    </TouchableOpacity>
-                ))}
-            </View>
+            <NotificationOptionGroup<
+                PublishNotificationInput['channels'][number]
+            >
+                label="Channels"
+                options={channelOptions.map((option) => ({
+                    value: option.id,
+                    label: option.label,
+                }))}
+                selected={channels}
+                multiple
+                disabled={pending}
+                onChange={(id) =>
+                    setChannels((current) =>
+                        current.includes(id)
+                            ? current.filter((channel) => channel !== id)
+                            : [...current, id]
+                    )
+                }
+            />
             {!!resultMessage && (
                 <Text className="text-amber-800">{resultMessage}</Text>
             )}
-            <View>
-                <Text className="text-slate-600 text-xs font-bold mb-1.5">
-                    Title
-                </Text>
-                <TextInput
-                    value={title}
-                    onChangeText={setTitle}
-                    editable={!pending}
-                    placeholder="Notification title"
-                    className="bg-slate-50 rounded-xl p-3 border border-slate-200"
-                />
-            </View>
-            <View pointerEvents={pending ? 'none' : 'auto'}>
-                <NotificationPrioritySelector
-                    value={priority}
-                    onChange={setPriority}
-                />
-            </View>
-            <View>
-                <Text className="text-slate-600 text-xs font-bold mb-1.5">
-                    Message
-                </Text>
-                <TextInput
-                    value={message}
-                    onChangeText={setMessage}
-                    editable={!pending}
-                    placeholder="Write the notification message"
-                    multiline
-                    textAlignVertical="top"
-                    className="min-h-[90px] bg-slate-50 rounded-xl p-3 border border-slate-200"
-                />
-            </View>
-            <TouchableOpacity
+            <FormField
+                label="Title"
+                value={title}
+                onChangeText={setTitle}
+                editable={!pending}
+                placeholder="Notification title"
+                focusAppearance="border"
+                style={[type.supporting, { minHeight: 48, padding: 12 }]}
+            />
+            <NotificationOptionGroup<NotificationPriority>
+                label="Priority"
+                options={priorityChoices}
+                selected={[priority]}
+                onChange={setPriority}
+                disabled={pending}
+            />
+            <FormField
+                label="Message"
+                value={message}
+                onChangeText={setMessage}
+                editable={!pending}
+                placeholder="Write the notification message"
+                multiline
+                textAlignVertical="top"
+                focusAppearance="border"
+                style={[type.supporting, { minHeight: 90, padding: 12 }]}
+            />
+            <LabeledButton
+                size="form"
                 activeOpacity={0.8}
                 disabled={!canSend}
                 onPress={handlePublish}
-                className={`rounded-xl py-3.5 flex-row items-center justify-center ${canSend ? 'bg-blue-600' : 'bg-blue-300'}`}
+                className={` flex-row items-center justify-center ${canSend ? 'bg-blue-600' : 'bg-blue-300'}`}
             >
                 <Ionicons name="send-outline" size={19} color="white" />
-                <Text className="text-white text-sm font-bold ml-2">
+                <ButtonLabel className="text-white ml-2">
                     {pending ? 'Submitting…' : 'Send notification'}
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }

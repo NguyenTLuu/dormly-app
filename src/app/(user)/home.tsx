@@ -1,3 +1,6 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import { ActiveStudentIncidents } from '@/components/incidents/StudentIncidents';
+import { transferExecutionLabel } from '@/utils/transfer-review';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -33,7 +36,7 @@ import {
     getStudentAcademicProfile,
 } from '@/api/studentProfileApi';
 import { getMyInvoices } from '@/api/studentServicesApi';
-import { useStudentRoomOverview } from '@/hooks/useStudentRoomOverview';
+import { useStudentRoommates, useStudentRoomOverview } from '@/hooks/useStudentRoomOverview';
 import { homeGreeting } from '@/utils/student-home';
 import HomeRoomCard from '@/components/student-home/HomeRoomCard';
 import HomeBills from '@/components/student-home/HomeBills';
@@ -77,6 +80,8 @@ export default function HomeScreen() {
         retry: false,
     });
     const room = useStudentRoomOverview();
+    const assignmentId = room.isError ? undefined : room.data?.assignmentId;
+    const roommates = useStudentRoommates(assignmentId);
     const invoices = useStudentServiceQuery(['invoices'], getMyInvoices);
     const refetchUser = user.refetch,
         refetchAcademic = academic.refetch;
@@ -101,6 +106,7 @@ export default function HomeScreen() {
                 user.refetch(),
                 academic.refetch(),
                 room.refetch(),
+                ...(assignmentId ? [roommates.refetch()] : []),
                 invoices.refetch(),
                 tickets.refetch(),
                 transfers.refetch(),
@@ -228,23 +234,33 @@ export default function HomeScreen() {
                     }
                 >
                     <View className="-mt-2 px-dormly-screen">
-                        <HomeRoomCard query={room} />
+                        <HomeRoomCard
+                            query={room}
+                            occupancy={
+                                roommates.isSuccess
+                                    ? roommates.data.length + 1
+                                    : undefined
+                            }
+                            occupancyLoading={roommates.isLoading}
+                        />
                     </View>
                     {(user.isError || academic.isError) && (
                         <View className="mx-4 mt-dormly-12 rounded-dormly-control bg-amber-50 px-dormly-screen py-dormly-8">
-                            <TouchableOpacity
+                            <LabeledButton
+
+                                size="standard"
                                 accessibilityRole="button"
                                 onPress={() => {
                                     void user.refetch();
                                     void academic.refetch();
                                 }}
-                                className="min-h-[48px] justify-center"
+                                className=" justify-center"
                             >
-                                <Text className="text-dormly-supporting text-amber-800">
+                                <ButtonLabel className="text-dormly-supporting text-amber-800">
                                     Profile could not be refreshed. Tap to
                                     retry.
-                                </Text>
-                            </TouchableOpacity>
+                                </ButtonLabel>
+                            </LabeledButton>
                         </View>
                     )}
                     <View className="px-dormly-screen mt-dormly-section">
@@ -325,6 +341,7 @@ export default function HomeScreen() {
 
                     <View className="px-dormly-screen mt-dormly-section">
                         <SectionHeader title="Your status" />
+                        <ActiveStudentIncidents />
                         <SectionCard variant="grouped">
                             <HomeTicketsStatus query={tickets} />
                             <View className="h-px bg-dormly-border-decorative my-dormly-16" />
@@ -370,7 +387,8 @@ export default function HomeScreen() {
                                         {transfers.isError
                                             ? 'Could not refresh. Tap to retry.'
                                             : latestTransfer
-                                              ? 'View your latest request and review note'
+                                              ? transferExecutionLabel(latestTransfer) ??
+                                                'View your latest request and review note'
                                               : transfers.isLoading
                                                 ? 'Loading requests...'
                                                 : 'View history or create a request'}

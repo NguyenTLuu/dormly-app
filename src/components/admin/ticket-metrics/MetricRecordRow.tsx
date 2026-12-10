@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import type { MetricRecord, TicketMetric } from '@/types/ticketInsights';
 import { ticketLabel, ticketTime } from '@/utils/student-tickets';
 import { Ionicons } from '@expo/vector-icons';
@@ -64,6 +65,28 @@ export default function MetricRecordRow({
             </TouchableOpacity>
             {expanded && (
                 <View className="pb-3 gap-3">
+                    {record.closeReason ? (
+                        <Text>
+                            {ticketLabel(record.closeReason)}
+                            {record.closeNote ? ': ' + record.closeNote : ''}
+                        </Text>
+                    ) : null}
+                    {record.reopenStatus ? (
+                        <Text>Reopen: {ticketLabel(record.reopenStatus)}</Text>
+                    ) : null}
+                    {record.obligationCount != null ? (
+                        <Text>
+                            Obligations breached:{' '}
+                            {record.breachedObligationCount ?? '—'}/
+                            {record.obligationCount}
+                        </Text>
+                    ) : null}
+                    {record.ageBucket ? (
+                        <Text>
+                            Age: {record.ageBucket} ·{' '}
+                            {ticketLabel(record.status ?? '')}
+                        </Text>
+                    ) : null}
                     {record.exclusionReason && (
                         <Text className="text-sm text-slate-600">
                             {ticketLabel(record.exclusionReason)}
@@ -96,7 +119,8 @@ export default function MetricRecordRow({
                                 </Text>
                             </View>
                         ))}
-                    <TouchableOpacity
+                    <LabeledButton
+                        size="compact"
                         accessibilityRole="button"
                         onPress={() =>
                             router.push({
@@ -104,17 +128,17 @@ export default function MetricRecordRow({
                                 params: { id: record.ticketId },
                             })
                         }
-                        className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl bg-blue-50 p-3"
+                        className=" flex-row items-center justify-center gap-2 bg-blue-50 "
                     >
-                        <Text className="text-sm font-semibold text-blue-700">
+                        <ButtonLabel className="text-blue-700">
                             Open ticket
-                        </Text>
+                        </ButtonLabel>
                         <Ionicons
                             name="arrow-forward"
                             size={16}
                             color="#2563EB"
                         />
-                    </TouchableOpacity>
+                    </LabeledButton>
                 </View>
             )}
         </View>

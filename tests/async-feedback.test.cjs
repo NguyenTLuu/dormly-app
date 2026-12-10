@@ -50,6 +50,7 @@ function harness(platform = 'default') {
         '@/constants/theme': theme,
         'expo-router': { useRouter: () => ({}) },
         '@/components/student-requests': { StudentRequestHeader: 'Header' },
+        '@/components/student-requests/StudentRequestHeader': { __esModule: true, default: 'Header' },
         'react-native-safe-area-context': {
             useSafeAreaInsets: () => ({
                 top: 24,
@@ -198,7 +199,7 @@ test('Retry and Clear run only on explicit press, preserve callback identity and
         assert.equal(action.props.accessibilityLabel, props.action.label);
         assert.equal(
             style(action.props.style).minHeight,
-            52
+            40
         );
         action.props.onPress();
     }

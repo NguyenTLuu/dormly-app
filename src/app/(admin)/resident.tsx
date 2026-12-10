@@ -1,3 +1,7 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import HeaderActionButton from '@/components/HeaderActionButton';
+import { DormlyShadow } from '@/constants/theme';
+import SearchField from '@/components/OperationalSearchField';
 import HeaderChrome from '@/components/HeaderChrome';
 import { HeaderLayout } from '@/components/HeaderMotion';
 import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
@@ -9,11 +13,13 @@ import {
     ManagementListTabs,
 } from '@/components/manager-management/ManagementListControls';
 import { useAuth } from '@/auth/AuthContext';
+import { accessError } from '@/components/manager-management/managementError';
 import ResidentAccountEditor from '@/components/manager-management/ResidentAccountEditor';
 import { canManageResidentAccount } from '@/utils/resident-account-form';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
 import {
     getResidentDocuments,
+    getAccountUsers,
     getResidentUsers,
     toggleResidentAccount,
     updateResidentDocumentStatus,
@@ -29,14 +35,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import {
-    ActivityIndicator,
-    Modal,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, Modal, Text, TextInput, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 type ResidentTab = 'accounts' | 'documents';
@@ -75,8 +74,8 @@ export default function ResidentScreen() {
     );
     const queryClient = useQueryClient();
     const users = useQuery({
-        queryKey: ['manager-resident-users'],
-        queryFn: getResidentUsers,
+        queryKey: ['manager-resident-users', isAdmin, session?.userId],
+        queryFn: isAdmin ? getAccountUsers : getResidentUsers,
     });
     const documents = useQuery({
         queryKey: ['manager-resident-documents'],
@@ -91,12 +90,17 @@ export default function ResidentScreen() {
                 queryKey: ['manager-resident-documents'],
             }),
             queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
+            queryClient.invalidateQueries({ queryKey: ['room-management'] }),
+            queryClient.invalidateQueries({ queryKey: ['notification-residents'] }),
             queryClient.invalidateQueries({
                 queryKey: ['inactive-resident-accounts'],
             }),
         ]);
     const toggleAccount = useMutation({
-        mutationFn: toggleResidentAccount,
+        mutationFn: (id: string) => {
+            if (!isAdmin) throw new Error('Administrator access required.');
+            return toggleResidentAccount(id);
+        },
         onSuccess: (user) => {
             toast.success(
                 user.isActive ? 'Account activated' : 'Account deactivated'
@@ -201,26 +205,15 @@ export default function ResidentScreen() {
                                 isAdmin,
                                 session?.userId
                             ) ? (
-                                <TouchableOpacity
-                                    accessibilityRole="button"
+                                <HeaderActionButton
+                                    label="New"
+                                    icon="person-add-outline"
                                     accessibilityLabel="Create account"
-                                    activeOpacity={0.75}
                                     onPress={() => {
                                         if (hasRole('ADMIN'))
                                             setAccountEditor({});
                                     }}
-                                    className="min-h-11 flex-row items-center gap-2 rounded-xl border border-white/40 px-3 py-2"
-                                >
-                                    <Ionicons
-                                        name="person-add-outline"
-                                        size={19}
-                                        color="white"
-                                        accessible={false}
-                                    />
-                                    <Text className="text-white text-sm font-semibold">
-                                        New
-                                    </Text>
-                                </TouchableOpacity>
+                                />
                             ) : undefined
                         }
                     />
@@ -246,6 +239,7 @@ export default function ResidentScreen() {
                             }
                             filters={
                                 <ManagementFilterPanel
+                                    textStyle={{ fontSize: 13, lineHeight: 18 }}
                                     groups={[
                                         {
                                             id: 'account-status',
@@ -292,6 +286,7 @@ export default function ResidentScreen() {
                             }
                             filters={
                                 <ManagementFilterPanel
+                                    textStyle={{ fontSize: 13, lineHeight: 18 }}
                                     tone="purple"
                                     groups={[
                                         {
@@ -355,7 +350,7 @@ export default function ResidentScreen() {
                         <>
                             {users.isLoading ? <Loading /> : null}
                             {users.isError ? (
-                                <LoadError label="Could not load resident accounts." />
+                                <LoadError label={accessError(users.error) ?? "Could not load resident accounts."} />
                             ) : null}
                             <View className="gap-3">
                                 {accountItems.map((user) => (
@@ -377,9 +372,7 @@ export default function ResidentScreen() {
                                                   }
                                                 : undefined
                                         }
-                                        onToggle={() =>
-                                            toggleAccount.mutate(user.id)
-                                        }
+                                        onToggle={isAdmin ? () => toggleAccount.mutate(user.id) : undefined}
                                         onOpen={() =>
                                             router.push({
                                                 pathname:
@@ -405,7 +398,7 @@ export default function ResidentScreen() {
                                 <Loading color="#7C3AED" />
                             ) : null}
                             {documents.isError ? (
-                                <LoadError label="Could not load resident documents." />
+                                <LoadError label={accessError(documents.error) ?? "Could not load resident documents."} />
                             ) : null}
                             <View className="gap-3">
                                 {documentItems.map((document) => (
@@ -504,31 +497,6 @@ function ResidentTabs({
     );
 }
 
-function SearchField({
-    value,
-    onChangeText,
-    placeholder,
-    accent,
-}: {
-    value: string;
-    onChangeText: (value: string) => void;
-    placeholder: string;
-    accent: string;
-}) {
-    return (
-        <View className="bg-white rounded-2xl px-3 py-1.5 border border-slate-100 flex-row items-center">
-            <Ionicons name="search-outline" size={21} color={accent} />
-            <TextInput
-                value={value}
-                onChangeText={onChangeText}
-                placeholder={placeholder}
-                placeholderTextColor="#94A3B8"
-                className="flex-1 ml-2 py-2.5 text-[#1E293B]"
-            />
-        </View>
-    );
-}
-
 function SectionTitle({
     label,
     onRefresh,
@@ -550,6 +518,12 @@ function SectionTitle({
     );
 }
 
+const actionColors = {
+    danger: { backgroundColor: '#FEF2F2', borderColor: '#FECACA', color: '#B91C1C' },
+    success: { backgroundColor: '#DCFCE7', borderColor: '#86EFAC', color: '#166534' },
+    info: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', color: '#1D4ED8' },
+} as const;
+
 function AccountCard({
     user,
     busy,
@@ -559,7 +533,7 @@ function AccountCard({
 }: {
     user: ResidentUser;
     busy: boolean;
-    onToggle: () => void;
+    onToggle?: () => void;
     onOpen: () => void;
     onEditRoles?: () => void;
 }) {
@@ -567,8 +541,16 @@ function AccountCard({
     const status = user.isActive
         ? accountPalette('ACTIVE')
         : accountPalette('INACTIVE');
+    const { color: toggleColor, ...toggleSurface } = user.isActive
+        ? actionColors.danger
+        : actionColors.success;
+    const { color: infoColor, ...infoSurface } = actionColors.info;
+    const showProfile = user.roles.map(normalizeRole).includes('USER');
     return (
-        <View className="bg-white rounded-2xl p-4 border border-slate-100">
+        <View
+            className="bg-white rounded-2xl p-4 border border-slate-100"
+            style={DormlyShadow.listItem}
+        >
             <View className="flex-row items-start">
                 <View className="w-12 h-12 rounded-full bg-blue-50 items-center justify-center">
                     <Ionicons name="person-outline" size={23} color="#2563EB" />
@@ -612,70 +594,56 @@ function AccountCard({
                         ? `Created ${formatDate(user.createdAt)}`
                         : 'Account information'}
                 </Text>
-                <TouchableOpacity
-                    disabled={busy}
-                    onPress={onToggle}
-                    className="rounded-xl px-3 py-2"
-                    style={{
-                        backgroundColor: user.isActive ? '#FEF2F2' : '#DCFCE7',
-                    }}
-                >
-                    <Text
-                        className="text-xs font-bold"
-                        style={{ color: user.isActive ? '#DC2626' : '#15803D' }}
+                {onToggle ? (
+                    <LabeledButton
+                        size="standard"
+                        disabled={busy}
+                        onPress={onToggle}
+                        style={[toggleSurface, busy && { opacity: 0.5 }]}
                     >
-                        {user.isActive ? 'Deactivate' : 'Activate'}
-                    </Text>
-                </TouchableOpacity>
+                        <ButtonLabel style={{ color: toggleColor }}>
+                            {user.isActive ? 'Deactivate' : 'Activate'}
+                        </ButtonLabel>
+                    </LabeledButton>
+                ) : null}
             </View>
-            {onEditRoles ? (
-                <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={`Edit roles for ${user.fullName || user.email}`}
-                    activeOpacity={0.7}
-                    onPress={onEditRoles}
-                    className="min-h-11 rounded-xl border border-blue-200 px-3 py-2.5 mt-3"
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8,
-                    }}
-                >
-                    <Ionicons
-                        name="shield-checkmark-outline"
-                        size={18}
-                        color="#1D4ED8"
-                        accessible={false}
-                    />
-                    <Text
-                        className="text-blue-700 font-bold"
-                        style={{
-                            fontSize: 14,
-                            lineHeight: 20,
-                            textAlign: 'center',
-                        }}
-                    >
-                        Edit roles
-                    </Text>
-                </TouchableOpacity>
-            ) : null}
-            {user.roles.map(normalizeRole).includes('USER') ? (
-                <TouchableOpacity
-                    onPress={onOpen}
-                    className="items-center rounded-xl bg-blue-50 py-2.5 mt-3"
-                >
-                    <Text
-                        className="text-blue-700 font-bold"
-                        style={{
-                            fontSize: 14,
-                            lineHeight: 20,
-                            textAlign: 'center',
-                        }}
-                    >
-                        View resident profile
-                    </Text>
-                </TouchableOpacity>
+            {onEditRoles || showProfile ? (
+                <View className="mt-3 flex-row gap-2">
+                    {onEditRoles ? (
+                        <LabeledButton
+                            size="standard"
+                            accessibilityLabel={`Edit roles for ${user.fullName || user.email}`}
+                            activeOpacity={0.7}
+                            onPress={onEditRoles}
+                            style={{
+                                flex: 1,
+                                flexDirection: 'row',
+                                justifyContent: 'center',
+                                gap: 6,
+                                borderColor: infoSurface.borderColor,
+                            }}
+                        >
+                            <Ionicons
+                                name="shield-checkmark-outline"
+                                size={18}
+                                color={infoColor}
+                                accessible={false}
+                            />
+                            <ButtonLabel style={{ color: infoColor }}>Edit roles</ButtonLabel>
+                        </LabeledButton>
+                    ) : null}
+                    {showProfile ? (
+                        <LabeledButton
+                            size="standard"
+                            onPress={onOpen}
+                            style={{ ...infoSurface, flex: 1 }}
+                        >
+                            <ButtonLabel style={{ color: infoColor }}>
+                                View resident profile
+                            </ButtonLabel>
+                        </LabeledButton>
+                    ) : null}
+                </View>
             ) : null}
         </View>
     );
@@ -697,8 +665,15 @@ function DocumentCard({
     onReject: () => void;
 }) {
     const status = documentStatusPalette(document.status);
+    const { color: infoColor, ...infoSurface } = actionColors.info;
+    const { color: rejectColor, ...rejectSurface } = actionColors.danger;
+    const { color: approveColor, ...approveSurface } = actionColors.success;
+    const reviewDisabled = busy || !reviewed;
     return (
-        <View className="bg-white rounded-2xl p-4 border border-slate-100">
+        <View
+            className="bg-white rounded-2xl p-4 border border-slate-100"
+            style={DormlyShadow.listItem}
+        >
             <View className="flex-row items-start">
                 <View className="w-11 h-11 rounded-xl bg-purple-50 items-center justify-center">
                     <Ionicons
@@ -707,7 +682,7 @@ function DocumentCard({
                         color="#7C3AED"
                     />
                 </View>
-                <View className="flex-1 ml-3">
+                <View className="ml-3 min-w-0 flex-1">
                     <Text className="text-[#1E293B] text-base font-bold">
                         {document.residentName}
                     </Text>
@@ -718,22 +693,24 @@ function DocumentCard({
                         {formatLabel(document.documentType)}
                     </Text>
                 </View>
-                <Badge label={formatLabel(document.status)} palette={status} />
+                <View className="ml-2 max-w-[48%] items-end gap-1">
+                    <Badge label={formatLabel(document.status)} palette={status} />
+                    <LabeledButton
+                        size="compact"
+                        onPress={onView}
+                        accessibilityLabel={`View ${formatLabel(document.documentType)} for ${document.residentName}`}
+                        style={{ ...infoSurface, alignSelf: 'flex-end', flexDirection: 'row', gap: 6 }}
+                    >
+                        <Ionicons name="eye-outline" size={18} color={infoColor} accessible={false} />
+                        <ButtonLabel style={{ color: infoColor }}>View file</ButtonLabel>
+                    </LabeledButton>
+                </View>
             </View>
             {document.rejectReason ? (
                 <Text className="text-red-700 text-xs font-semibold bg-red-50 rounded-xl p-2.5 mt-3">
                     Reason: {document.rejectReason}
                 </Text>
             ) : null}
-            <TouchableOpacity
-                onPress={onView}
-                accessibilityRole="button"
-                accessibilityLabel={`View ${formatLabel(document.documentType)} for ${document.residentName}`}
-                className="mt-4 rounded-xl bg-blue-50 px-4 py-3 flex-row items-center justify-center gap-2"
-            >
-                <Ionicons name="eye-outline" size={18} color="#1D4ED8" />
-                <Text className="text-blue-700 font-bold">View file</Text>
-            </TouchableOpacity>
             {document.status === 'PENDING' && !reviewed ? (
                 <Text className="text-amber-700 text-xs mt-2">
                     View the file before making a review decision.
@@ -747,24 +724,26 @@ function DocumentCard({
                 </Text>
                 {document.status === 'PENDING' ? (
                     <View className="flex-row gap-2">
-                        <TouchableOpacity
-                            disabled={busy || !reviewed}
+                        <LabeledButton
+                            size="standard"
+                            disabled={reviewDisabled}
                             onPress={onReject}
-                            className={`rounded-xl bg-red-50 px-3 py-2 ${busy || !reviewed ? 'opacity-40' : ''}`}
+                            style={[rejectSurface, reviewDisabled && { opacity: 0.5 }]}
                         >
-                            <Text className="text-red-600 text-xs font-bold">
+                            <ButtonLabel style={{ color: rejectColor }}>
                                 Reject
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                            disabled={busy || !reviewed}
+                            </ButtonLabel>
+                        </LabeledButton>
+                        <LabeledButton
+                            size="standard"
+                            disabled={reviewDisabled}
                             onPress={onApprove}
-                            className={`rounded-xl bg-emerald-50 px-3 py-2 ${busy || !reviewed ? 'opacity-40' : ''}`}
+                            style={[approveSurface, reviewDisabled && { opacity: 0.5 }]}
                         >
-                            <Text className="text-emerald-700 text-xs font-bold">
+                            <ButtonLabel style={{ color: approveColor }}>
                                 Approve
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
                 ) : null}
             </View>
@@ -834,31 +813,31 @@ function RejectDocumentModal({
                         placeholder="Rejection reason"
                         placeholderTextColor="#94A3B8"
                         multiline
-                        className="mt-4 min-h-24 rounded-2xl bg-slate-50 border border-slate-200 px-3 py-3 text-[#1E293B]"
+                        className="mt-4 min-h-24 bg-slate-50 border border-slate-200 px-3 text-[#1E293B] dormly-input-text rounded-dormly-input"
                         textAlignVertical="top"
                     />
                     <View className="flex-row gap-3 mt-4">
-                        <TouchableOpacity
+                        <LabeledButton size="form" layoutClassName="flex-1"
                             onPress={() => {
                                 setReason('');
                                 onClose();
                             }}
-                            className="flex-1 rounded-xl border border-slate-200 py-3 items-center"
+                            className=" border-slate-200 items-center"
                         >
-                            <Text className="text-slate-600 font-bold">
+                            <ButtonLabel className="text-slate-600">
                                 Cancel
-                            </Text>
-                        </TouchableOpacity>
-                        <TouchableOpacity
+                            </ButtonLabel>
+                        </LabeledButton>
+                        <LabeledButton size="standard" layoutClassName="flex-1"
                             disabled={busy || !reason.trim()}
                             onPress={() => {
                                 onConfirm(reason.trim());
                                 setReason('');
                             }}
-                            className="flex-1 rounded-xl bg-red-600 py-3 items-center"
+                            className=" bg-red-600 items-center"
                         >
-                            <Text className="text-white font-bold">Reject</Text>
-                        </TouchableOpacity>
+                            <ButtonLabel className="text-white">Reject</ButtonLabel>
+                        </LabeledButton>
                     </View>
                 </ScrollView>
             </View>

@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { recordInvoicePayment } from '@/api/adminApi';
 import { useAuth } from '@/auth/AuthContext';
 import {
@@ -144,25 +145,27 @@ export default function InvoicePaymentForm({
                     {error}
                 </Text>
             )}
-            <TouchableOpacity
+            <LabeledButton
+                size="form"
                 accessibilityRole="button"
                 disabled={payment.isPending}
                 onPress={submit}
-                className="bg-blue-600 rounded-xl p-4 items-center"
+                className="bg-blue-600 items-center"
             >
-                <Text className="text-white font-bold">
+                <ButtonLabel className="text-white">
                     {payment.isPending
                         ? 'Recording…'
                         : 'Confirm money received'}
-                </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
+                </ButtonLabel>
+            </LabeledButton>
+            <LabeledButton
+                size="form"
                 disabled={payment.isPending}
                 onPress={onClose}
-                className="p-3 items-center"
+                className="items-center"
             >
-                <Text className="text-slate-600">Cancel</Text>
-            </TouchableOpacity>
+                <ButtonLabel className="text-slate-600">Cancel</ButtonLabel>
+            </LabeledButton>
         </ManagementSheet>
     );
 }

@@ -1,3 +1,4 @@
+import { useAuth } from '@/auth/AuthContext';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -12,6 +13,7 @@ import {
     SectionTitle,
 } from '@/components/manager-dashboard';
 import SectionCard from '@/components/SectionCard';
+import { DormlyTypography } from '@/constants/theme';
 import { useAppNotifications } from '@/contexts/AppNotificationsContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
@@ -24,11 +26,18 @@ import {
     Text,
     TouchableOpacity,
     View,
+    useWindowDimensions,
 } from 'react-native';
 
+const captionText = { ...DormlyTypography.caption, fontSize: 12, lineHeight: 16 };
+const sectionText = { ...DormlyTypography.supporting, fontWeight: '600' } as const;
+
 export default function Dashboard() {
+    const isAdmin = useAuth().hasRole('ADMIN');
     const router = useRouter();
     const inbox = useAppNotifications();
+    const { width, fontScale } = useWindowDimensions();
+    const stackMetrics = width < 360 || fontScale > 1.3;
     const tickets = useQuery({
         queryKey: ['manager-tickets'],
         queryFn: getManagerTickets,
@@ -90,7 +99,10 @@ export default function Dashboard() {
                                 />
                                 {inbox.unread > 0 ? (
                                     <View className="absolute top-1 right-1 rounded-full bg-red-500 px-1">
-                                        <Text className="text-white text-[9px]">
+                                        <Text
+                                            className="text-white"
+                                            style={captionText}
+                                        >
                                             {inbox.unread}
                                         </Text>
                                     </View>
@@ -119,14 +131,20 @@ export default function Dashboard() {
                         {loading ? (
                             <View className="bg-white rounded-2xl p-8 items-center">
                                 <ActivityIndicator color="#2563EB" />
-                                <Text className="text-slate-500 text-sm mt-3">
+                                <Text
+                                    className="text-slate-500 mt-3"
+                                    style={DormlyTypography.navigation}
+                                >
                                     Loading operational data...
                                 </Text>
                             </View>
                         ) : null}
                         {error ? (
                             <View className="bg-red-50 border border-red-100 rounded-2xl p-4">
-                                <Text className="text-red-700 font-semibold">
+                                <Text
+                                    className="text-red-700"
+                                    style={DormlyTypography.status}
+                                >
                                     Could not load tickets or transfer requests.
                                     Ticket APIs require an ADMIN or STAFF
                                     backend role.
@@ -135,9 +153,12 @@ export default function Dashboard() {
                         ) : null}
                         {!loading && !error ? (
                             <>
-                                <View className="flex-row gap-3">
+                                <View
+                                    className={stackMetrics ? 'gap-3' : 'flex-row gap-3'}
+                                >
                                     <MetricTile
-                                        className="flex-1"
+                                        compactTypography
+                                        className={stackMetrics ? 'w-full' : 'flex-1'}
                                         label="Open tickets"
                                         value={String(summary.openTickets)}
                                         caption={`${summary.pendingTickets} pending · ${summary.activeTickets} in progress`}
@@ -146,7 +167,8 @@ export default function Dashboard() {
                                         bgColor="#FFEDD5"
                                     />
                                     <MetricTile
-                                        className="flex-1"
+                                        compactTypography
+                                        className={stackMetrics ? 'w-full' : 'flex-1'}
                                         label="Pending transfers"
                                         value={String(summary.pendingTransfers)}
                                         caption={`${summary.approvedTransfers} approved`}
@@ -158,6 +180,7 @@ export default function Dashboard() {
                                 <SectionCard>
                                     <SectionTitle
                                         title="Requests"
+                                        textStyle={sectionText}
                                         icon="clipboard-outline"
                                     />
                                     <DetailLinkCard
@@ -182,6 +205,7 @@ export default function Dashboard() {
                         <SectionCard>
                             <SectionTitle
                                 title="Statistics"
+                                textStyle={sectionText}
                                 icon="bar-chart-outline"
                             />
                             <DetailLinkCard
@@ -212,6 +236,7 @@ export default function Dashboard() {
                         <SectionCard>
                             <SectionTitle
                                 title="Billing"
+                                textStyle={sectionText}
                                 icon="receipt-outline"
                             />
                             <DetailLinkCard
@@ -226,6 +251,7 @@ export default function Dashboard() {
                         <SectionCard>
                             <SectionTitle
                                 title="Administration"
+                                textStyle={sectionText}
                                 icon="shield-checkmark-outline"
                             />
                             <DetailLinkCard
@@ -237,6 +263,14 @@ export default function Dashboard() {
                                 rightText="Open"
                             />
                             <DetailLinkCard
+                                href="/manager-dashboard-details/incidents"
+                                title="Incidents"
+                                subtitle="Manage disruptions and resident updates"
+                                icon="warning-outline"
+                                accentColor="#B45309"
+                                rightText="Open"
+                            />
+                            <DetailLinkCard
                                 href="/manager-dashboard-details/noticeboard"
                                 title="Noticeboard"
                                 subtitle="Read public notices; Admins can publish and delete"
@@ -244,14 +278,16 @@ export default function Dashboard() {
                                 accentColor="#D97706"
                                 rightText="Open"
                             />
-                            <DetailLinkCard
-                                href="/manager-dashboard-details/account-requests"
-                                title="Account activation"
-                                subtitle="Review and activate inactive residents"
-                                icon="person-add-outline"
-                                accentColor="#7C3AED"
-                                rightText="Review"
-                            />
+                            {isAdmin ? (
+                                <DetailLinkCard
+                                    href="/manager-dashboard-details/account-requests"
+                                    title="Account activation"
+                                    subtitle="Review and activate inactive residents"
+                                    icon="person-add-outline"
+                                    accentColor="#7C3AED"
+                                    rightText="Review"
+                                />
+                            ) : null}
                         </SectionCard>
                     </View>
                 </HeaderScrollView>

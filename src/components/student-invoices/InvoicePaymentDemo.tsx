@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import type { StudentInvoice } from '@/types/studentServices';
 import { formatVnd, invoiceStatus } from '@/utils/student-services';
 import { Ionicons } from '@expo/vector-icons';
@@ -104,16 +105,17 @@ export default function InvoicePaymentDemo({
                     This invoice is not awaiting payment.
                 </Text>
             )}
-            <TouchableOpacity
+            <LabeledButton
+                size="form"
                 accessibilityRole="button"
                 disabled={!available}
                 onPress={() => setFinished((value) => !value)}
-                className={`rounded-xl p-4 items-center ${available ? 'bg-blue-600' : 'bg-slate-300'}`}
+                className={` items-center ${available ? 'bg-blue-600' : 'bg-slate-300'}`}
             >
-                <Text className="text-white font-bold">
+                <ButtonLabel className="text-white">
                     {finished ? 'Reset demo' : 'Simulate payment (demo)'}
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }

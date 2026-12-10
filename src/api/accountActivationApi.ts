@@ -1,6 +1,6 @@
 import type { ApiResponse } from '@/types/api';
 import type { ResidentAcademicProfile } from '@/types/residentProfile';
-import { getResidentUsers, toggleResidentAccount } from './managerResidentApi';
+import { getResidentDirectory, toggleResidentAccount } from './managerResidentApi';
 import { axiosClient } from './axiosClient';
 
 export interface InactiveResidentAccount {
@@ -12,15 +12,9 @@ export interface InactiveResidentAccount {
     createdAt: string | null;
 }
 
-function isResident(roles: string[]): boolean {
-    return roles.some(
-        (role) => role.replace(/^ROLE_/i, '').toUpperCase() === 'USER'
-    );
-}
-
 export async function getInactiveResidentAccounts(): Promise<InactiveResidentAccount[]> {
     const [users, profilesResponse] = await Promise.all([
-        getResidentUsers(),
+        getResidentDirectory(),
         axiosClient.get<ApiResponse<ResidentAcademicProfile[]>>(
             '/api/users/profile/student-profiles'
         ),
@@ -30,7 +24,7 @@ export async function getInactiveResidentAccounts(): Promise<InactiveResidentAcc
     );
 
     return users
-        .filter((user) => !user.isActive && isResident(user.roles))
+        .filter((user) => !user.isActive)
         .filter((user) => profiles.has(user.id))
         .map((user) => {
             const profile = profiles.get(user.id);
@@ -50,8 +44,8 @@ export async function getInactiveResidentAccounts(): Promise<InactiveResidentAcc
 
 export async function activateResidentAccount(id: string): Promise<void> {
     // The backend only has a toggle endpoint, so check the latest state first.
-    const user = (await getResidentUsers()).find((item) => item.id === id);
-    if (!user || user.isActive || !isResident(user.roles)) {
+    const user = (await getResidentDirectory()).find((item) => item.id === id);
+    if (!user || user.isActive) {
         throw new Error('This account is no longer eligible for activation. Refresh the list.');
     }
     const updated = await toggleResidentAccount(id);

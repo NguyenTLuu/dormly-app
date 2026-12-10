@@ -20,7 +20,7 @@ export default function StudentStatCard({
     suffix,
 }: StudentStatCardProps) {
     return (
-        <View className="flex-1 bg-white rounded-2xl p-3 border border-gray-100 shadow-xl">
+        <View className="flex-1 bg-white rounded-2xl p-3 border border-gray-100 shadow-dormly-card">
             <View className="flex-row items-center">
                 <View
                     className="w-9 h-9 rounded-xl items-center justify-center mr-2"

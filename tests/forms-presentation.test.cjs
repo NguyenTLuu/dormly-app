@@ -13,13 +13,15 @@ test('contained field focus stays inside a stable border and preserves error pri
         label: 'Email',
         value: 'kept@example.com',
         focusAppearance: 'border',
+        leadingIcon: React.createElement('LeadingFieldIcon'),
     };
     let tree = h.render(Field, props);
+    assert.ok(nodes(tree).some((node) => node.type === 'LeadingFieldIcon'));
     const border = (tree) =>
         nodes(tree).find((n) => style(n.props.style).borderWidth === 1);
     assert.equal(
         style(border(tree).props.style).borderColor,
-        tokens.DormlyColors.border.control
+        tokens.DormlyColors.border.decorative
     );
     nodes(tree)
         .find((n) => n.type === 'TextInput')
@@ -50,7 +52,7 @@ test('contained field focus stays inside a stable border and preserves error pri
     assert.equal(style(border(tree).props.style).borderWidth, 1);
     assert.equal(
         style(border(tree).props.style).borderColor,
-        tokens.DormlyColors.border.control
+        tokens.DormlyColors.border.decorative
     );
 });
 
@@ -74,6 +76,7 @@ test('sheet title/header overrides are opt-in and retain keyboard scroll and bus
             fontSize: 20,
         },
         headerStyle: { borderBottomWidth: 1 },
+        fixedHeight: '88%',
     });
     assert.equal(style(title(current).props.style).fontSize, 20);
     assert.equal(
@@ -84,6 +87,16 @@ test('sheet title/header overrides are opt-in and retain keyboard scroll and bus
         nodes(current).some((n) => style(n.props.style).borderBottomWidth === 1)
     );
     assert.ok(nodes(current).some((n) => n.type === 'KeyboardScrollView'));
+    assert.equal(
+        nodes(current).find((n) => n.props.accessibilityViewIsModal).props.style
+            .height,
+        '88%'
+    );
+    assert.equal(
+        nodes(current).find((n) => n.type === 'KeyboardScrollView').props.style
+            .flex,
+        1
+    );
     current.props.onRequestClose();
     assert.equal(closes, 0);
     assert.equal(
@@ -120,18 +133,21 @@ function harness(platform = 'default') {
     const mocks = {
         react,
         'react/jsx-runtime': require('react/jsx-runtime'),
-        'react-native': Object.fromEntries(
-            [
-                'View',
-                'Text',
-                'TextInput',
-                'ScrollView',
-                'Modal',
-                'Pressable',
-                'TouchableOpacity',
-                'ActivityIndicator',
-            ].map((name) => [name, name])
-        ),
+        'react-native': {
+            useWindowDimensions: () => ({ width: 390, fontScale: 1 }),
+            ...Object.fromEntries(
+                [
+                    'View',
+                    'Text',
+                    'TextInput',
+                    'ScrollView',
+                    'Modal',
+                    'Pressable',
+                    'TouchableOpacity',
+                    'ActivityIndicator',
+                ].map((name) => [name, name])
+            ),
+        },
         '@expo/vector-icons': { Ionicons: 'Icon', Entypo: 'Icon' },
         '@/constants/theme': theme,
         'react-native-safe-area-context': {
@@ -234,7 +250,7 @@ test('ManagementInput preserves legacy native refs/events/style and class preced
     assert.equal(input.props.selection, selection);
     assert.equal(
         input.props.className,
-        'rounded-xl border border-slate-200 p-3 text-slate-800'
+        'border border-slate-200 px-3 text-slate-800 dormly-input-text dormly-input-frame'
     );
     assert.deepEqual(events, []);
     input.props.onChangeText('Updated');
@@ -278,11 +294,12 @@ for (const platform of ['default', 'ios']) {
             assert.equal(input.props[key], value, key);
         assert.equal(input.props.className, 'test-class');
         assert.equal(style(input.props.style).marginTop, 4);
-        assert.equal(style(input.props.style).minHeight, 52);
-        assert.equal(
-            style(input.props.style).fontSize,
-            h.theme.DormlyTypography.body.fontSize
-        );
+        const frame = nodes(tree).find((node) => style(node.props.style).borderWidth === 1);
+        assert.equal(style(frame.props.style).minHeight, 50);
+        assert.equal(style(frame.props.style).borderRadius, 16);
+        assert.equal(style(input.props.style).fontSize, 14);
+        assert.equal(style(input.props.style).lineHeight, 20);
+        assert.equal(style(input.props.style).paddingVertical, 14);
         assert.equal(style(input.props.style).height, undefined);
         assert.equal(input.props.value, 'A long original string');
         assert.equal(input.props.accessibilityLabel, `${label} (required)`);
@@ -469,6 +486,33 @@ test('Choice legacy/Everyday retain exact search, selection and callback contrac
                 .filter((node) => node.props.accessibilityRole === 'radio')
                 .every((node) => node.props.disabled)
         );
+        if (variant === 'everyday') {
+            const rowStyle = rows[0].props.style({ pressed: false });
+            const compact = h.render(ManagementChoice, {
+                ...props,
+                compact: true,
+            });
+            const compactRow = nodes(compact).find(
+                (node) => node.props.accessibilityRole === 'radio'
+            );
+            const compactField = nodes(compact).find(
+                (node) => node.type === 'TextInput'
+            );
+            assert.equal(rowStyle.minHeight, 52);
+            assert.equal(
+                compactRow.props.style({ pressed: false }).minHeight,
+                48
+            );
+            assert.equal(
+                compactRow.props.style({ pressed: false }).paddingVertical,
+                6
+            );
+            assert.equal(
+                Object.assign({}, ...compactField.props.style.flat())
+                    .paddingVertical,
+                14
+            );
+        }
     }
 });
 

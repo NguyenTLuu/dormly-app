@@ -13,7 +13,7 @@ export async function getMyTransfers(
     userId: string
 ): Promise<StudentTransfer[]> {
     if (!userId) throw new Error('Sign in to view transfer requests.');
-    // Backend has no self-scoped read endpoint. Never cache the unfiltered response.
+    // Backend scopes this collection to the signed-in student. Keep the ownership check before caching.
     const { data } = await axiosClient.get<ApiResponse<StudentTransfer[]>>(
         '/api/transfer-request'
     );

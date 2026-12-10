@@ -13,7 +13,7 @@ function load(file, mocks = {}) {
         vm.runInNewContext(source, { module, exports: module.exports, FormData, Blob, fetch: async () => ({ok: true, blob: async () => new Blob(['evidence'], {type: 'image/png'})}), require(name) {
             if (name in mocks) return mocks[name];
             if (name === '@/components/FormSheet') return {__esModule: true, default: ({title, children, footer}) => React.createElement('section', {'data-modal': title}, children, footer)};
-            if (name === '@/components/ActionButton') return {__esModule: true, default: ({label, onPress, disabled}) => React.createElement('button', {onClick: onPress, disabled}, label)};
+            if (name === '@/components/ActionButton') return {__esModule: true, LabeledButton: function LabeledButton({onPress, children, disabled}) { return React.createElement('button', {onClick: onPress, disabled}, children); }, ButtonLabel: ({children}) => children, default: ({label, onPress, disabled}) => React.createElement('button', {onClick: onPress, disabled}, label)};
             if (name === '@/components/FormField') return {__esModule: true, default: ({label, value}) => React.createElement('label', null, label, React.createElement('textarea', {value, readOnly: true}))};
 
             if (name === '@expo/vector-icons') return {Ionicons: () => null};
@@ -172,7 +172,7 @@ test('actual timeout recovery replays the original command even after a backgrou
     function text(element) { if (typeof element === 'string') return element; if (!element?.props) return ''; return [element.props.children].flat(Infinity).map(text).join(''); }
     function button(element, label) {
         if (!element?.props) return undefined;
-        if (element.type === 'Button' && text(element) === label) return element;
+        if ((element.type === 'Button' || element.type?.name === 'LabeledButton') && text(element) === label) return element;
         return [element.props.children].flat(Infinity).map(child => button(child, label)).find(Boolean);
     }
     button(render(), 'Confirm completed work').props.onPress();
@@ -256,7 +256,7 @@ test('manager actions open a modal, submit through the same command path, and ke
     modal = nodes(render()).find(n => n.type?.name === 'TicketActionModal');
     assert.ok(modal.props.recovery); assert.equal(modal.props.busy, true);
     modal.props.onClose(); assert.ok(!nodes(render()).some(n => n.type?.name === 'TicketActionModal'));
-    const retry = nodes(render()).find(n => n.type === 'Button' && nodes(n).some(child => child.props.children === 'Retry previous submission'));
+    const retry = nodes(render()).find(n => (n.type === 'Button' || n.type?.name === 'LabeledButton') && nodes(n).some(child => child.props.children === 'Retry previous submission'));
     assert.ok(retry, 'closing an uncertain modal keeps recovery available in the panel');
     retry.props.onPress(); assert.equal(sent.length, 2); assert.equal(sent[1], sent[0]);
     await options.onSuccess({replayed: true}); options.onSettled();

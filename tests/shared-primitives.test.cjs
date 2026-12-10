@@ -44,7 +44,7 @@ test('SectionCard opt-in classes compile to approved native dimensions', async (
     }
 });
 
-function harness(platform = 'default') {
+function harness(platform = 'default', fontScale = 1) {
     const states = [];
     let cursor = 0;
     const cache = new Map();
@@ -71,8 +71,8 @@ function harness(platform = 'default') {
     const mocks = {
         react,
         'react/jsx-runtime': require('react/jsx-runtime'),
-        'react-native': Object.fromEntries(
-            [
+        'react-native': {
+            ...Object.fromEntries([
                 'View',
                 'Text',
                 'TextInput',
@@ -81,8 +81,9 @@ function harness(platform = 'default') {
                 'Pressable',
                 'TouchableOpacity',
                 'ActivityIndicator',
-            ].map((name) => [name, name])
-        ),
+            ].map((name) => [name, name])),
+            useWindowDimensions: () => ({ width: 390, fontScale }),
+        },
         '@expo/vector-icons': { Ionicons: 'Icon', Entypo: 'Icon' },
         '@/constants/theme': theme,
         'react-native-safe-area-context': {
@@ -157,6 +158,26 @@ function textNodes(tree) {
     return nodes(tree).filter((node) => node.type === 'Text');
 }
 const root = 'src/components/';
+
+test('Header actions preserve their appearance and touch target and grow for accessibility text', () => {
+    for (const fontScale of [1, 1.5]) {
+        const h = harness('ios', fontScale);
+        const HeaderActionButton = h.load(root + 'HeaderActionButton.tsx').default;
+        const onPress = () => {};
+        const tree = h.render(HeaderActionButton, { label: 'Metrics', icon: 'stats-chart-outline', onPress });
+        const button = nodes(tree).find((node) => node.type === 'TouchableOpacity');
+        assert.equal(tree.props.style.minHeight, 48);
+        assert.equal(button.props.style.minHeight, 36);
+        assert.equal(button.props.style.minWidth, 72);
+        assert.equal(button.props.style.maxWidth, fontScale === 1 ? 100 : 326);
+        assert.equal(button.props.style.gap, 6);
+        assert.equal(button.props.hitSlop.top, 6);
+        assert.equal(button.props.onPress, onPress);
+        assert.equal(nodes(tree).find((node) => node.type === 'Icon').props.size, 16);
+        assert.equal(style(textNodes(tree)[0].props.style).fontSize, 13);
+        assert.equal(textNodes(tree)[0].props.numberOfLines, undefined);
+    }
+});
 
 for (const platform of ['default', 'ios']) {
     test(`${platform}: button variants retain labels, callbacks, states and native typography`, () => {
@@ -324,28 +345,27 @@ test('ManagementButton legacy contract and explicit Everyday adapter remain comp
     );
     let calls = 0;
     const onPress = () => calls++;
-    const legacy = h.render(ManagementButton, {
+    const legacyTree = h.render(ManagementButton, {
         label: 'Confirm',
         onPress,
         disabled: true,
         destructive: true,
     });
-    assert.equal(legacy.type, 'TouchableOpacity');
-    assert.equal(
-        legacy.props.className,
-        'rounded-xl py-3 px-4 items-center bg-slate-300'
-    );
+    const legacy = nodes(legacyTree).find((node) => node.type === 'TouchableOpacity');
+    assert.match(legacy.props.className, /bg-slate-300/);
+    assert.equal(style(legacy.props.style).minHeight, 48);
     assert.equal(legacy.props.onPress, onPress);
     assert.equal(legacy.props.disabled, true);
     assert.equal(
         nodes(legacy).some((node) => node.type === 'ActivityIndicator'),
         false
     );
-    const legacyBusy = h.render(ManagementButton, {
+    const legacyBusyTree = h.render(ManagementButton, {
         label: 'Save',
         onPress: () => {},
         busy: true,
     });
+    const legacyBusy = nodes(legacyBusyTree).find((node) => node.type === 'TouchableOpacity');
     assert.equal(legacyBusy.props.disabled, true);
     assert.equal(legacyBusy.props.accessibilityState.busy, true);
     assert.equal(textNodes(legacyBusy)[0].props.children, 'Save');
@@ -353,7 +373,7 @@ test('ManagementButton legacy contract and explicit Everyday adapter remain comp
         style(legacyBusy.props.style).backgroundColor,
         tokens.DormlyColors.action.disabled
     );
-    const everyday = h.render(ManagementButton, {
+    const everydayTree = h.render(ManagementButton, {
         label: 'Confirm',
         onPress,
         variant: 'everyday',
@@ -361,21 +381,49 @@ test('ManagementButton legacy contract and explicit Everyday adapter remain comp
         destructive: true,
         busy: true,
     });
-    assert.equal(everyday.type, 'Pressable');
+    const everyday = nodes(everydayTree).find((node) => node.type === 'Pressable');
     assert.equal(everyday.props.disabled, true);
     assert.equal(everyday.props.accessibilityState.busy, true);
-    const enabled = h.render(ManagementButton, {
+    const enabledTree = h.render(ManagementButton, {
         label: 'Confirm',
         onPress,
         variant: 'everyday',
         destructive: true,
     });
+    const enabled = nodes(enabledTree).find((node) => node.type === 'Pressable');
     assert.equal(
         style(enabled.props.style).backgroundColor,
         tokens.DormlyColors.action.destructive
     );
     enabled.props.onPress();
     assert.equal(calls, 1);
+});
+
+test('button density presets keep an independent touch target and scalable system label', () => {
+    const h = harness('ios');
+    const { default: ActionButton } = h.load(root + 'ActionButton.tsx');
+    for (const [size, dimensions] of Object.entries(tokens.DormlyButton.sizes)) {
+        const tree = h.render(ActionButton, {
+            size,
+            label: 'Edit',
+            style: { height: 90, marginTop: 8, alignSelf: 'flex-start' },
+            textStyle: { fontSize: 22, color: 'red' },
+        });
+        const surface = nodes(tree).find((node) => node.type === 'Pressable');
+        assert.equal(style(tree.props.style).minHeight, 48);
+        assert.equal(style(tree.props.style).marginTop, 8);
+        assert.equal(style(surface.props.style).height, undefined);
+        for (const [key, value] of Object.entries(dimensions))
+            assert.equal(style(surface.props.style)[key], value, key);
+        assert.equal(style(surface.props.style).borderWidth, 1);
+        assert.equal(surface.props.hitSlop.left, 0);
+        const label = textNodes(tree)[0];
+        assert.equal(style(label.props.style).fontSize, 13);
+        assert.equal(style(label.props.style).lineHeight, 18);
+        assert.equal(style(label.props.style).fontWeight, '600');
+        assert.equal(style(label.props.style).color, 'red');
+        assert.notEqual(label.props.allowFontScaling, false);
+    }
 });
 
 test('SectionCard preserves legacy classes/children/View props and opt-in style precedence', () => {
@@ -405,9 +453,12 @@ test('SectionCard preserves legacy classes/children/View props and opt-in style 
         if (variant === undefined)
             assert.equal(
                 card.props.className,
-                'bg-white rounded-2xl p-4 border-gray-900 shadow-xl mx-4'
+                'bg-white rounded-2xl p-4 border-gray-900 mx-4'
             );
-        else assert.equal(card.props.className.includes('shadow-xl'), false);
+        assert.equal(
+            style(card.props.style).boxShadow,
+            variant === 'section' ? undefined : tokens.DormlyShadow.listItem.boxShadow
+        );
     }
 });
 

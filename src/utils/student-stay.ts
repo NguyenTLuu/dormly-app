@@ -22,9 +22,10 @@ export function stayStatus(
     if (
         !Number.isFinite(start) ||
         (stay.endDate && !Number.isFinite(end)) ||
-        end <= start
+        end < start
     )
         return 'Dates unavailable';
+    if (end === start) return 'Cancelled';
     if (start > now) return 'Scheduled';
     return end <= now ? 'Ended' : 'Current';
 }

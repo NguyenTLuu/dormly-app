@@ -7,13 +7,15 @@ import {
 } from '@/utils/resident-profile';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Text } from 'react-native';
 import { toast } from 'sonner-native';
+import { ManagementInput } from './ManagementFormControls';
 import {
-    ManagementButton,
-    ManagementInput,
-    ManagementSheet,
-} from './ManagementFormControls';
+    editorBody,
+    editorInput,
+    RoomEditorNote,
+    RoomEditorSection,
+    RoomEditorSheet,
+} from './RoomEditorPresentation';
 import { managementError } from './managementError';
 
 export default function ResidentContactEditor({
@@ -69,41 +71,47 @@ export default function ResidentContactEditor({
         if (error) return toast.error(error);
         mutation.mutate();
     };
+    const inputPresentation = {
+        variant: 'everyday' as const,
+        focusAppearance: 'border' as const,
+        disabled: mutation.isPending,
+        labelStyle: editorBody,
+        style: editorInput,
+    };
     return (
-        <ManagementSheet
+        <RoomEditorSheet
             title="Edit resident contact"
+            icon="create-outline"
             onClose={onClose}
             busy={mutation.isPending}
+            action={{
+                label: mutation.isPending ? 'Saving…' : 'Save contact',
+                onPress: submit,
+            }}
         >
-            <Text className="text-slate-600">
-                Academic details are maintained by the resident. This form
-                updates supported account fields only.
-            </Text>
-            <ManagementInput
-                label="Full name"
-                value={name}
-                onChangeText={setName}
-                editable={!mutation.isPending}
-            />
-            <ManagementInput
-                label="Phone number"
-                value={phone}
-                onChangeText={setPhone}
-                editable={!mutation.isPending}
-                keyboardType="phone-pad"
-            />
-            <ManagementInput
-                label="Birth date (YYYY-MM-DD)"
-                value={birthDate}
-                onChangeText={setBirthDate}
-                editable={!mutation.isPending}
-                autoCapitalize="none"
-            />
-            <ManagementButton
-                label={mutation.isPending ? 'Saving...' : 'Save contact'}
-                onPress={submit}
-                disabled={mutation.isPending}
-            />
-        </ManagementSheet>
+            <RoomEditorNote>{user.email}</RoomEditorNote>
+            <RoomEditorSection title="Contact details" icon="person-outline">
+                <ManagementInput
+                    {...inputPresentation}
+                    label="Full name"
+                    value={name}
+                    onChangeText={setName}
+                />
+                <ManagementInput
+                    {...inputPresentation}
+                    label="Phone number"
+                    value={phone}
+                    onChangeText={setPhone}
+                    keyboardType="phone-pad"
+                />
+                <ManagementInput
+                    {...inputPresentation}
+                    label="Birth date (YYYY-MM-DD)"
+                    value={birthDate}
+                    onChangeText={setBirthDate}
+                    autoCapitalize="none"
+                />
+            </RoomEditorSection>
+        </RoomEditorSheet>
     );
 }

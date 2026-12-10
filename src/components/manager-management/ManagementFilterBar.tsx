@@ -1,5 +1,6 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { View } from 'react-native';
 import ManagementDropdown from './ManagementDropdown';
 
 interface ManagementFilterBarProps {
@@ -71,18 +72,19 @@ export default function ManagementFilterBar({
                     />
                 )}
             </View>
-            <TouchableOpacity
+            <LabeledButton
+                size="compact"
+                layoutClassName="self-start"
                 activeOpacity={0.75}
                 onPress={onClear}
                 disabled={!hasActiveFilter}
-                className="self-start"
             >
-                <Text
-                    className={`text-xs font-bold ${hasActiveFilter ? 'text-[#2566E2]' : 'text-[#94A3B8]'}`}
+                <ButtonLabel
+                    className={hasActiveFilter ? 'text-[#2566E2]' : 'text-[#94A3B8]'}
                 >
                     Clear filter
-                </Text>
-            </TouchableOpacity>
+                </ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }

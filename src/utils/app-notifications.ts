@@ -59,6 +59,13 @@ export interface AppInboxItem {
     message: string;
     createdAt: string;
     priority?: InboxPriority;
+    incident?: {
+        id?: string;
+        code?: string;
+        status?: string;
+        kind?: string;
+        readAt: string | null;
+    };
 }
 
 export function parseInboxEvent(value: unknown): AppInboxItem | null {
@@ -123,4 +130,64 @@ export function personalInboxItems(
         )
         .map(parseInboxEvent)
         .filter((item): item is AppInboxItem => item !== null);
+}
+
+export function parsePersonalInboxItem(value: unknown): AppInboxItem | null {
+    if (!value || typeof value !== 'object') return null;
+    const row = value as Record<string, unknown>;
+    if (
+        typeof row.id !== 'string' ||
+        !row.id ||
+        typeof row.createdAt !== 'string' ||
+        !Number.isFinite(Date.parse(row.createdAt))
+    )
+        return null;
+    const optionalString = (field: unknown) =>
+        typeof field === 'string' && field.trim() ? field : undefined;
+    return {
+        id: row.id,
+        title: optionalString(row.title) ?? 'Notification',
+        message: optionalString(row.message) ?? '',
+        createdAt: row.createdAt,
+        ...(row.type === 'INCIDENT'
+            ? {
+                  incident: {
+                      id: optionalString(row.incidentId),
+                      code: optionalString(row.incidentCode),
+                      status: optionalString(row.status),
+                      kind: optionalString(row.kind),
+                      readAt: optionalString(row.readAt) ?? null,
+                  },
+              }
+            : {}),
+    };
+}
+
+export function summarizeInboxRead(
+    items: AppInboxItem[],
+    localReadIds: string[],
+    localReady: boolean,
+    serverIncidentUnread?: number
+) {
+    const localReads = new Set(localReadIds);
+    const readIds: string[] = [];
+    let loadedIncidentUnread = 0;
+    let loadedGeneralUnread = 0;
+    for (const item of items) {
+        if (item.incident) {
+            if (item.incident.readAt) readIds.push(item.id);
+            else loadedIncidentUnread++;
+        } else if (localReads.has(item.id)) {
+            readIds.push(item.id);
+        } else if (localReady) {
+            loadedGeneralUnread++;
+        }
+    }
+    return {
+        readIds,
+        loadedUnread: loadedGeneralUnread + loadedIncidentUnread,
+        unread:
+            loadedGeneralUnread +
+            (serverIncidentUnread ?? loadedIncidentUnread),
+    };
 }

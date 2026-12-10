@@ -11,15 +11,22 @@ export function useRoomManagement() {
 export function useRefreshRoomManagement() {
     const queryClient = useQueryClient();
     return () =>
-        Promise.all(
-            [
+        Promise.all([
+            queryClient.invalidateQueries({
+                predicate: ({ queryKey }) =>
+                    queryKey[0] === 'student-service' &&
+                    (queryKey[2] === 'stay-current' ||
+                        queryKey[2] === 'stay-history'),
+            }),
+            ...[
                 ['room-management'],
                 ['student-room-overview'],
+                ['student-roommates'],
                 ['admin-room-assignments'],
                 ['invoice-assignment-options'],
                 ['admin-dashboard'],
                 ['room-analytics'],
                 ['operational-insights'],
-            ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
-        );
+            ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+        ]);
 }

@@ -12,6 +12,8 @@ function harness() {
     const source = fs.readFileSync('src/components/manager-management/ManagementListControls.tsx', 'utf8');
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(code, { module, exports: module.exports, require(name) {
+        if (name === '@/components/ActionButton') return { LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' };
+        if (name === '@/components/SelectionControls') return require('./helpers/filter-chip-mock.cjs');
         if (name === 'react/jsx-runtime') return require(name);
         if (name === 'react') return { useState(initial) { const index = cursor++; if (!(index in state)) state[index] = initial; return [state[index], (next) => { state[index] = typeof next === 'function' ? next(state[index]) : next; }]; } };
         if (name === 'react-native') return { View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity' };
@@ -41,7 +43,7 @@ test('filter groups start expanded and expose the actual selected option', () =>
     const f = groupFixture();
     const tree = nodes(f.render());
     assert.equal(tree.find((node) => node.props?.accessibilityState?.expanded === true).props.accessibilityLabel, 'Account status');
-    const selected = tree.find((node) => node.props?.accessibilityRole === 'radio' && node.props.accessibilityState.selected);
+    const selected = tree.find((node) => node.type?.name === 'FilterChip' && node.props.selected);
     assert.equal(selected.props.accessibilityLabel, 'Account status: Active');
 });
 

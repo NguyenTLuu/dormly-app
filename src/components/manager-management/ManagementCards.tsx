@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { DormlyShadow } from '@/constants/theme';
 import type { ComponentProps } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 
@@ -52,6 +53,7 @@ export function ManagementRoomCard({
             onPress={onPress}
             activeOpacity={0.7}
             className="w-[48%] rounded-2xl border border-slate-200 bg-white"
+            style={DormlyShadow.listItem}
         >
             <View className="p-3 gap-2">
                 <View className="flex-row items-center justify-between gap-2">
@@ -125,6 +127,7 @@ export function ManagementResidentCard({
             onPress={onPress}
             activeOpacity={0.7}
             className="rounded-2xl border border-slate-200 bg-white p-4 gap-3"
+            style={DormlyShadow.listItem}
         >
             <View className="flex-row items-center gap-3">
                 <View className="h-10 w-10 items-center justify-center rounded-full bg-blue-50">
@@ -238,11 +241,14 @@ export function ManagementLocationCard({
     type: string;
     status: string;
     icon: IconName;
-    onEdit: () => void;
+    onEdit?: () => void;
     onDetails: () => void;
 }) {
     return (
-        <View className="rounded-2xl bg-white border border-slate-200 p-3 gap-2">
+        <View
+            className="rounded-2xl bg-white border border-slate-200 p-3 gap-2"
+            style={DormlyShadow.listItem}
+        >
             <View className="flex-row items-start gap-2">
                 <Ionicons
                     name={icon}
@@ -264,18 +270,20 @@ export function ManagementLocationCard({
                 </View>
             </View>
             <View className="flex-row gap-2">
-                <LocationAction
-                    label="Edit"
-                    primary
-                    icon="create-outline"
-                    onPress={onEdit}
-                    accessibilityLabel={`Edit location ${name}`}
-                />
+                {onEdit ? (
+                    <LocationAction
+                        label="Edit"
+                        primary
+                        icon="create-outline"
+                        onPress={onEdit}
+                        accessibilityLabel={`Edit location ${name}`}
+                    />
+                ) : null}
                 <LocationAction
                     label="Details"
                     icon="arrow-forward-outline"
                     onPress={onDetails}
-                    accessibilityLabel={`View details and deletion options for ${name}`}
+                    accessibilityLabel={`View details for ${name}`}
                 />
             </View>
         </View>

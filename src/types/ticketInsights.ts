@@ -16,6 +16,10 @@ export interface MetricsFilter {
     to?: string;
     category?: string;
     priority?: string;
+    cohort?: 'LIVE' | 'DEMO';
+    buildingNodeId?: string;
+    assigneeId?: string;
+    unassigned?: boolean;
 }
 export interface MetricsResponse {
     asOf: string;
@@ -37,6 +41,10 @@ export interface MetricsResponse {
     };
     closedReopen: {
         reopenRate: number | null;
+        approvedReopenRate: number | null;
+        eligibleTicketCount: number;
+        requestedTicketCount: number;
+        approvedTicketCount: number;
         eligibleClosureCount: number;
         reopenRequestCount: number;
         pendingCount: number;
@@ -48,8 +56,13 @@ export interface MetricsResponse {
         studentConfirmedCount: number;
         autoClosedCount: number;
         adminClosedCount: number;
+        unknownCount: number;
     };
     backlog: {
+        byPriority?: Record<string, number>;
+        byAge?: Record<string, number>;
+        byArea?: { id: string | null; count: number }[];
+        byAssignee?: { id: string | null; count: number }[];
         openCount: number;
         inProgressCount: number;
         unassignedCount: number;
@@ -82,4 +95,15 @@ export interface MetricRecord {
     included: boolean;
     exclusionReason?: string | null;
     breached: boolean;
+    closeReason?: string | null;
+    closeNote?: string | null;
+    reopenStatus?: string | null;
+    obligationCount?: number | null;
+    breachedObligationCount?: number | null;
+    status?: string | null;
+    priority?: string | null;
+    buildingNodeId?: string | null;
+    assigneeIds?: string[];
+    ageBucket?: string | null;
+    endedAt?: string | null;
 }

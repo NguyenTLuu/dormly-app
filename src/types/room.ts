@@ -10,25 +10,11 @@ export interface CurrentRoomAssignment {
 
 export type RoomHistoryAssignment = CurrentRoomAssignment;
 
-export interface RoomAssignment {
-    id: string;
-    userId: string;
-    roomNodeId: string;
-    startDate: string;
-    endDate?: string | null;
-}
-
 export interface BuildingNode {
     id: string;
     parentId?: string | null;
     name: string;
     maxCapacity?: number | null;
-}
-
-export interface RoomUser {
-    id: string;
-    fullName: string;
-    email: string;
 }
 
 export interface StudentRoomHistoryItem {
@@ -40,10 +26,8 @@ export interface StudentRoomHistoryItem {
 }
 
 export interface StudentRoommate {
-    id: string;
-    name: string;
-    subtext: string;
-    isYou: boolean;
+    fullName: string;
+    avatar: string | null;
 }
 
 export interface StudentRoomOverview {
@@ -51,8 +35,7 @@ export interface StudentRoomOverview {
     roomName: string;
     floor: string;
     block: string;
-    occupancy: number;
-    capacity: number;
+    assignmentId?: string;
+    capacity: number | null;
     history: StudentRoomHistoryItem[];
-    roommates: StudentRoommate[];
 }

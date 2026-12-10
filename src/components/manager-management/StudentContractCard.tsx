@@ -14,7 +14,7 @@ export default function StudentContractCard({
     contract,
 }: StudentContractCardProps) {
     return (
-        <View className="bg-orange-50 rounded-3xl p-4 border border-orange-100 shadow-xl shadow-orange-200">
+        <View className="bg-orange-50 rounded-3xl p-4 border border-orange-100 shadow-dormly-card">
             <Text className="text-[#1E293B] text-base font-bold">
                 Dorm Contract
             </Text>

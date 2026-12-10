@@ -61,6 +61,15 @@ export function effectiveGender(
     );
 }
 
+export function assignmentWasCancelled(
+    assignment: Pick<ManagedAssignment, 'startDate' | 'endDate'>
+) {
+    return Boolean(
+        assignment.endDate &&
+        Date.parse(assignment.endDate) === Date.parse(assignment.startDate)
+    );
+}
+
 export function activeAssignment(
     assignment: ManagedAssignment,
     at = Date.now()
@@ -106,7 +115,14 @@ export function hasAssignmentCapacity(
         const departure = assignment.endDate
             ? new Date(assignment.endDate).getTime()
             : Infinity;
-        if (arrival >= finish || departure <= begin) continue;
+        if (
+            !Number.isFinite(arrival) ||
+            Number.isNaN(departure) ||
+            departure <= arrival ||
+            arrival >= finish ||
+            departure <= begin
+        )
+            continue;
         events.push({ time: Math.max(begin, arrival), delta: 1 });
         if (departure < finish) events.push({ time: departure, delta: -1 });
     }

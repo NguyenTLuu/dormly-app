@@ -10,6 +10,11 @@ export interface ResidentUser {
     createdAt?: string | null;
 }
 
+export interface ResidentDirectoryEntry extends Omit<ResidentUser, 'roles'> {
+    dateOfBirth?: string | null;
+    studentCode?: string | null;
+}
+
 export interface ResidentDocument {
     id: string;
     documentType: string;

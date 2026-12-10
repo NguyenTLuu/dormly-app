@@ -1,3 +1,6 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import OperationalSearchField from '@/components/OperationalSearchField';
+import { transferExecutionLabel } from '@/utils/transfer-review';
 import { getMyTransfers } from '@/api/transferApi';
 import { useAuth } from '@/auth/AuthContext';
 import FeatureInfo from '@/components/FeatureInfo';
@@ -9,7 +12,7 @@ import { useStudentServiceQuery } from '@/hooks/useStudentServiceQuery';
 import { serviceLabel, serviceTime } from '@/utils/student-services';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, TextInput, TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity } from 'react-native';
 
 export function TransferBadge({ status }: { status: string }) {
     return (
@@ -48,22 +51,23 @@ export default function MyTransfersScreen() {
                 its status and review note. A destination room is chosen by
                 management.
             </FeatureInfo>
-            <TouchableOpacity
+            <LabeledButton
+                size="compact"
                 accessibilityRole="button"
                 onPress={() => router.push('/student-request-details/transfer')}
-                className="bg-blue-600 rounded-xl py-3 items-center"
+                className="bg-blue-600 items-center"
             >
-                <Text className="text-white font-bold">
+                <ButtonLabel className="text-white">
                     New transfer request
-                </Text>
-            </TouchableOpacity>
-            <TextInput
+                </ButtonLabel>
+            </LabeledButton>
+            <OperationalSearchField
                 accessibilityLabel="Search your transfer requests"
                 value={search}
                 onChangeText={setSearch}
                 placeholder="Search reason or review note"
                 placeholderTextColor="#64748B"
-                className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-800"
+
             />
             <ServiceFilters
                 selected={status}
@@ -94,9 +98,14 @@ export default function MyTransfersScreen() {
                             params: { id: item.id },
                         })
                     }
-                    className="bg-white rounded-2xl border border-slate-200 p-4 gap-3"
+                    className="bg-white rounded-2xl border border-slate-200 p-4 gap-3 shadow-dormly-card"
                 >
                     <TransferBadge status={item.status} />
+                    {item.status === 'APPROVED' ? (
+                        <Text className="text-slate-600 text-sm">
+                            {transferExecutionLabel(item)}
+                        </Text>
+                    ) : null}
                     <Text
                         className="text-slate-800 text-base font-bold"
                         numberOfLines={3}

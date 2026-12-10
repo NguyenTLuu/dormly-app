@@ -1,3 +1,5 @@
+import type { LinkedIncident } from './incident';
+
 export type TicketAction =
     | 'VIEW'
     | 'COMMENT'
@@ -26,6 +28,7 @@ export interface TicketReopenRequest {
 }
 export interface TicketWorkflowState {
     version?: number;
+    linkedIncident?: LinkedIncident | null;
     allowedActions?: TicketAction[];
     phase3EnabledAt?: string | null;
     cycleNo?: number | null;

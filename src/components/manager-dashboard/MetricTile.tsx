@@ -16,11 +16,20 @@ interface MetricTileProps {
     bgColor: string;
     className?: string;
     compact?: boolean;
+    compactTypography?: boolean;
     variant?: 'card' | 'row' | 'hero';
     emphasis?: boolean;
     showCaption?: boolean;
     presentation?: 'legacy' | 'everyday';
 }
+
+const cardValueText = {
+    ...DormlyTypography.numeric,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '700',
+} as const;
+const cardCaptionText = { ...DormlyTypography.caption, fontSize: 12, lineHeight: 16 };
 
 export default function MetricTile({
     label,
@@ -31,6 +40,7 @@ export default function MetricTile({
     bgColor,
     className,
     compact = false,
+    compactTypography = false,
     variant = 'card',
     emphasis = false,
     showCaption = true,
@@ -103,7 +113,7 @@ export default function MetricTile({
     if (variant === 'row') {
         return (
             <View
-                className={`${className || 'w-full'} bg-white rounded-2xl ${emphasis ? 'p-4' : 'p-3.5'} border border-gray-100 shadow-sm shadow-gray-200`}
+                className={`${className || 'w-full'} bg-white rounded-2xl ${emphasis ? 'p-4' : 'p-3.5'} border border-gray-100 shadow-dormly-card`}
             >
                 <View className="flex-row items-center">
                     <View
@@ -146,7 +156,7 @@ export default function MetricTile({
     if (compact) {
         return (
             <View
-                className={`${className || 'w-[31.5%]'} bg-white rounded-2xl p-3 border border-gray-100 shadow-sm shadow-gray-200 min-h-[118px]`}
+                className={`${className || 'w-[31.5%]'} bg-white rounded-2xl p-3 border border-gray-100 min-h-[118px] shadow-dormly-card`}
             >
                 <View className="flex-row items-center justify-between">
                     <View
@@ -184,7 +194,7 @@ export default function MetricTile({
 
     return (
         <View
-            className={`${className || 'w-[48%]'} bg-white rounded-2xl p-4 border border-gray-100 shadow-sm shadow-gray-200`}
+            className={`${className || 'w-[48%]'} bg-white rounded-2xl p-4 border border-gray-100 shadow-dormly-card`}
         >
             <View className="flex-row items-start">
                 <View
@@ -196,13 +206,15 @@ export default function MetricTile({
                 <View className="flex-1">
                     <Text
                         className="text-[#64748B] text-xs font-semibold"
-                        numberOfLines={1}
+                        style={compactTypography ? DormlyTypography.status : undefined}
+                        numberOfLines={compactTypography ? undefined : 1}
                     >
                         {label}
                     </Text>
                     <Text
                         className="text-[#1E293B] text-2xl font-bold mt-1"
-                        numberOfLines={1}
+                        style={compactTypography ? cardValueText : undefined}
+                        numberOfLines={compactTypography ? undefined : 1}
                     >
                         {value}
                     </Text>
@@ -211,7 +223,8 @@ export default function MetricTile({
             {showCaption && caption && (
                 <Text
                     className="text-[#94A3B8] text-[11px] font-medium mt-3 leading-4"
-                    numberOfLines={2}
+                    style={compactTypography ? cardCaptionText : undefined}
+                    numberOfLines={compactTypography ? undefined : 2}
                 >
                     {caption}
                 </Text>

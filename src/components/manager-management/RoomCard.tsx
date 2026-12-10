@@ -23,7 +23,7 @@ export default function RoomCard({
         <TouchableOpacity
             activeOpacity={0.75}
             onPress={() => onPress(room)}
-            className="flex-1 rounded-3xl p-4 border shadow-xl"
+            className="flex-1 rounded-3xl p-4 border shadow-dormly-card"
             style={{
                 backgroundColor: theme.backgroundColor,
                 borderColor: theme.borderColor,

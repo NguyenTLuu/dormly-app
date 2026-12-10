@@ -8,12 +8,13 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
+    useWindowDimensions,
     View,
 } from 'react-native';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import ActionButton, { type ButtonVariant } from '@/components/ActionButton';
+import ActionButton, { ButtonLabel, LabeledButton, type ButtonVariant } from '@/components/ActionButton';
 import { DormlyColors, DormlySpacing, DormlyRadius, DormlyTypography } from '@/constants/theme';
 import FormField, { FieldLabel, FieldMessages, type FormFieldProps, type FieldPresentation } from '@/components/FormField';
 import FormSheet, { type FormSheetProps } from '@/components/FormSheet';
@@ -79,41 +80,123 @@ export function ManagementInput({
             <TextInput
                 placeholderTextColor="#94A3B8"
                 {...props}
-                className="rounded-xl border border-slate-200 p-3 text-slate-800"
+                className="border border-slate-200 px-3 text-slate-800 dormly-input-text dormly-input-frame"
             />
         </View>
     );
 }
 
-function EverydayChoice({ label, value, options, onChange, disabled, helperText, error, requirement, searchable, search, onSearch }: FieldPresentation & {
+type ChoiceTone = 'success' | 'info' | 'danger';
+type ChoiceOption = { value: string; label: string; tone?: ChoiceTone; icon?: keyof typeof Ionicons.glyphMap };
+
+const choiceToneColors = {
+    success: { background: DormlyColors.status.success, foreground: DormlyColors.status.onSuccess },
+    info: { background: DormlyColors.status.info, foreground: DormlyColors.status.onInfo },
+    danger: { background: DormlyColors.status.danger, foreground: DormlyColors.status.onDanger },
+};
+
+function EverydayChoice({
+    label, value, options, onChange, disabled, helperText, error, requirement,
+    searchable, search, onSearch, textStyle, columns, compact, focusAppearance,
+}: FieldPresentation & {
     value: string;
-    options: { value: string; label: string }[];
+    options: ChoiceOption[];
     onChange: (value: string) => void;
     disabled: boolean;
     searchable: boolean;
     search: string;
     onSearch: (value: string) => void;
+    textStyle?: StyleProp<TextStyle>;
+    columns?: 2 | 3;
+    compact?: boolean;
+    focusAppearance?: FormFieldProps['focusAppearance'];
 }) {
     const [focusedOption, setFocusedOption] = useState<string | null>(null);
+    const { width, fontScale } = useWindowDimensions();
+    const wrap = columns !== undefined && width >= 320 && fontScale <= 1.5;
+    const threeAcross = columns === 3 && width >= 360 && fontScale <= 1.3;
+    const choices = (
+        <View style={{
+            gap: DormlySpacing[8],
+            flexDirection: wrap ? 'row' : 'column',
+            flexWrap: wrap ? 'wrap' : undefined,
+        }}>
+            {options.map((option) => {
+                const selected = value === option.value;
+                const tone = option.tone ? choiceToneColors[option.tone] : undefined;
+                const selectedColor = tone?.foreground ?? DormlyColors.selection.foreground;
+                const foreground = disabled ? DormlyColors.action.onDisabled
+                    : tone?.foreground ?? (selected ? DormlyColors.selection.foreground : DormlyColors.text.primary);
+                return (
+                    <Pressable
+                        key={option.value}
+                        disabled={disabled}
+                        cssInterop={false}
+                        onPress={() => onChange(option.value)}
+                        accessibilityRole="radio"
+                        accessibilityLabel={option.label}
+                        accessibilityState={{ selected, disabled }}
+                        onFocus={() => setFocusedOption(option.value)}
+                        onBlur={() => setFocusedOption(null)}
+                        style={({ pressed }) => ({
+                            flexBasis: wrap ? (threeAcross ? '30%' : '45%') : undefined,
+                            flexGrow: wrap ? 1 : undefined,
+                            minHeight: columns || compact ? 48 : 52,
+                            minWidth: 48,
+                            justifyContent: 'center',
+                            flexDirection: option.icon ? 'row' : undefined,
+                            alignItems: option.icon ? 'center' : undefined,
+                            gap: option.icon ? DormlySpacing[4] : undefined,
+                            paddingHorizontal: columns ? DormlySpacing[8] : DormlySpacing[12],
+                            paddingVertical: columns || compact ? 6 : DormlySpacing[12],
+                            borderRadius: DormlyRadius.control,
+                            borderWidth: 1,
+                            borderColor: error ? DormlyColors.action.destructive
+                                : tone && selected && !disabled ? selectedColor
+                                : DormlyColors.border.control,
+                            backgroundColor: disabled ? DormlyColors.action.disabled
+                                : pressed && !tone ? DormlyColors.action.secondaryPressed
+                                : tone?.background ?? (selected ? DormlyColors.selection.background : DormlyColors.surface.default),
+                            opacity: tone && pressed && !disabled ? 0.8 : 1,
+                            outlineWidth: focusedOption === option.value ? 2 : 0,
+                            outlineOffset: 2,
+                            outlineColor: DormlyColors.focus.ring,
+                            outlineStyle: 'solid',
+                        })}
+                    >
+                        {option.icon ? <Ionicons name={option.icon} size={16} color={foreground} accessible={false} /> : null}
+                        <Text style={[
+                            DormlyTypography.body,
+                            textStyle,
+                            { color: foreground, flexShrink: option.icon ? 1 : undefined },
+                            columns ? { textAlign: 'center', fontWeight: selected ? '600' : '500' } : undefined,
+                        ]}>
+                            {option.label}
+                        </Text>
+                    </Pressable>
+                );
+            })}
+            {!options.length ? (
+                <Text style={[DormlyTypography.supporting, textStyle, { color: DormlyColors.text.muted, padding: DormlySpacing[8] }]}>
+                    No options available.
+                </Text>
+            ) : null}
+        </View>
+    );
     return (
         <View style={{ gap: DormlySpacing[8] }}>
-            <FieldLabel label={label} requirement={requirement} />
-            {searchable ? <FormField label={`Search ${label}`} value={search} editable={!disabled} onChangeText={onSearch} placeholder="Search options" /> : null}
-            <ScrollView nestedScrollEnabled style={{ maxHeight: 190 }} keyboardShouldPersistTaps="handled">
-                <View style={{ gap: DormlySpacing[8] }}>
-                    {options.map((option) => <Pressable key={option.value} disabled={disabled} cssInterop={false}
-                        onPress={() => onChange(option.value)} accessibilityRole="radio"
-                        accessibilityLabel={option.label} accessibilityState={{ selected: value === option.value, disabled }}
-                        onFocus={() => setFocusedOption(option.value)} onBlur={() => setFocusedOption(null)}
-                        style={({ pressed }) => ({ minHeight: 52, minWidth: 48, justifyContent: 'center', padding: DormlySpacing[12], borderRadius: DormlyRadius.control,
-                            borderWidth: 1, borderColor: error ? DormlyColors.action.destructive : DormlyColors.border.control,
-                            backgroundColor: disabled ? DormlyColors.action.disabled : pressed ? DormlyColors.action.secondaryPressed : value === option.value ? DormlyColors.selection.background : DormlyColors.surface.default,
-                            outlineWidth: focusedOption === option.value ? 2 : 0, outlineOffset: 2, outlineColor: DormlyColors.focus.ring, outlineStyle: 'solid' })}>
-                        <Text style={[DormlyTypography.body, { color: disabled ? DormlyColors.action.onDisabled : value === option.value ? DormlyColors.selection.foreground : DormlyColors.text.primary }]}>{option.label}</Text>
-                    </Pressable>)}
-                    {options.length === 0 ? <Text style={[DormlyTypography.supporting, { color: DormlyColors.text.muted, padding: DormlySpacing[8] }]}>No options available.</Text> : null}
-                </View>
-            </ScrollView>
+            <FieldLabel label={label} requirement={requirement} style={textStyle} />
+            {searchable ? (
+                <FormField label={`Search ${label}`} value={search} editable={!disabled} onChangeText={onSearch}
+                    placeholder="Search options" labelStyle={textStyle} focusAppearance={focusAppearance}
+                    leadingIcon={<Ionicons name="search-outline" size={21} color={DormlyColors.text.secondary} accessible={false} />}
+                    style={textStyle} />
+            ) : null}
+            {columns ? choices : (
+                <ScrollView nestedScrollEnabled style={{ maxHeight: 190 }} keyboardShouldPersistTaps="handled">
+                    {choices}
+                </ScrollView>
+            )}
             <FieldMessages helperText={helperText} error={error} />
         </View>
     );
@@ -126,31 +209,39 @@ export function ManagementChoice({
     onChange,
     disabled = false,
     variant = 'legacy',
-    helperText, error, requirement,
+    helperText, error, requirement, textStyle, columns, compact, focusAppearance,
 }: FieldPresentation & {
     value: string;
-    options: { value: string; label: string }[];
+    options: ChoiceOption[];
     onChange: (value: string) => void;
     disabled?: boolean;
     variant?: 'legacy' | 'everyday';
+    textStyle?: StyleProp<TextStyle>;
+    columns?: 2 | 3;
+    compact?: boolean;
+    focusAppearance?: FormFieldProps['focusAppearance'];
 }) {
     const [search, setSearch] = useState('');
     const visible = options.filter((option) =>
         option.label.toLowerCase().includes(search.trim().toLowerCase())
     );
     if (variant === 'everyday') return <EverydayChoice label={label} value={value} options={visible} onChange={onChange} disabled={disabled}
-        helperText={helperText} error={error} requirement={requirement} searchable={options.length > 6} search={search} onSearch={setSearch} />;
+        helperText={helperText} error={error} requirement={requirement} searchable={options.length > 6} search={search} onSearch={setSearch} textStyle={textStyle} columns={columns} compact={compact} focusAppearance={focusAppearance} />;
     return (
         <View>
             <Text className="text-slate-700 font-semibold mb-2">{label}</Text>
             {options.length > 6 ? (
-                <TextInput
-                    value={search}
-                    editable={!disabled}
-                    onChangeText={setSearch}
-                    placeholder="Search options"
-                    className="border border-slate-200 rounded-xl p-3 mb-2 text-slate-800"
-                />
+                <View className="dormly-input-frame mb-2 flex-row items-center gap-2 border border-slate-200 px-3">
+                    <Ionicons name="search-outline" size={21} color={DormlyColors.text.secondary} accessible={false} />
+                    <TextInput
+                        value={search}
+                        editable={!disabled}
+                        onChangeText={setSearch}
+                        accessibilityLabel={`Search ${label}`}
+                        placeholder="Search options"
+                        className="dormly-input-text min-w-0 flex-1 text-slate-800"
+                    />
+                </View>
             ) : null}
             <ScrollView
                 nestedScrollEnabled
@@ -215,22 +306,24 @@ export function ManagementButton({
     accessibilityLabel?: string;
 }) {
     if (variant === 'everyday') {
-        return <ActionButton label={label} onPress={onPress} disabled={busy ? true : disabled} busy={busy}
+        return <ActionButton size="form" label={label} onPress={onPress} disabled={busy ? true : disabled} busy={busy}
             variant={destructive ? 'destructive' : tone ?? 'primary'} className={className}
             style={style} accessibilityLabel={accessibilityLabel} />;
     }
     return (
-        <TouchableOpacity
+        <LabeledButton
+            size="form"
             disabled={busy ? true : disabled}
             onPress={onPress}
             style={busy ? [{ backgroundColor: DormlyColors.action.disabled }, style] : style}
             accessibilityLabel={accessibilityLabel}
             accessibilityState={busy === undefined ? undefined : { busy, disabled: Boolean(disabled || busy) }}
-            className={`rounded-xl py-3 px-4 items-center ${disabled || busy ? 'bg-slate-300' : destructive ? 'bg-red-600' : 'bg-blue-600'}${className ? ` ${className}` : ''}`}
+            className={disabled || busy ? 'bg-slate-300' : destructive ? 'bg-red-600' : 'bg-blue-600'}
+            layoutClassName={className}
         >
             {busy ? <ActivityIndicator color={DormlyColors.action.onDisabled} accessible={false} /> : null}
-            <Text className="text-white font-bold" style={busy ? { color: DormlyColors.action.onDisabled } : undefined}>{label}</Text>
-        </TouchableOpacity>
+            <ButtonLabel className="text-white" style={busy ? { color: DormlyColors.action.onDisabled } : undefined}>{label}</ButtonLabel>
+        </LabeledButton>
     );
 }
 
@@ -254,8 +347,8 @@ export function ManagementConfirm({
     if (variant === 'everyday') return (
         <ManagementSheet variant="everyday" title={title} onClose={onCancel} busy={busy}>
             <Text style={[DormlyTypography.body, { color: DormlyColors.text.secondary }]}>{message}</Text>
-            <ActionButton label={busy ? 'Saving...' : 'Confirm'} onPress={onConfirm} disabled={busy} busy={busy} variant={destructive ? 'destructive' : 'primary'} />
-            <ActionButton label="Cancel" onPress={onCancel} disabled={busy} variant="outline" />
+            <ActionButton size="form" label={busy ? 'Saving...' : 'Confirm'} onPress={onConfirm} disabled={busy} busy={busy} variant={destructive ? 'destructive' : 'primary'} />
+            <ActionButton size="form" label="Cancel" onPress={onCancel} disabled={busy} variant="outline" />
         </ManagementSheet>
     );
     return (
@@ -267,13 +360,15 @@ export function ManagementConfirm({
                 disabled={busy}
                 destructive={destructive}
             />
-            <TouchableOpacity
+            <LabeledButton
+
+                size="form"
                 disabled={busy}
                 onPress={onCancel}
-                className="items-center p-3"
+                className="items-center"
             >
-                <Text className="text-slate-600 font-semibold">Cancel</Text>
-            </TouchableOpacity>
+                <ButtonLabel className="text-slate-600">Cancel</ButtonLabel>
+            </LabeledButton>
         </ManagementSheet>
     );
 }
@@ -281,17 +376,19 @@ export function ManagementConfirm({
 export function ManagementQueryState({
     loading,
     error,
+    errorMessage = 'Could not load room management data.',
     retry,
     variant = 'legacy',
 }: {
     loading: boolean;
     error: boolean;
+    errorMessage?: string;
     retry: () => void;
     variant?: 'legacy' | 'everyday';
 }) {
     if (variant === 'everyday') {
         if (loading) return <AsyncState kind="loading" title="Loading room management data…" />;
-        if (error) return <AsyncState kind="error" title="Could not load room management data."
+        if (error) return <AsyncState kind="error" title={errorMessage}
             action={{ label: 'Try again', accessibilityLabel: 'Retry room management data', onPress: retry }} />;
         return null;
     }
@@ -303,7 +400,7 @@ export function ManagementQueryState({
                 className="bg-red-50 rounded-2xl p-4 my-3"
             >
                 <Text className="text-red-700 font-semibold">
-                    Could not load room management data. Tap to retry.
+                    {errorMessage} Tap to retry.
                 </Text>
             </TouchableOpacity>
         );

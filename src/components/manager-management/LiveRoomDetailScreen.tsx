@@ -1,3 +1,4 @@
+import { useAuth } from '@/auth/AuthContext';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -9,9 +10,8 @@ import {
 } from '@/hooks/useRoomManagement';
 import {
     activeAssignment,
-    effectiveGender,
     isRoom,
-    nodePath,
+    nodeTypeKind,
 } from '@/utils/room-management';
 import { useMutation } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -22,19 +22,39 @@ import BuildingNodeEditor from './BuildingNodeEditor';
 import RoomAssignmentEditor from './RoomAssignmentEditor';
 import ResidentAssignments from './ResidentAssignments';
 import {
-    ManagementButton,
     ManagementConfirm,
     ManagementQueryState,
 } from './ManagementFormControls';
-import { managementError } from './managementError';
+import { accessError, managementError } from './managementError';
+import {
+    RoomSummary,
+    RoomActions,
+    RoomResidentsHeader,
+} from './RoomDetailPresentation';
+
+import LocationDetailContent from './LocationDetailContent';
 
 export default function LiveRoomDetailScreen() {
     const { code } = useLocalSearchParams<{ code: string }>();
     const router = useRouter();
+    const isAdmin = useAuth().hasRole('ADMIN');
     const query = useRoomManagement();
     const refresh = useRefreshRoomManagement();
     const data = query.data;
     const node = data?.nodes.find((item) => item.id === code);
+    const room = Boolean(node && data && isRoom(node, data));
+    const nodeType = data?.nodeTypes.find(
+        (type) => type.id === node?.nodeTypeId
+    );
+    const kind =
+        nodeType && data ? nodeTypeKind(nodeType, data.nodeTypes) : undefined;
+    const subtitle = room
+        ? 'Room information and assignments'
+        : kind === 'building'
+          ? 'Building details and floors'
+          : kind === 'floor'
+            ? 'Floor details and rooms'
+            : 'Location details';
     const [editing, setEditing] = useState(false);
     const [assigning, setAssigning] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -51,7 +71,11 @@ export default function LiveRoomDetailScreen() {
         !assignments.length &&
         !(node?.currentOccupancy && node.currentOccupancy > 0);
     const remove = useMutation({
-        mutationFn: () => deleteManagedNode(node!.id),
+        mutationFn: () => {
+            if (!isAdmin || !node || !canDelete)
+                throw new Error('You cannot delete this location.');
+            return deleteManagedNode(node.id);
+        },
         onSuccess: async () => {
             setDeleting(false);
             await refresh();
@@ -69,7 +93,7 @@ export default function LiveRoomDetailScreen() {
                 <HeaderChrome>
                     <ManagerHeader
                         title={node?.name || 'Location Detail'}
-                        subtitle="Room information and assignments"
+                        subtitle={subtitle}
                         onBack={() => router.back()}
                     />
                 </HeaderChrome>
@@ -87,6 +111,7 @@ export default function LiveRoomDetailScreen() {
                     <ManagementQueryState
                         loading={query.isLoading}
                         error={query.isError}
+                        errorMessage={accessError(query.error)}
                         retry={() => void query.refetch()}
                     />
                     {!query.isLoading && !query.isError && !node ? (
@@ -96,74 +121,54 @@ export default function LiveRoomDetailScreen() {
                     ) : null}
                     {node && data ? (
                         <>
-                            <View className="bg-white border border-slate-100 rounded-2xl p-5 gap-3">
-                                <Text className="text-slate-800 font-bold text-xl">
-                                    {node.name}
-                                </Text>
-                                <Text className="text-slate-500">
-                                    {nodePath(node, data)}
-                                </Text>
-                                <Text className="text-slate-700">
-                                    Type:{' '}
-                                    {data.nodeTypes.find(
-                                        (item) => item.id === node.nodeTypeId
-                                    )?.name || 'Unknown'}
-                                </Text>
-                                <Text className="text-slate-700">
-                                    Status: {node.status || 'Not set'}
-                                </Text>
-                                <Text className="text-slate-700">
-                                    Gender policy:{' '}
-                                    {effectiveGender(node, data) ||
-                                        'No restriction'}
-                                </Text>
-                                {isRoom(node, data) ? (
-                                    <Text className="text-blue-700 font-bold">
-                                        {current.length}/
-                                        {node.maxCapacity ?? '—'} current
-                                        residents
-                                    </Text>
-                                ) : null}
-                                {node.description ? (
-                                    <Text className="text-slate-600">
-                                        {node.description}
-                                    </Text>
-                                ) : null}
-                                <ManagementButton
-                                    label="Edit location"
-                                    onPress={() => setEditing(true)}
-                                />
-                                {isRoom(node, data) ? (
-                                    <ManagementButton
-                                        label="Assign resident"
-                                        onPress={() => setAssigning(true)}
+                            {room ? (
+                                <>
+                                    <RoomSummary
+                                        node={node}
+                                        data={data}
+                                        occupied={current.length}
                                     />
-                                ) : null}
-                                <TouchableOpacity
-                                    disabled={!canDelete}
-                                    onPress={() => setDeleting(true)}
-                                    className="p-3 items-center"
-                                >
-                                    <Text
-                                        className={
-                                            canDelete
-                                                ? 'text-red-600 font-bold'
-                                                : 'text-slate-400'
+                                    <RoomActions
+                                        canDelete={canDelete}
+                                        onEdit={
+                                            isAdmin
+                                                ? () => setEditing(true)
+                                                : undefined
                                         }
-                                    >
-                                        Delete location
-                                    </Text>
-                                </TouchableOpacity>
-                                {!canDelete ? (
-                                    <Text className="text-slate-500 text-xs">
-                                        Locations with child locations,
-                                        occupancy, or assignment history cannot
-                                        be deleted here. Disable the location to
-                                        retain its records.
-                                    </Text>
-                                ) : null}
-                            </View>
-                            {children.length ? (
+                                        onAssign={() => setAssigning(true)}
+                                        onDelete={
+                                            isAdmin
+                                                ? () => setDeleting(true)
+                                                : undefined
+                                        }
+                                    />
+                                </>
+                            ) : (
+                                <LocationDetailContent
+                                    node={node}
+                                    data={data}
+                                    locations={children}
+                                    canDelete={canDelete}
+                                    onEdit={
+                                        isAdmin
+                                            ? () => setEditing(true)
+                                            : undefined
+                                    }
+                                    onDelete={
+                                        isAdmin
+                                            ? () => setDeleting(true)
+                                            : undefined
+                                    }
+                                    onOpenChild={(id) =>
+                                        router.push({
+                                            pathname:
+                                                '/manager-details/room/[code]',
+                                            params: { code: id },
+                                        })
+                                    }
+                                />
+                            )}
+                            {room && children.length ? (
                                 <View className="bg-white rounded-2xl p-4 gap-3">
                                     <Text className="text-slate-800 font-bold">
                                         Child locations
@@ -186,25 +191,22 @@ export default function LiveRoomDetailScreen() {
                                     ))}
                                 </View>
                             ) : null}
-                            {isRoom(node, data) ? (
+                            {room ? (
                                 <>
-                                    <View className="flex-row items-center justify-between">
-                                        <Text className="text-slate-800 font-bold text-lg">
-                                            {history
-                                                ? 'Assignment history'
-                                                : 'Current residents'}
-                                        </Text>
-                                        <TouchableOpacity
-                                            onPress={() => setHistory(!history)}
-                                        >
-                                            <Text className="text-blue-600 font-semibold">
-                                                {history
-                                                    ? 'Current only'
-                                                    : 'View history'}
-                                            </Text>
-                                        </TouchableOpacity>
-                                    </View>
+                                    <RoomResidentsHeader
+                                        history={history}
+                                        count={
+                                            history
+                                                ? assignments.length
+                                                : current.length
+                                        }
+                                        onToggle={() => setHistory(!history)}
+                                    />
                                     <ResidentAssignments
+                                        presentation="compact"
+                                        groupedCards
+                                        historyCards
+                                        currentRoomId={node.id}
                                         data={data}
                                         assignments={
                                             history ? assignments : current
@@ -215,10 +217,12 @@ export default function LiveRoomDetailScreen() {
                         </>
                     ) : null}
                 </HeaderScrollView>
-                {node && data && editing ? (
+                {isAdmin && node && data && editing ? (
                     <BuildingNodeEditor
                         data={data}
                         node={node}
+                        roomDetail={room}
+                        locationSheet={!room}
                         onClose={() => setEditing(false)}
                     />
                 ) : null}
@@ -226,10 +230,11 @@ export default function LiveRoomDetailScreen() {
                     <RoomAssignmentEditor
                         data={data}
                         initialRoomId={node.id}
+                        roomDetail={room}
                         onClose={() => setAssigning(false)}
                     />
                 ) : null}
-                {node && deleting ? (
+                {isAdmin && node && deleting ? (
                     <ManagementConfirm
                         title="Delete location?"
                         message={`Delete ${node.name}? This action removes the location from the database.`}

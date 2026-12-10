@@ -1,3 +1,5 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import OperationalSearchField from '@/components/OperationalSearchField';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderFlatList } from '@/components/HeaderScrollView';
@@ -22,7 +24,6 @@ import { useState } from 'react';
 import {
     RefreshControl,
     Text,
-    TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
@@ -89,32 +90,33 @@ export default function NoticeboardScreen() {
                                     : 'Search and read dormitory notices here. Publishing and deletion are available to Admin accounts.'}
                             </FeatureInfo>
                             {admin ? (
-                                <TouchableOpacity
+                                <LabeledButton
+                                    size="form"
                                     accessibilityRole="button"
                                     onPress={() =>
                                         router.push(
                                             '/manager-dashboard-details/noticeboard/create'
                                         )
                                     }
-                                    className="bg-blue-600 rounded-xl py-3 px-4 flex-row gap-2 items-center justify-center"
+                                    className="bg-blue-600 flex-row gap-2 items-center justify-center"
                                 >
                                     <Ionicons
                                         name="add"
                                         size={22}
                                         color="white"
                                     />
-                                    <Text className="text-white font-bold">
+                                    <ButtonLabel className="text-white">
                                         Create announcement
-                                    </Text>
-                                </TouchableOpacity>
+                                    </ButtonLabel>
+                                </LabeledButton>
                             ) : null}
-                            <TextInput
+                            <OperationalSearchField
                                 accessibilityLabel="Search noticeboard"
                                 value={search}
                                 onChangeText={setSearch}
                                 placeholder="Search title, content or author"
                                 placeholderTextColor="#64748B"
-                                className="bg-white rounded-xl border border-slate-200 px-4 py-3 text-slate-800"
+
                             />
                             <ServiceFilters
                                 values={[
@@ -175,7 +177,7 @@ export default function NoticeboardScreen() {
                                         params: { id: item.id },
                                     })
                                 }
-                                className="rounded-2xl border p-4 gap-3"
+                                className="rounded-2xl border p-4 gap-3 shadow-dormly-card"
                                 style={{
                                     backgroundColor: palette.background,
                                     borderColor: palette.border,

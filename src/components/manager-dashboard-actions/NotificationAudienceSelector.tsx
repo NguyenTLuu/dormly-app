@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import {
     NotificationAudienceScope,
     notificationAudienceOptions,
@@ -180,15 +181,15 @@ export default function NotificationAudienceSelector({
                                 );
                             })}
                         </ScrollView>
-                        <TouchableOpacity
+                        <LabeledButton size="form" layoutClassName="mt-4"
                             activeOpacity={0.8}
                             onPress={() => setOpen(false)}
-                            className="bg-[#0EA5E9] rounded-xl py-3.5 items-center mt-4"
+                            className="bg-[#0EA5E9] items-center"
                         >
-                            <Text className="text-white text-sm font-bold">
+                            <ButtonLabel className="text-white">
                                 Done ({targets.length})
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </Pressable>
                 </Pressable>
             </Modal>

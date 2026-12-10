@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -10,6 +11,7 @@ import {
     ActivityIndicator,
 } from 'react-native';
 import React from 'react';
+import AsyncState from '@/components/AsyncState';
 import SectionCard from '@/components/SectionCard';
 import { Image } from 'expo-image';
 
@@ -21,12 +23,20 @@ import Octicons from '@expo/vector-icons/Octicons';
 import RoomHistoryItem from '@/components/RoomHistoryItem';
 import RoommateItem from '@/components/RoommateItem';
 import { useRouter } from 'expo-router';
-import { useStudentRoomOverview } from '@/hooks/useStudentRoomOverview';
+import { useStudentRoommates, useStudentRoomOverview } from '@/hooks/useStudentRoomOverview';
 export default function RoomScreen() {
     const router = useRouter();
     const { data: roomOverview, isError, isLoading } = useStudentRoomOverview();
-    const availableBeds = roomOverview
-        ? Math.max(roomOverview.capacity - roomOverview.occupancy, 0)
+    const roommateQuery = useStudentRoommates(
+        isError ? undefined : roomOverview?.assignmentId
+    );
+    const roommates = roommateQuery.isSuccess ? roommateQuery.data : undefined;
+    const occupancy = roommates && roomOverview?.hasCurrentRoom
+        ? roommates.length + 1
+        : undefined;
+    const capacity = roomOverview?.capacity;
+    const unoccupiedBeds = capacity != null && occupancy !== undefined
+        ? Math.max(capacity - occupancy, 0)
         : 0;
     return (
         <ScrollHeaderScope>
@@ -75,19 +85,19 @@ export default function RoomScreen() {
                                         Block {roomOverview?.block ?? '-'}
                                     </Text>
                                 </View>
-                                <TouchableOpacity
+                                <LabeledButton size="standard" layoutClassName="self-center"
                                     activeOpacity={0.75}
                                     onPress={() =>
                                         router.push(
                                             '/student-request-details/contract'
                                         )
                                     }
-                                    className="self-center justify-center items-center flex-row border border-blue-500 px-3 py-2 rounded-xl"
+                                    className="justify-center items-center flex-row border-blue-500 "
                                 >
-                                    <Text className="text-blue-600 font-semibold text-sm">
+                                    <ButtonLabel className="text-blue-600">
                                         Stay &amp; contract
-                                    </Text>
-                                </TouchableOpacity>
+                                    </ButtonLabel>
+                                </LabeledButton>
                             </View>
                         </View>
                         <View className="flex-row pt-4">
@@ -106,18 +116,14 @@ export default function RoomScreen() {
 
                                     <Text className="text-xl">
                                         <Text className="text-blue-600 font-bold">
-                                            {roomOverview
-                                                ? roomOverview.occupancy
-                                                : '-'}
+                                            {occupancy ?? '-'}
                                         </Text>
                                         <Text className="text-gray-400 font-medium">
                                             {' '}
                                             /{' '}
                                         </Text>
                                         <Text className="text-[#475569] font-bold">
-                                            {roomOverview
-                                                ? roomOverview.capacity
-                                                : '-'}
+                                            {capacity ?? '-'}
                                         </Text>
                                     </Text>
                                 </View>
@@ -134,19 +140,20 @@ export default function RoomScreen() {
                                     <Text className="text-[#64748B] font-medium text-sm mb-0.5">
                                         Billing
                                     </Text>
-                                    <TouchableOpacity
+                                    <LabeledButton
+                                        size="standard"
                                         accessibilityRole="button"
                                         onPress={() =>
                                             router.push(
                                                 '/student-services/invoices'
                                             )
                                         }
-                                        className="py-2"
+                                        className=""
                                     >
-                                        <Text className="text-blue-700 font-semibold">
+                                        <ButtonLabel className="text-blue-700">
                                             My invoices
-                                        </Text>
-                                    </TouchableOpacity>
+                                        </ButtonLabel>
+                                    </LabeledButton>
                                 </View>
                             </View>
                         </View>
@@ -171,23 +178,23 @@ export default function RoomScreen() {
                                 </Text>
                             </View>
                         </View>
-                        <TouchableOpacity
+                        <LabeledButton size="standard" layoutClassName="mt-4"
                             activeOpacity={0.75}
                             onPress={() =>
                                 router.push('/student-request-details/issue')
                             }
-                            className="mt-4 rounded-2xl bg-orange-50 border border-orange-100 py-3 flex-row items-center justify-center"
+                            className=" bg-orange-50 border-orange-100 flex-row items-center justify-center"
                         >
-                            <Text className="text-orange-700 font-bold text-sm">
+                            <ButtonLabel className="text-orange-700">
                                 Choose ticket category
-                            </Text>
+                            </ButtonLabel>
                             <Ionicons
                                 name="arrow-forward"
                                 size={17}
                                 color="#C2410C"
                                 style={{ marginLeft: 8 }}
                             />
-                        </TouchableOpacity>
+                        </LabeledButton>
                     </SectionCard>
 
                     <TouchableOpacity
@@ -195,7 +202,7 @@ export default function RoomScreen() {
                         onPress={() =>
                             router.push('/student-request-details/transfers')
                         }
-                        className="mx-4 mt-4 bg-white rounded-2xl p-4 border border-blue-100 shadow-xl flex-row items-center"
+                        className="mx-4 mt-4 bg-white rounded-2xl p-4 border border-blue-100 flex-row items-center shadow-dormly-card"
                     >
                         <View className="rounded-2xl w-12 h-12 bg-blue-100 justify-center items-center">
                             <Ionicons
@@ -300,87 +307,67 @@ export default function RoomScreen() {
                             </View>
                         ) : isError ? (
                             <Text className="text-[#64748B] text-sm py-5">
-                                Roommate information is unavailable right now.
+                                Room information is unavailable right now.
                             </Text>
-                        ) : roomOverview?.hasCurrentRoom ? (
-                            <View className="flex-row flex-wrap justify-between mt-4">
-                                {roomOverview.roommates.map((roommate) => (
-                                    <View
-                                        key={roommate.id}
-                                        className="w-[48%] mb-4"
-                                    >
-                                        <RoommateItem
-                                            name={roommate.name}
-                                            subtext={roommate.subtext}
-                                            initials={getInitials(
-                                                roommate.name
-                                            )}
-                                            isYou={roommate.isYou}
-                                        />
-                                    </View>
-                                ))}
-                                {availableBeds > 0 && (
-                                    <View className="w-[48%] mb-4">
-                                        <RoommateItem
-                                            name="Vacant"
-                                            subtext={`${availableBeds} bed(s) available`}
-                                            isVacant={true}
-                                        />
-                                    </View>
-                                )}
-                            </View>
-                        ) : (
+                        ) : !roomOverview?.hasCurrentRoom ? (
                             <Text className="text-[#64748B] text-sm py-5">
                                 No current room assignment is available.
                             </Text>
+                        ) : roommateQuery.isPending ? (
+                            <AsyncState
+                                kind="loading"
+                                title="Loading roommates…"
+                                className="mt-4"
+                            />
+                        ) : roommateQuery.isError ? (
+                            <AsyncState
+                                kind="error"
+                                title="Could not load roommates"
+                                className="mt-4"
+                                action={{
+                                    label: 'Try again',
+                                    onPress: () => void roommateQuery.refetch(),
+                                    busy: roommateQuery.isFetching,
+                                }}
+                            />
+                        ) : (
+                            <View className="mt-4">
+                                {roommates?.length === 0 ? (
+                                    <Text className="text-[#64748B] text-sm mb-4">
+                                        No roommates listed right now.
+                                    </Text>
+                                ) : null}
+                                <View className="flex-row flex-wrap justify-between">
+                                    {roommates?.map((roommate, index) => (
+                                        <View
+                                            key={JSON.stringify([
+                                                roommate.fullName,
+                                                roommate.avatar,
+                                                index,
+                                            ])}
+                                            className="w-[48%] mb-4"
+                                        >
+                                            <RoommateItem
+                                                name={roommate.fullName}
+                                                avatar={roommate.avatar}
+                                            />
+                                        </View>
+                                    ))}
+                                    {unoccupiedBeds > 0 ? (
+                                        <View className="w-[48%] mb-4">
+                                            <RoommateItem
+                                                name="Vacant"
+                                                subtext={`${unoccupiedBeds} ${unoccupiedBeds === 1 ? 'unoccupied bed' : 'unoccupied beds'}`}
+                                                isVacant
+                                            />
+                                        </View>
+                                    ) : null}
+                                </View>
+                            </View>
                         )}
-                        <View className="hidden flex-row flex-wrap justify-between mt-2">
-                            <View className="w-[48%] mb-4">
-                                <RoommateItem
-                                    name="Nguyen Van A"
-                                    subtext="2231200123"
-                                    avatar={require('@/assets/icons/user-icon.png')}
-                                    isYou={true}
-                                />
-                            </View>
-
-                            <View className="w-[48%] mb-4">
-                                <RoommateItem
-                                    name="Tran Phuoc"
-                                    subtext="2231200456"
-                                    initials="TP"
-                                />
-                            </View>
-
-                            <View className="w-[48%]">
-                                <RoommateItem
-                                    name="Le Duc"
-                                    subtext="2231200789"
-                                    initials="LD"
-                                />
-                            </View>
-
-                            <View className="w-[48%]">
-                                <RoommateItem
-                                    name="Vacant"
-                                    subtext="Available"
-                                    isVacant={true}
-                                />
-                            </View>
-                        </View>
                     </SectionCard>
                 </HeaderScrollView>
             </>
         </ScrollHeaderScope>
     );
-}
-
-function getInitials(name: string) {
-    return name
-        .split(' ')
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join('')
-        .toUpperCase();
 }

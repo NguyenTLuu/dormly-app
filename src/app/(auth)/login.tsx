@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import AuthKeyboardLayout from '@/components/auth/AuthKeyboardLayout';
 import LogoImage from '@/components/LogoImage';
 import { useLogin } from '@/hooks/useLogin';
@@ -67,7 +68,7 @@ export default function Login() {
 
                 <View className="px-3 w-full">
                     {/* Account Input*/}
-                    <View className="h-[50px] items-center flex-row px-2 bg-white border border-[#EFEFEF] mb-3 rounded-xl">
+                    <View className="items-center flex-row px-2 bg-white border border-slate-200 mb-3 dormly-input-frame">
                         <FontAwesome
                             name="user-o"
                             size={20}
@@ -75,7 +76,7 @@ export default function Login() {
                             style={{ marginRight: 13 }}
                         />
                         <TextInput
-                            className="flex-1"
+                            className="flex-1 dormly-input-text"
                             placeholder="Enter your ID or email address"
                             placeholderTextColor="#aaa"
                             value={email}
@@ -94,7 +95,7 @@ export default function Login() {
                     </View>
 
                     {/* Password Input*/}
-                    <View className="h-[50px] items-center flex-row px-2 bg-white border border-[#EFEFEF] mb-3 rounded-xl">
+                    <View className="items-center flex-row px-2 bg-white border border-slate-200 mb-3 dormly-input-frame">
                         <SimpleLineIcons
                             name="lock"
                             size={20}
@@ -103,7 +104,7 @@ export default function Login() {
                         />
                         <TextInput
                             ref={passwordInputRef}
-                            className="flex-1"
+                            className="flex-1 dormly-input-text"
                             placeholder="Enter your password"
                             placeholderTextColor="#aaa"
                             secureTextEntry={!isPasswordVisible}
@@ -160,20 +161,20 @@ export default function Login() {
                     </View>
 
                     {/* Login button */}
-                    <TouchableOpacity
+                    <LabeledButton size="form" layoutClassName="mt-10"
                         activeOpacity={0.6}
                         onPress={handleLogin}
                         disabled={loginMutation.isPending}
-                        className={`mt-10 h-[50px] items-center justify-center rounded-xl bg-[#1D63E0] ${
+                        className={` items-center justify-center bg-[#1D63E0] ${
                             loginMutation.isPending ? 'opacity-60' : ''
                         }`}
                     >
-                        <Text className="text-xl font-bold text-white">
+                        <ButtonLabel className="text-white">
                             {loginMutation.isPending
                                 ? 'Signing in...'
                                 : 'Login'}
-                        </Text>
-                    </TouchableOpacity>
+                        </ButtonLabel>
+                    </LabeledButton>
 
                     <View className="items-center mt-4">
                         <Text className="font-medium text-sm">

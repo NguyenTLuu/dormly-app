@@ -1,11 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { useFocusEffect } from 'expo-router';
 import {
     StatusBar,
+    Pressable,
     StyleSheet,
     Text,
-    TouchableOpacity,
     View,
     useWindowDimensions,
     type TextStyle,
@@ -35,6 +34,8 @@ export interface DormlyHeaderProps {
     compactTitleTextStyle?: TextStyle;
 }
 
+const defaultTitle = { fontSize: 22, lineHeight: 28 };
+
 export default function DormlyHeader({
     title,
     subtitle,
@@ -57,10 +58,12 @@ export default function DormlyHeader({
     const insets = useSafeAreaInsets();
     const { width, fontScale } = useWindowDimensions();
     const gradientId = useId().replace(/:/g, '');
-    const stackedActions = !leadingAction && (fontScale > 1.3 || width < 360);
+    const stackedActions =
+        Boolean(rightAction) && !leadingAction && (fontScale > 1.3 || width < 360);
     const [sizes, setSizes] = useState({
-        title: 32,
-        compactTitle: 26,
+        title: titleTextStyle?.lineHeight ?? defaultTitle.lineHeight,
+        compactTitle:
+            compactTitleTextStyle?.lineHeight ?? defaultTitle.lineHeight,
         subtitle: subtitle ? 20 : 0,
         action: rightAction ? 48 : 0,
         expandedCustom: 60,
@@ -85,7 +88,7 @@ export default function DormlyHeader({
         onBack ? 48 : 0,
         !stackedActions ? sizes.action : 0
     );
-    const secondary = stackedActions && rightAction ? sizes.action + 8 : 0;
+    const secondary = stackedActions ? sizes.action + 8 : 0;
     const expandedContent = Math.max(
         80,
         (children ? sizes.expandedCustom : expandedRow + sizes.footer) +
@@ -139,16 +142,16 @@ export default function DormlyHeader({
             progress.get(),
             [0, 1],
             [
-                titleTextStyle?.fontSize ?? 25,
-                compactTitleTextStyle?.fontSize ?? 20,
+                titleTextStyle?.fontSize ?? defaultTitle.fontSize,
+                compactTitleTextStyle?.fontSize ?? defaultTitle.fontSize,
             ]
         ),
         lineHeight: interpolate(
             progress.get(),
             [0, 1],
             [
-                titleTextStyle?.lineHeight ?? 32,
-                compactTitleTextStyle?.lineHeight ?? 26,
+                titleTextStyle?.lineHeight ?? defaultTitle.lineHeight,
+                compactTitleTextStyle?.lineHeight ?? defaultTitle.lineHeight,
             ]
         ),
     }));
@@ -214,7 +217,10 @@ export default function DormlyHeader({
         transform: [{ translateY: reduced ? 0 : 6 * (1 - progress.get()) }],
     }));
     return (
-        <View pointerEvents="box-none" style={{ backgroundColor: canvasColor }}>
+        <View
+            pointerEvents="box-none"
+            style={{ backgroundColor: canvasColor }}
+        >
             <View
                 pointerEvents="box-none"
                 style={{ paddingTop: insets.top, backgroundColor: '#3274CF' }}
@@ -334,19 +340,48 @@ export default function DormlyHeader({
                                 ]}
                             >
                                 {onBack ? (
-                                    <TouchableOpacity
+                                    <Pressable
+                                        cssInterop={false}
                                         onPress={onBack}
                                         accessibilityRole="button"
                                         accessibilityLabel="Go back"
-                                        activeOpacity={0.7}
-                                        style={styles.back}
+                                        style={styles.backTarget}
                                     >
-                                        <Ionicons
-                                            name="chevron-back"
-                                            size={24}
-                                            color="#FFFFFF"
-                                        />
-                                    </TouchableOpacity>
+                                        {({ pressed }) => (
+                                            <View
+                                                style={[
+                                                    styles.back,
+                                                    compact &&
+                                                        styles.backCompact,
+                                                    {
+                                                        backgroundColor: pressed
+                                                            ? '#FFFFFF38'
+                                                            : 'rgba(255,255,255,0.15)',
+                                                    },
+                                                ]}
+                                            >
+                                                <Svg
+                                                    width={18}
+                                                    height={18}
+                                                    viewBox="0 0 18 18"
+                                                    accessible={false}
+                                                >
+                                                    <Path
+                                                        d={
+                                                            compact
+                                                                ? 'M8 4 L3 9 L8 14 M3 9 H15'
+                                                                : 'M11 4 L6 9 L11 14'
+                                                        }
+                                                        fill="none"
+                                                        stroke="#FFFFFF"
+                                                        strokeWidth={2}
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    />
+                                                </Svg>
+                                            </View>
+                                        )}
+                                    </Pressable>
                                 ) : null}
                                 {leadingAction}
                                 <Animated.View
@@ -371,7 +406,8 @@ export default function DormlyHeader({
                                                 )
                                             }
                                             style={[
-                                                styles.expandedTitle,
+                                                styles.title,
+                                                defaultTitle,
                                                 titleTextStyle,
                                             ]}
                                         >
@@ -387,7 +423,8 @@ export default function DormlyHeader({
                                                 )
                                             }
                                             style={[
-                                                styles.collapsedTitle,
+                                                styles.title,
+                                                defaultTitle,
                                                 compactTitleTextStyle,
                                             ]}
                                         >
@@ -473,7 +510,9 @@ export default function DormlyHeader({
                                                 event.nativeEvent.layout.height
                                             )
                                         }
-                                        style={{ flexShrink: 0 }}
+                                        style={{
+                                            flexShrink: 0,
+                                        }}
                                     >
                                         {rightAction}
                                     </View>
@@ -578,30 +617,24 @@ export default function DormlyHeader({
 }
 
 const styles = StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     title: { color: '#FFFFFF', fontWeight: '600', flexShrink: 0 },
-    expandedTitle: {
-        color: '#FFFFFF',
-        fontSize: 25,
-        lineHeight: 32,
-        fontWeight: '600',
-    },
-    collapsedTitle: {
-        color: '#FFFFFF',
-        fontSize: 20,
-        lineHeight: 26,
-        fontWeight: '600',
-    },
     subtitle: { color: '#FFFFFF', fontSize: 14, lineHeight: 20 },
     subtitleClip: { overflow: 'hidden', flexShrink: 0 },
     measure: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
     custom: { position: 'absolute' },
-    back: {
+    backTarget: {
         width: 48,
         height: 48,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: 24,
-        backgroundColor: '#FFFFFF18',
     },
+    back: {
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    backCompact: { width: 32, height: 32, borderRadius: 16 },
 });

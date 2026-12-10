@@ -1,3 +1,4 @@
+import { DormlyTypography } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { Href, Link } from 'expo-router';
 import React from 'react';
@@ -11,6 +12,14 @@ interface DetailLinkCardProps {
     accentColor: string;
     rightText: string;
 }
+
+const titleText = {
+    ...DormlyTypography.body,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '700',
+} as const;
+const subtitleText = { ...DormlyTypography.caption, fontSize: 12, lineHeight: 16 };
 
 export default function DetailLinkCard({
     href,
@@ -33,12 +42,17 @@ export default function DetailLinkCard({
                     <Ionicons name={icon} size={21} color={accentColor} />
                 </View>
                 <View className="flex-1 ml-3">
-                    <Text className="text-[#1E293B] font-bold">{title}</Text>
-                    <Text className="text-[#64748B] text-xs font-medium mt-1">
+                    <Text className="text-[#1E293B]" style={titleText}>
+                        {title}
+                    </Text>
+                    <Text className="text-[#64748B] mt-1" style={subtitleText}>
                         {subtitle}
                     </Text>
                 </View>
-                <Text className="text-[#2566E2] text-xs font-bold mr-2">
+                <Text
+                    className="text-[#2566E2] shrink mr-2 ml-2"
+                    style={DormlyTypography.status}
+                >
                     {rightText}
                 </Text>
                 <Ionicons name="chevron-forward" size={18} color="#94A3B8" />

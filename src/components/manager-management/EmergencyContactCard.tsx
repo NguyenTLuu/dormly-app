@@ -1,7 +1,8 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { EmergencyContact } from '@/data/manager-management';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 interface EmergencyContactCardProps {
@@ -12,7 +13,7 @@ export default function EmergencyContactCard({
     contact,
 }: EmergencyContactCardProps) {
     return (
-        <View className="bg-white rounded-3xl p-4 border border-gray-100 shadow-xl">
+        <View className="bg-white rounded-3xl p-4 border border-gray-100 shadow-dormly-card">
             <Text className="text-[#1E293B] text-base font-bold mb-3">
                 Emergency Contact
             </Text>
@@ -41,17 +42,17 @@ export default function EmergencyContactCard({
                     </Text>
                 </View>
             </View>
-            <TouchableOpacity
+            <LabeledButton size="standard" layoutClassName="mt-3"
                 activeOpacity={0.75}
                 onPress={() =>
                     toast.info('Mock call', {
                         description: `Calling ${contact.name} at ${contact.phone}`,
                     })
                 }
-                className="bg-[#2563EB] rounded-2xl py-3 items-center mt-3"
+                className="bg-[#2563EB] items-center"
             >
-                <Text className="text-white text-sm font-bold">Call Now</Text>
-            </TouchableOpacity>
+                <ButtonLabel className="text-white">Call Now</ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }

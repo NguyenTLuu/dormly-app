@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { registerStudentApi, requestRegistrationCode } from '@/api/authApi';
 import AuthKeyboardLayout from '@/components/auth/AuthKeyboardLayout';
 import LogoImage from '@/components/LogoImage';
@@ -220,19 +221,20 @@ export default function RegisterStudentAccount() {
                             onSubmitEditing={() => phoneInputRef.current?.focus()}
                             editable={!isBusy}
                         />
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="standard"
                             activeOpacity={0.75}
                             onPress={handleRequestCode}
                             disabled={isBusy}
-                            className={`rounded-xl py-3 items-center flex-row justify-center ${
+                            className={` items-center flex-row justify-center ${
                                 isBusy ? 'bg-blue-300' : 'bg-blue-600'
                             }`}
                         >
                             <Ionicons name="paper-plane-outline" size={17} color="white" />
-                            <Text className="text-white text-sm font-bold ml-2">
+                            <ButtonLabel className="text-white ml-2">
                                 {isSendingCode ? 'Sending code...' : 'Send verification code'}
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                         <Field
                             inputRef={codeInputRef}
                             icon="key-outline"
@@ -300,18 +302,18 @@ export default function RegisterStudentAccount() {
                         />
                     </FormSection>
 
-                    <TouchableOpacity
+                    <LabeledButton size="form" layoutClassName="mt-1"
                         activeOpacity={0.7}
                         onPress={handleSubmit}
                         disabled={isBusy}
-                        className={`rounded-2xl h-[54px] justify-center items-center mt-1 ${
+                        className={` justify-center items-center ${
                             isBusy ? 'bg-blue-300' : 'bg-[#1D63E0]'
                         }`}
                     >
-                        <Text className="text-white font-bold text-base">
+                        <ButtonLabel className="text-white">
                             {isSubmitting ? 'Submitting application...' : 'Submit registration'}
-                        </Text>
-                    </TouchableOpacity>
+                        </ButtonLabel>
+                    </LabeledButton>
 
                     <Link href="/login" asChild>
                         <TouchableOpacity activeOpacity={0.5} className="items-center py-2">
@@ -355,11 +357,11 @@ function Field({
     icon: React.ComponentProps<typeof Ionicons>['name'];
 }) {
     return (
-        <View className="h-[50px] items-center flex-row px-3 bg-slate-50 border border-slate-100 rounded-xl">
+        <View className="items-center flex-row px-3 bg-slate-50 border border-slate-200 dormly-input-frame">
             <Ionicons name={icon} size={19} color="#64748B" />
             <TextInput
                 ref={inputRef}
-                className="flex-1 ml-2.5 text-[#1E293B]"
+                className="flex-1 ml-2.5 text-[#1E293B] dormly-input-text"
                 placeholderTextColor="#94A3B8"
                 autoCorrect={false}
                 submitBehavior="submit"
@@ -378,11 +380,11 @@ function PasswordField({
     onToggle: () => void;
 }) {
     return (
-        <View className="h-[50px] items-center flex-row px-3 bg-slate-50 border border-slate-100 rounded-xl">
+        <View className="items-center flex-row px-3 bg-slate-50 border border-slate-200 dormly-input-frame">
             <Ionicons name="lock-closed-outline" size={19} color="#64748B" />
             <TextInput
                 ref={props.inputRef}
-                className="flex-1 ml-2.5 text-[#1E293B]"
+                className="flex-1 ml-2.5 text-[#1E293B] dormly-input-text"
                 placeholderTextColor="#94A3B8"
                 autoCapitalize="none"
                 autoCorrect={false}

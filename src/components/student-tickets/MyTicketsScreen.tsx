@@ -1,3 +1,6 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import OperationalSearchField from '@/components/OperationalSearchField';
+import { FilterChip } from '@/components/SelectionControls';
 import HeaderChrome from '@/components/HeaderChrome';
 import ScrollHeaderFilters from '@/components/ScrollHeaderFilters';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
@@ -17,7 +20,6 @@ import { useState } from 'react';
 import {
     RefreshControl,
     Text,
-    TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';
@@ -74,62 +76,58 @@ export default function MyTicketsScreen() {
                     }
                     ListHeaderComponent={
                         <View className="gap-3 mb-1">
-                            <TouchableOpacity
+                            <LabeledButton
+                                size="form"
                                 accessibilityRole="button"
                                 onPress={() =>
                                     router.push(
                                         '/student-request-details/issue'
                                     )
                                 }
-                                className="bg-blue-600 rounded-xl px-4 py-3 flex-row items-center justify-center gap-2"
+                                className="bg-blue-600 flex-row items-center justify-center gap-2"
                             >
                                 <Ionicons name="add" color="white" size={22} />
-                                <Text className="text-white font-bold">
+                                <ButtonLabel className="text-white">
                                     Create ticket
-                                </Text>
-                            </TouchableOpacity>
+                                </ButtonLabel>
+                            </LabeledButton>
                             <FeatureInfo>
                                 Open a ticket to read replies, send a message or
                                 manage your attachments. Pull down to refresh.
                             </FeatureInfo>
-                            <TextInput
+                            <OperationalSearchField
                                 accessibilityLabel="Search your tickets"
                                 placeholder="Search by title, code or category"
                                 placeholderTextColor="#64748B"
                                 value={search}
                                 onChangeText={setSearch}
-                                className="bg-white border border-slate-200 rounded-xl px-4 py-3 text-slate-800"
+
                             />
                             <ScrollHeaderFilters>
                                 <ScrollView
                                     horizontal
                                     showsHorizontalScrollIndicator={false}
                                 >
-                                    <View className="flex-row gap-2">
+                                    <View className="flex-row gap-[8px]">
                                         {['ALL', ...ticketStatuses].map(
                                             (value) => (
-                                                <TouchableOpacity
+                                                <FilterChip
                                                     key={value}
-                                                    accessibilityRole="button"
-                                                    accessibilityState={{
-                                                        selected:
-                                                            status === value,
+                                                    label={
+                                                        value === 'ALL'
+                                                            ? 'All'
+                                                            : ticketLabel(value)
+                                                    }
+                                                    selected={status === value}
+                                                    selectedPalette={{
+                                                        fill: '#2563EB',
+                                                        ink: '#FFFFFF',
+                                                        border: '#2563EB',
                                                     }}
                                                     onPress={() =>
                                                         setStatus(value)
                                                     }
-                                                    className={`rounded-full px-4 py-3 ${status === value ? 'bg-blue-600' : 'bg-white'}`}
-                                                >
-                                                    <Text
-                                                        className={`text-xs font-bold ${status === value ? 'text-white' : 'text-slate-600'}`}
-                                                    >
-                                                        {value === 'ALL'
-                                                            ? 'All'
-                                                            : ticketLabel(
-                                                                  value
-                                                              )}
-                                                    </Text>
-                                                </TouchableOpacity>
+                                                />
                                             )
                                         )}
                                     </View>
@@ -175,7 +173,7 @@ export default function MyTicketsScreen() {
                                     params: { id: item.id },
                                 })
                             }
-                            className="bg-white border border-slate-200 rounded-2xl p-4 gap-2"
+                            className="bg-white border border-slate-200 rounded-2xl p-4 gap-2 shadow-dormly-card"
                         >
                             <View className="flex-row items-center gap-2">
                                 <Text className="text-blue-700 text-xs font-bold flex-1">

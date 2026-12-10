@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { forgotPasswordApi, requestForgotPasswordCode } from '@/api/authApi';
 import AuthKeyboardLayout from '@/components/auth/AuthKeyboardLayout';
 import LogoImage from '@/components/LogoImage';
@@ -224,19 +225,20 @@ export default function ForgotPasswordScreen() {
                                 onPress={handleResetPassword}
                                 disabled={isBusy}
                             />
-                            <TouchableOpacity
+                            <LabeledButton
+                                size="standard"
                                 activeOpacity={0.7}
                                 disabled={isBusy}
                                 onPress={() => {
                                     setCode('');
                                     setStep(1);
                                 }}
-                                className="items-center pt-4"
+                                className="items-center "
                             >
-                                <Text className="text-blue-600 text-sm font-bold">
+                                <ButtonLabel className="text-blue-600">
                                     Use a different email
-                                </Text>
-                            </TouchableOpacity>
+                                </ButtonLabel>
+                            </LabeledButton>
                         </>
                     )}
                 </View>
@@ -313,11 +315,11 @@ function InputRow({
     icon: React.ComponentProps<typeof Ionicons>['name'];
 }) {
     return (
-        <View className="h-[52px] flex-row items-center px-3 bg-slate-50 border border-slate-100 rounded-xl mb-3">
+        <View className="flex-row items-center px-3 bg-slate-50 border border-slate-200 mb-3 dormly-input-frame">
             <Ionicons name={icon} size={19} color="#64748B" />
             <TextInput
                 ref={inputRef}
-                className="flex-1 ml-2.5 text-[#1E293B]"
+                className="flex-1 ml-2.5 text-[#1E293B] dormly-input-text"
                 placeholderTextColor="#94A3B8"
                 submitBehavior="submit"
                 {...props}
@@ -336,11 +338,11 @@ function PasswordInput({
     onToggle: () => void;
 }) {
     return (
-        <View className="h-[52px] flex-row items-center px-3 bg-slate-50 border border-slate-100 rounded-xl mb-3">
+        <View className="flex-row items-center px-3 bg-slate-50 border border-slate-200 mb-3 dormly-input-frame">
             <Ionicons name="lock-closed-outline" size={19} color="#64748B" />
             <TextInput
                 ref={inputRef}
-                className="flex-1 ml-2.5 text-[#1E293B]"
+                className="flex-1 ml-2.5 text-[#1E293B] dormly-input-text"
                 placeholderTextColor="#94A3B8"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -371,16 +373,16 @@ function PrimaryButton({
     disabled: boolean;
 }) {
     return (
-        <TouchableOpacity
+        <LabeledButton size="form" layoutClassName="mt-2"
             activeOpacity={0.75}
             onPress={onPress}
             disabled={disabled}
-            className={`h-[52px] rounded-xl items-center justify-center flex-row mt-2 ${
+            className={` items-center justify-center flex-row ${
                 disabled ? 'bg-blue-300' : 'bg-blue-600'
             }`}
         >
             <Ionicons name={icon} size={18} color="white" />
-            <Text className="text-white text-base font-bold ml-2">{label}</Text>
-        </TouchableOpacity>
+            <ButtonLabel className="text-white ml-2">{label}</ButtonLabel>
+        </LabeledButton>
     );
 }

@@ -1,12 +1,156 @@
 import {
+    DormlyButton,
     DormlyColors as colors,
     DormlyRadius,
     DormlySpacing,
     DormlyTypography,
 } from '@/constants/theme';
 import { useState, type ReactNode, type ComponentPropsWithRef } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
+import {
+    ActivityIndicator,
+    Pressable,
+    Text,
+    TouchableOpacity,
+    View,
+} from 'react-native';
+import type {
+    StyleProp,
+    TextProps,
+    TextStyle,
+    TouchableOpacityProps,
+    ViewStyle,
+} from 'react-native';
+
+export type ButtonSize = keyof typeof DormlyButton.sizes;
+
+function mergeButtonStyle(style: StyleProp<ViewStyle>): ViewStyle {
+    const merged: ViewStyle = {};
+    if (Array.isArray(style))
+        return Object.assign(merged, ...style.map(mergeButtonStyle));
+    return style && typeof style === 'object'
+        ? Object.assign(merged, style)
+        : merged;
+}
+
+function buttonFrame(size: ButtonSize, style?: StyleProp<ViewStyle>) {
+    const {
+        flex,
+        flexBasis,
+        flexGrow,
+        flexShrink,
+        alignSelf,
+        margin,
+        marginTop,
+        marginBottom,
+        marginLeft,
+        marginRight,
+        marginStart,
+        marginEnd,
+        marginHorizontal,
+        marginVertical,
+        width,
+        maxWidth,
+        ...surfaceStyle
+    } = mergeButtonStyle(style);
+    return {
+        targetStyle: {
+            flex,
+            flexBasis,
+            flexGrow,
+            flexShrink,
+            alignSelf:
+                alignSelf ??
+                (size === 'compact' && !flex && !flexGrow && !width
+                    ? 'flex-start'
+                    : undefined),
+            margin,
+            marginTop,
+            marginBottom,
+            marginLeft,
+            marginRight,
+            marginStart,
+            marginEnd,
+            marginHorizontal,
+            marginVertical,
+            width,
+            maxWidth,
+            minHeight: DormlyButton.target,
+            minWidth: DormlyButton.sizes[size].minWidth,
+            justifyContent: 'center',
+        } satisfies ViewStyle,
+        surfaceStyle: {
+            ...surfaceStyle,
+            ...DormlyButton.sizes[size],
+            height: undefined,
+            maxHeight: undefined,
+            aspectRatio: undefined,
+            borderWidth: DormlyButton.borderWidth,
+        } satisfies ViewStyle,
+        hitSlop: {
+            top: DormlyButton.target / 2,
+            bottom: DormlyButton.target / 2,
+            left: 0,
+            right: 0,
+        },
+    };
+}
+
+export function ButtonLabel({ style, ...props }: TextProps) {
+    return (
+        <Text
+            {...props}
+            style={[
+                style,
+                DormlyButton.label,
+                {
+                    fontFamily: undefined,
+                    includeFontPadding: false,
+                    flexShrink: 1,
+                    textAlign: 'center',
+                },
+            ]}
+        />
+    );
+}
+
+// For existing touchables that need to keep custom content or press feedback.
+export function LabeledButton({
+    size,
+    layoutClassName,
+    className,
+    style,
+    hitSlop,
+    accessibilityRole = 'button',
+    ...props
+}: Omit<TouchableOpacityProps, 'style'> & {
+    size: ButtonSize;
+    layoutClassName?: string;
+    style?: StyleProp<ViewStyle>;
+}) {
+    const frame = buttonFrame(size, style);
+    const borderClass = /(?:^|\s)border-(?:\[|[a-z]+(?:[-/]|\s|$))/.test(
+        className ?? ''
+    )
+        ? className
+        : `border-slate-300 ${className ?? ''}`;
+    return (
+        <View className={layoutClassName} style={frame.targetStyle}>
+            <TouchableOpacity
+                {...props}
+                className={borderClass}
+                accessibilityRole={accessibilityRole}
+                hitSlop={{
+                    ...(typeof hitSlop === 'object' ? hitSlop : {}),
+                    ...frame.hitSlop,
+                }}
+                style={[
+                    { alignItems: 'center', justifyContent: 'center' },
+                    frame.surfaceStyle,
+                ]}
+            />
+        </View>
+    );
+}
 
 export type ButtonVariant =
     'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
@@ -17,6 +161,7 @@ export interface ActionButtonProps extends Omit<
 > {
     label: string;
     variant?: ButtonVariant;
+    size?: ButtonSize;
     busy?: boolean;
     icon?: (color: string) => ReactNode;
     textStyle?: StyleProp<TextStyle>;
@@ -57,12 +202,16 @@ const appearances: Record<
 function ButtonContent({
     label,
     variant = 'primary',
+    size,
     busy = false,
     icon,
     textStyle,
     disabled,
     style,
+    className,
+    hitSlop,
     accessibilityLabel,
+    accessibilityRole = 'button',
     accessibilityState,
     onFocus,
     onBlur,
@@ -88,10 +237,17 @@ function ButtonContent({
               ? appearance.pressed
               : appearance.background;
 
-    return (
+    const callerStyle =
+        typeof style === 'function' ? style({ pressed, hovered }) : style;
+    const frame =
+        size && !iconOnly ? buttonFrame(size, callerStyle) : undefined;
+    const Label = frame ? ButtonLabel : Text;
+    const surface = (
         <Pressable
             {...props}
-            accessibilityRole="button"
+            className={frame ? undefined : className}
+            hitSlop={frame?.hitSlop ?? hitSlop}
+            accessibilityRole={accessibilityRole}
             accessibilityLabel={accessibilityLabel ?? label}
             accessibilityState={{
                 ...accessibilityState,
@@ -137,9 +293,7 @@ function ButtonContent({
                     borderCurve: 'continuous',
                     backgroundColor: background(pressed),
                     borderWidth: variant === 'outline' ? 1 : 0,
-                    borderColor: unavailable
-                        ? colors.action.onDisabled
-                        : colors.border.control,
+                    borderColor: colors.border.neutral,
                     outlineWidth: focused ? 2 : 0,
                     outlineOffset: 2,
                     outlineColor: colors.focus.ring,
@@ -149,9 +303,7 @@ function ButtonContent({
                     justifyContent: 'center',
                     gap: DormlySpacing[8],
                 } satisfies ViewStyle,
-                typeof style === 'function'
-                    ? style({ pressed, hovered })
-                    : style,
+                frame?.surfaceStyle ?? callerStyle,
             ]}
         >
             {busy ? (
@@ -166,7 +318,7 @@ function ButtonContent({
                 </View>
             ) : null}
             {!iconOnly ? (
-                <Text
+                <Label
                     style={[
                         DormlyTypography.button,
                         {
@@ -178,9 +330,16 @@ function ButtonContent({
                     ]}
                 >
                     {label}
-                </Text>
+                </Label>
             ) : null}
         </Pressable>
+    );
+    return frame ? (
+        <View className={className} style={frame.targetStyle}>
+            {surface}
+        </View>
+    ) : (
+        surface
     );
 }
 
@@ -190,7 +349,7 @@ export default function ActionButton(props: ActionButtonProps) {
 
 export interface IconButtonProps extends Omit<
     ActionButtonProps,
-    'label' | 'icon' | 'textStyle'
+    'label' | 'icon' | 'textStyle' | 'size'
 > {
     accessibilityLabel: string;
     icon: NonNullable<ActionButtonProps['icon']>;

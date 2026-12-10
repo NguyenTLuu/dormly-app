@@ -22,6 +22,7 @@ export default function ManagementFilters({
     ];
     return (
         <ManagementFilterPanel
+            textStyle={{ fontSize: 13, lineHeight: 18 }}
             groups={[
                 {
                     id: 'building',

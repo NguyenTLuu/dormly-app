@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { getAdminUsers } from '@/api/adminApi';
 import {
     executeTicketCommand,
@@ -171,9 +172,12 @@ export default function TicketWorkflowPanel({
                 previous.current = null;
                 setUncertain(false);
                 toast.error(
-                    status === 409
-                        ? 'Ticket changed. Loading the latest version; review before submitting again.'
-                        : 'This action is no longer available. Refreshing ticket.'
+                    isAxiosError(error) &&
+                        error.response?.data?.errorCode === 'TKT-020'
+                        ? 'This older ticket is still waiting for workflow conversion.'
+                        : status === 409
+                          ? 'Ticket changed. Loading the latest version; review before submitting again.'
+                          : 'This action is no longer available. Refreshing ticket.'
                 );
                 await refreshAfterCommand();
             } else {
@@ -264,17 +268,18 @@ export default function TicketWorkflowPanel({
                 submission to check its result without sending a second update.
             </Text>
             {presentation !== 'manager' || !action ? (
-                <TouchableOpacity
+                <LabeledButton
+                    size="standard"
                     disabled={mutation.isPending}
                     onPress={retryPrevious}
-                    className="p-3 rounded-xl bg-blue-600"
+                    className="bg-blue-600"
                 >
-                    <Text className="text-white font-bold">
+                    <ButtonLabel className="text-white">
                         {mutation.isPending
                             ? 'Checking�'
                             : 'Retry previous submission'}
-                    </Text>
-                </TouchableOpacity>
+                    </ButtonLabel>
+                </LabeledButton>
             ) : null}
         </View>
     );
@@ -351,13 +356,14 @@ export default function TicketWorkflowPanel({
                 <>
                     {reopens.isPending && <Text>Loading requests…</Text>}
                     {reopens.isError && (
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="standard"
                             onPress={() => void reopens.refetch()}
                         >
-                            <Text className="text-red-700">
+                            <ButtonLabel className="text-red-700">
                                 Could not load requests. Retry.
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     )}
                     {(reopens.data ?? [])
                         .filter((request) => request.status === 'PENDING')
@@ -410,23 +416,25 @@ export default function TicketWorkflowPanel({
                             Active staff (select at least one for reopening
                             approval)
                         </Text>
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="compact"
                             disabled={busy}
                             onPress={() => setAssigneeIds([])}
                         >
-                            <Text className="text-blue-700">
+                            <ButtonLabel className="text-blue-700">
                                 Clear staff selection
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                         {staff.isPending && <Text>Loading staff…</Text>}
                         {staff.isError && (
-                            <TouchableOpacity
+                            <LabeledButton
+                                size="standard"
                                 onPress={() => void staff.refetch()}
                             >
-                                <Text className="text-red-700">
+                                <ButtonLabel className="text-red-700">
                                     Could not load staff. Retry.
-                                </Text>
-                            </TouchableOpacity>
+                                </ButtonLabel>
+                            </LabeledButton>
                         )}
                         {(staff.data ?? [])
                             .filter(
@@ -687,11 +695,19 @@ export default function TicketWorkflowPanel({
                                               ? '100%'
                                               : '46%',
                                       flexGrow: 1,
-                                      minWidth: 0,
+                                      minWidth: 140,
                                       minHeight: 48,
                                       paddingHorizontal: 12,
-                                      paddingVertical: 8,
+                                      paddingVertical: 6,
                                       borderRadius: 12,
+                                      borderWidth: 1,
+                                      borderColor:
+                                          value === 'REJECT'
+                                              ? '#FCA5A5'
+                                              : value === 'START' ||
+                                                  action === value
+                                                ? '#93C5FD'
+                                                : colors.border.control,
                                       flexDirection: 'row',
                                       alignItems: 'center',
                                       justifyContent: 'center',
@@ -703,7 +719,9 @@ export default function TicketWorkflowPanel({
                                                   : colors.status.danger
                                               : action === value
                                                 ? '#BFDBFE'
-                                                : colors.selection.background,
+                                                : value === 'START'
+                                                  ? colors.selection.background
+                                                  : colors.surface.default,
                                       opacity: busy ? 0.6 : 1,
                                   }
                                 : undefined
@@ -717,7 +735,7 @@ export default function TicketWorkflowPanel({
                         {presentation === 'manager' ? (
                             <Ionicons
                                 name={actionIcons[value] ?? 'settings-outline'}
-                                size={20}
+                                size={18}
                                 color={
                                     value === 'REJECT'
                                         ? colors.status.onDanger
@@ -730,7 +748,7 @@ export default function TicketWorkflowPanel({
                             style={
                                 presentation === 'manager'
                                     ? [
-                                          DormlyTypography.supporting,
+                                          DormlyTypography.caption,
                                           {
                                               color:
                                                   value === 'REJECT'
@@ -768,28 +786,30 @@ export default function TicketWorkflowPanel({
                         {labels[action]}
                     </Text>
                     {formFields}
-                    <TouchableOpacity
+                    <LabeledButton
+                        size="form"
                         accessibilityRole="button"
                         disabled={busy}
                         onPress={submit}
-                        className="bg-blue-600 rounded-xl p-4 items-center"
+                        className="bg-blue-600 items-center"
                     >
-                        <Text className="text-white font-bold">
+                        <ButtonLabel className="text-white">
                             {busy
                                 ? 'Submitting…'
                                 : 'Submit ' + labels[action]?.toLowerCase()}
-                        </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
+                        </ButtonLabel>
+                    </LabeledButton>
+                    <LabeledButton
+                        size="form"
                         disabled={busy}
                         onPress={() => {
                             setAction(null);
                             previous.current = null;
                         }}
-                        className="p-3 items-center"
+                        className=" items-center"
                     >
-                        <Text className="text-slate-600">Cancel</Text>
-                    </TouchableOpacity>
+                        <ButtonLabel className="text-slate-600">Cancel</ButtonLabel>
+                    </LabeledButton>
                 </View>
             )}
             {presentation === 'manager' &&
@@ -868,7 +888,7 @@ function Input({
             <TextInput
                 accessibilityLabel={label}
                 {...props}
-                className="rounded-xl border border-slate-200 p-3 text-slate-800"
+                className="border border-slate-200 px-3 text-slate-800 dormly-input-text dormly-input-frame"
                 textAlignVertical="top"
             />
         </View>

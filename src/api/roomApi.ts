@@ -1,85 +1,63 @@
 import { axiosClient } from './axiosClient';
-import { getMyCurrentStay } from './studentStayApi';
+import {
+    getMyCurrentStay,
+    getMyStayHistory,
+    getStayLocations,
+} from './studentStayApi';
 
 import type { ApiResponse } from '../types/api';
 import type {
     BuildingNode,
-    RoomAssignment,
-    RoomHistoryAssignment,
-    RoomUser,
+    CurrentRoomAssignment,
+    StudentRoommate,
     StudentRoomOverview,
 } from '../types/room';
 
-export async function getStudentRoomOverview(
-    currentUserId: string
-): Promise<StudentRoomOverview> {
-    const currentRoom = await getMyCurrentStay();
-    const [historyResponse, assignmentsResponse, nodesResponse, usersResponse] =
-        await Promise.all([
-            axiosClient.get<ApiResponse<RoomHistoryAssignment[]>>(
-                '/api/users/me/room-history'
-            ),
-            currentRoom
-                ? axiosClient.get<ApiResponse<RoomAssignment[]>>(
-                      '/api/room-assignments'
-                  )
-                : Promise.resolve({ data: { result: [] as RoomAssignment[] } }),
-            axiosClient.get<ApiResponse<BuildingNode[]>>('/api/building-nodes'),
-            currentRoom
-                ? axiosClient.get<ApiResponse<RoomUser[]>>('/api/users')
-                : Promise.resolve({ data: { result: [] as RoomUser[] } }),
-        ]);
-
-    const history = historyResponse.data.result;
-    const assignments = assignmentsResponse.data.result;
-    const nodes = nodesResponse.data.result;
-    const users = usersResponse.data.result;
+export async function getStudentRoomOverview(): Promise<StudentRoomOverview> {
+    const [reportedCurrent, history, nodes] = await Promise.all([
+        getMyCurrentStay(),
+        getMyStayHistory(),
+        getStayLocations(),
+    ]);
+    const now = Date.now();
+    // The backend current-room lookup can include reservations that start later.
+    // Use the personal history if it contains a stay already in progress.
+    const currentRoom =
+        reportedCurrent && isCurrentStay(reportedCurrent, now)
+            ? reportedCurrent
+            : history.find((stay) => isCurrentStay(stay, now));
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
-    const userById = new Map(users.map((user) => [user.id, user]));
-    const now = new Date();
-
-    const activeAssignments = assignments.filter(
-        (assignment) =>
-            assignment.roomNodeId === currentRoom?.roomNodeId &&
-            new Date(assignment.startDate) <= now &&
-            (!assignment.endDate || new Date(assignment.endDate) > now)
-    );
-    const currentRoomNode = currentRoom
-        ? nodeById.get(currentRoom.roomNodeId)
-        : undefined;
     const roomDetails = currentRoom
         ? getRoomDetails(currentRoom.roomNodeId, nodeById)
         : { roomName: 'No room assigned', floor: '-', block: '-' };
-    const capacity = currentRoomNode?.maxCapacity ?? activeAssignments.length;
 
     return {
+        ...roomDetails,
         hasCurrentRoom: Boolean(currentRoom),
-        roomName: roomDetails.roomName,
-        floor: roomDetails.floor,
-        block: roomDetails.block,
-        occupancy: activeAssignments.length,
-        capacity,
-        history: history.map((assignment) => {
-            const details = getRoomDetails(assignment.roomNodeId, nodeById);
-            return {
-                id: assignment.roomAssignmentId,
-                ...details,
-                dateRange: formatDateRange(
-                    assignment.startDate,
-                    assignment.endDate
-                ),
-            };
-        }),
-        roommates: activeAssignments.map((assignment) => {
-            const user = userById.get(assignment.userId);
-            return {
-                id: assignment.userId,
-                name: user?.fullName || 'Dorm resident',
-                subtext: user?.email || 'Resident',
-                isYou: assignment.userId === currentUserId,
-            };
-        }),
+        assignmentId: currentRoom?.roomAssignmentId,
+        capacity: currentRoom
+            ? nodeById.get(currentRoom.roomNodeId)?.maxCapacity ?? null
+            : null,
+        history: history.map((assignment) => ({
+            id: assignment.roomAssignmentId,
+            ...getRoomDetails(assignment.roomNodeId, nodeById),
+            dateRange: formatDateRange(assignment.startDate, assignment.endDate),
+        })),
     };
+}
+
+export async function getMyRoommates(): Promise<StudentRoommate[]> {
+    const { data } = await axiosClient.get<ApiResponse<StudentRoommate[]>>(
+        '/api/users/me/roommates'
+    );
+    return data.result;
+}
+
+function isCurrentStay(stay: CurrentRoomAssignment, now: number) {
+    return (
+        Date.parse(stay.startDate) <= now &&
+        (!stay.endDate || Date.parse(stay.endDate) > now)
+    );
 }
 
 function getRoomDetails(
@@ -98,7 +76,7 @@ function getRoomDetails(
     return {
         roomName: room?.name || 'Unknown room',
         floor: toDisplayValue(floorName, 'Floor'),
-        block: toDisplayValue(buildingName, 'Building'),
+        block: buildingName?.replace(/^(Building|Block)\s+/i, '') || '-',
     };
 }
 

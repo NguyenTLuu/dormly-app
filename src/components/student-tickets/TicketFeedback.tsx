@@ -1,6 +1,7 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import AsyncState, { type AsyncPresentation } from '@/components/AsyncState';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 export default function TicketFeedback({
     loading,
@@ -38,13 +39,15 @@ export default function TicketFeedback({
                 </Text>
             ) : null}
             {onRetry ? (
-                <TouchableOpacity
+                <LabeledButton
+
+                    size="standard"
                     accessibilityRole="button"
                     onPress={onRetry}
-                    className="bg-blue-600 px-5 py-3 rounded-xl"
+                    className="bg-blue-600"
                 >
-                    <Text className="text-white font-bold">Try again</Text>
-                </TouchableOpacity>
+                    <ButtonLabel className="text-white">Try again</ButtonLabel>
+                </LabeledButton>
             ) : null}
         </View>
     );

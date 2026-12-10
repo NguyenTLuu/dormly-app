@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -19,7 +20,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { RefreshControl, Text, TouchableOpacity, View } from 'react-native';
+import { RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function InvoiceDetailScreen() {
@@ -126,23 +127,23 @@ export default function InvoiceDetailScreen() {
                                     {formatVnd(Number(item.amount))}
                                 </Text>
                             </View>
-                            <TouchableOpacity
+                            <LabeledButton size="form" layoutClassName="flex-1"
                                 accessibilityRole="button"
                                 disabled={
                                     invoice.isError || invoice.isRefetching
                                 }
                                 onPress={() => setConfirmPayment(true)}
-                                className={`flex-row items-center justify-center gap-2 rounded-xl p-4 flex-1 min-w-[160px] ${invoice.isError || invoice.isRefetching ? 'bg-slate-300' : 'bg-blue-600'}`}
+                                className={`flex-row items-center justify-center gap-2 ${invoice.isError || invoice.isRefetching ? 'bg-slate-300' : 'bg-blue-600'}`}
                             >
                                 <Ionicons
                                     name="checkmark-circle-outline"
                                     size={20}
                                     color="white"
                                 />
-                                <Text className="text-white font-bold">
+                                <ButtonLabel className="text-white">
                                     Record payment
-                                </Text>
-                            </TouchableOpacity>
+                                </ButtonLabel>
+                            </LabeledButton>
                         </View>
                     </View>
                 )}

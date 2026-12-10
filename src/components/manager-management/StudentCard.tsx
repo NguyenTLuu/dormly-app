@@ -14,7 +14,7 @@ export default function StudentCard({ student, onPress }: StudentCardProps) {
         <TouchableOpacity
             activeOpacity={0.75}
             onPress={() => onPress(student)}
-            className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm shadow-gray-200"
+            className="bg-white rounded-2xl p-4 border border-gray-100 shadow-dormly-card"
         >
             <View className="flex-row items-center">
                 <ManagementAvatar initials={student.initials} />

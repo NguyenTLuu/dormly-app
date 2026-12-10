@@ -19,6 +19,7 @@ function load(file, mocks, warnings = []) {
         exports: module.exports,
         console: { warn: (message) => warnings.push(message) },
         require(name) {
+            if (name === '@/components/ActionButton') return { LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' };
             if (name in mocks) return mocks[name];
             const shellMocks = require('./helpers/header-shell-mocks.cjs')(
                 mocks
@@ -73,13 +74,18 @@ test('ADMIN and STAFF actually land on the operational Dashboard, not Admin Cons
     }
 });
 
-test('Operational Dashboard retains both queries, real summaries, all nine links, notification inbox and refetches', () => {
+test('Operational Dashboard retains both queries, real summaries, all ten links, notification inbox and refetches', () => {
     const options = [],
         calls = [];
     const api = { getManagerTickets() {}, getManagerTransfers() {} };
+    let dimensions = { width: 390, fontScale: 1 };
     const Dashboard = load('src/app/(admin)/dashboard.tsx', {
+        '@/auth/AuthContext': { useAuth: () => ({ hasRole: () => true }) },
         react: { ...React, useMemo: (fn) => fn() },
-        'react-native': native,
+        'react-native': {
+            ...native,
+            useWindowDimensions: () => dimensions,
+        },
         '@/constants/theme': theme,
         '@/components/AsyncState': 'AsyncState',
         '@/components/SectionCard': 'Card',
@@ -129,7 +135,13 @@ test('Operational Dashboard retains both queries, real summaries, all nine links
         ['2', '1']
     );
     assert.ok(metrics.every((n) => n.props.presentation === undefined));
+    assert.ok(metrics.every((n) => n.props.compactTypography === true));
+    assert.ok(metrics.every((n) => n.props.className === 'flex-1'));
     assert.equal(metrics[0].props.caption, '1 pending · 1 in progress');
+    for (const section of tree.filter((node) => node.type === 'Section')) {
+        assert.equal(section.props.textStyle.fontSize, 14);
+        assert.equal(section.props.textStyle.lineHeight, 20);
+    }
     const links = tree.filter((n) => n.type === 'Link');
     assert.deepEqual(
         links.map((n) => n.props.href),
@@ -141,6 +153,7 @@ test('Operational Dashboard retains both queries, real summaries, all nine links
             '/manager-dashboard-details/issue-complaint-stats',
             '/admin-details/invoices',
             '/manager-dashboard-details/notifications',
+            '/manager-dashboard-details/incidents',
             '/manager-dashboard-details/noticeboard',
             '/manager-dashboard-details/account-requests',
         ]
@@ -161,6 +174,11 @@ test('Operational Dashboard retains both queries, real summaries, all nine links
         (n) => n.type === 'ScrollView'
     ).props.refreshControl.props.onRefresh();
     assert.deepEqual(calls, ['manager-tickets', 'manager-transfers']);
+    for (dimensions of [{ width: 320, fontScale: 1 }, { width: 390, fontScale: 1.5 }]) {
+        const stacked = nodes(Dashboard()).filter((node) => node.type === 'Metric');
+        assert.equal(stacked.length, 2);
+        assert.ok(stacked.every((node) => node.props.className === 'w-full'));
+    }
 });
 
 test('Actual SVG gradient parser reproduces .57 string warning and accepts both corrected header stops', () => {
@@ -240,9 +258,10 @@ test('Actual SVG gradient parser reproduces .57 string warning and accepts both 
     assert.deepEqual(warnings, []);
 });
 
-test('Restored DetailLinkCard keeps legacy visual and original Link/asChild destination', () => {
+test('Dashboard links keep their layout and destination with standard type sizes', () => {
     const Card = load('src/components/manager-dashboard/DetailLinkCard.tsx', {
         'react-native': native,
+        '@/constants/theme': theme,
         'expo-router': { Link: 'Link' },
         '@expo/vector-icons': { Ionicons: 'Icon' },
     });
@@ -261,10 +280,37 @@ test('Restored DetailLinkCard keeps legacy visual and original Link/asChild dest
     );
     assert.equal(card.props.href, props.href);
     assert.equal(card.props.asChild, true);
-    const text = nodes(card)
-        .filter((n) => n.type === 'Text')
-        .map((n) => n.props.children)
-        .join(' ');
-    for (const value of ['Tickets', 'Maintenance', '2 open'])
-        assert.ok(text.includes(value));
+    const text = nodes(card).filter((n) => n.type === 'Text');
+    assert.deepEqual(
+        text.map((node) => [
+            node.props.children,
+            node.props.style.fontSize,
+            node.props.style.lineHeight,
+        ]),
+        [['Tickets', 16, 22], ['Maintenance', 12, 16], ['2 open', 13, 18]]
+    );
+});
+
+test('Dashboard metrics show whole labels and use standard type sizes', () => {
+    const MetricTile = load('src/components/manager-dashboard/MetricTile.tsx', {
+        'react-native': native,
+        '@/constants/theme': theme,
+        '@expo/vector-icons': { Ionicons: 'Icon' },
+    });
+    const text = nodes(MetricTile({
+        compactTypography: true,
+        label: 'Pending transfers',
+        value: '12',
+        caption: '4 approved',
+        icon: 'swap-horizontal-outline',
+    })).filter((node) => node.type === 'Text');
+    assert.deepEqual(
+        text.map((node) => [
+            node.props.children,
+            node.props.style.fontSize,
+            node.props.style.lineHeight,
+        ]),
+        [['Pending transfers', 13, 18], ['12', 16, 22], ['4 approved', 12, 16]]
+    );
+    assert.ok(text.every((node) => node.props.numberOfLines === undefined));
 });

@@ -1,3 +1,4 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -120,7 +121,7 @@ export default function NoticeboardComposerScreen() {
                             maxLength={500}
                             placeholder="Give this notice a clear title"
                             placeholderTextColor="#64748B"
-                            className="border border-slate-200 rounded-xl px-3 py-3 text-slate-800"
+                            className="border border-slate-200 px-3 text-slate-800 dormly-input-text dormly-input-frame"
                         />
                         <Text className="text-slate-500 text-xs text-right">
                             {title.length}/500
@@ -137,7 +138,7 @@ export default function NoticeboardComposerScreen() {
                             textAlignVertical="top"
                             placeholder="What do residents need to know?"
                             placeholderTextColor="#64748B"
-                            className="min-h-48 border border-slate-200 rounded-xl px-3 py-3 text-slate-800 leading-6"
+                            className="min-h-48 border border-slate-200 px-3 text-slate-800 dormly-input-text rounded-dormly-input"
                         />
                         <Text className="text-slate-800 font-bold mt-2">
                             Priority
@@ -192,7 +193,8 @@ export default function NoticeboardComposerScreen() {
                             {error}
                         </Text>
                     ) : null}
-                    <TouchableOpacity
+                    <LabeledButton
+                        size="form"
                         accessibilityRole="button"
                         disabled={
                             create.isPending || !title.trim() || !content.trim()
@@ -201,16 +203,16 @@ export default function NoticeboardComposerScreen() {
                             setError('');
                             create.mutate();
                         }}
-                        className={`rounded-xl py-4 items-center ${create.isPending || !title.trim() || !content.trim() ? 'bg-slate-200' : 'bg-blue-600'}`}
+                        className={` items-center ${create.isPending || !title.trim() || !content.trim() ? 'bg-slate-200' : 'bg-blue-600'}`}
                     >
-                        <Text
-                            className={`font-bold ${create.isPending || !title.trim() || !content.trim() ? 'text-slate-600' : 'text-white'}`}
+                        <ButtonLabel
+                            className={` ${create.isPending || !title.trim() || !content.trim() ? 'text-slate-600' : 'text-white'}`}
                         >
                             {create.isPending
                                 ? 'Publishing...'
                                 : 'Publish announcement'}
-                        </Text>
-                    </TouchableOpacity>
+                        </ButtonLabel>
+                    </LabeledButton>
                 </HeaderScrollView>
             </View>
         </ScrollHeaderScope>

@@ -1,3 +1,5 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import { FilterChip } from '@/components/SelectionControls';
 import HeaderChrome from '@/components/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/HeaderScrollView';
@@ -9,8 +11,8 @@ import {
     type AppInboxItem,
 } from '@/utils/app-notifications';
 import NotificationPriorityBadge from '@/components/NotificationPriorityBadge';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import {
     ActivityIndicator,
     RefreshControl,
@@ -27,8 +29,19 @@ export default function AppNotificationInbox({
     const inbox = useAppNotifications();
     const router = useRouter();
     const [unreadOnly, setUnreadOnly] = useState(false);
+    const [readingId, setReadingId] = useState<string | null>(null);
+    const { refresh, student } = inbox;
+    useFocusEffect(
+        useCallback(() => {
+            if (student) refresh();
+        }, [student, refresh])
+    );
     const items = unreadOnly
-        ? inbox.items.filter((item) => !inbox.readIds.includes(item.id))
+        ? inbox.items.filter(
+              (item) =>
+                  (student && item.id === readingId) ||
+                  !inbox.readIds.includes(item.id)
+          )
         : inbox.items;
     return (
         <ScrollHeaderScope>
@@ -52,53 +65,64 @@ export default function AppNotificationInbox({
                     }
                 >
                     <FeatureInfo icon="notifications-outline">
-                        Your in-app messages appear here. Tap a message to read
-                        it. Read status is saved on this device only. Unread
-                        counts cover the loaded messages; load older messages to
-                        include them.
+                        {student
+                            ? 'Incident read status syncs with your account. Read status for general messages stays on this device. The Unread filter shows loaded messages.'
+                            : 'Your in-app messages appear here. Tap a message to read it. Read status is saved on this device only. Unread counts cover the loaded messages; load older messages to include them.'}
                     </FeatureInfo>
-                    <View className="flex-row gap-3 items-center">
+                    <View className="flex-row flex-wrap gap-[8px] items-center">
                         {[false, true].map((unread) => (
-                            <TouchableOpacity
+                            <FilterChip
                                 key={String(unread)}
-                                onPress={() => setUnreadOnly(unread)}
-                                className={
-                                    unreadOnly === unread
-                                        ? 'bg-blue-600 rounded-xl px-4 py-3'
-                                        : 'bg-white rounded-xl px-4 py-3'
-                                }
-                            >
-                                <Text
-                                    className={
-                                        unreadOnly === unread
-                                            ? 'text-white font-bold'
-                                            : 'text-slate-600 font-bold'
-                                    }
-                                >
-                                    {unread
-                                        ? 'Unread (' + inbox.unread + ')'
-                                        : 'All'}
-                                </Text>
-                            </TouchableOpacity>
+                                label={unread ? 'Unread' : 'All'}
+                                count={unread ? inbox.loadedUnread : undefined}
+                                selected={unreadOnly === unread}
+                                selectedPalette={{
+                                    fill: '#2563EB',
+                                    ink: '#FFFFFF',
+                                    border: '#2563EB',
+                                }}
+                                onPress={() => {
+                                    setReadingId(null);
+                                    setUnreadOnly(unread);
+                                }}
+                            />
                         ))}
-                        <TouchableOpacity
-                            disabled={!inbox.readReady || inbox.unread === 0}
+                        <LabeledButton
+                            size="standard"
+                            disabled={
+                                (!student && !inbox.readReady) ||
+                                inbox.loadedUnread === 0
+                            }
                             onPress={() =>
                                 inbox.markRead(
                                     inbox.items.map((item) => item.id)
                                 )
                             }
                         >
-                            <Text className="text-blue-700 text-xs font-bold">
+                            <ButtonLabel className="text-blue-700">
                                 Read loaded messages
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     </View>
                     <Text className="text-slate-500 text-xs">
                         {inbox.connected
                             ? 'Live updates connected'
                             : 'Automatic refresh while the app is open'}
                     </Text>
+                    {inbox.incidentCountError ? (
+                        <Text
+                            onPress={refresh}
+                            className="text-slate-600 text-xs"
+                        >
+                            Could not refresh the incident unread count. Tap to
+                            retry.
+                        </Text>
+                    ) : student && inbox.incidentUnread !== undefined ? (
+                        <Text className="text-slate-600 text-xs">
+                            Unread incident notifications on your account:{' '}
+                            {inbox.incidentUnread}
+                        </Text>
+                    ) : null}
                     {inbox.loading ? (
                         <ActivityIndicator color="#2563EB" />
                     ) : null}
@@ -115,7 +139,31 @@ export default function AppNotificationInbox({
                             key={item.id}
                             item={item}
                             read={inbox.readIds.includes(item.id)}
-                            onRead={() => inbox.markRead([item.id])}
+                            onOpenIncident={
+                                student && item.incident?.id
+                                    ? () =>
+                                          router.push({
+                                              pathname:
+                                                  '/student-request-details/incidents/[id]',
+                                              params: {
+                                                  id: item.incident!.id!,
+                                              },
+                                          })
+                                    : undefined
+                            }
+                            onToggle={(expanded) => {
+                                if (student && unreadOnly) {
+                                    setReadingId((current) =>
+                                        expanded
+                                            ? item.id
+                                            : current === item.id
+                                              ? null
+                                              : current
+                                    );
+                                }
+                                if (expanded || !student)
+                                    inbox.markRead([item.id]);
+                            }}
                         />
                     ))}
                     {!inbox.loading && !inbox.error && items.length === 0 ? (
@@ -126,17 +174,18 @@ export default function AppNotificationInbox({
                         </Text>
                     ) : null}
                     {inbox.more ? (
-                        <TouchableOpacity
+                        <LabeledButton
+                            size="standard"
                             disabled={inbox.loadingMore}
                             onPress={inbox.loadMore}
-                            className="bg-blue-50 rounded-xl p-3 items-center"
+                            className="bg-blue-50 items-center"
                         >
-                            <Text className="text-blue-700 font-bold">
+                            <ButtonLabel className="text-blue-700">
                                 {inbox.loadingMore
                                     ? 'Loading...'
                                     : 'Load older messages'}
-                            </Text>
-                        </TouchableOpacity>
+                            </ButtonLabel>
+                        </LabeledButton>
                     ) : null}
                 </HeaderScrollView>
             </View>
@@ -147,46 +196,69 @@ export default function AppNotificationInbox({
 function InboxCard({
     item,
     read,
-    onRead,
+    onToggle,
+    onOpenIncident,
 }: {
     item: AppInboxItem;
     read: boolean;
-    onRead: () => void;
+    onToggle: (expanded: boolean) => void;
+    onOpenIncident?: () => void;
 }) {
     const [expanded, setExpanded] = useState(false);
     const palette = notificationPalette(item.priority);
     return (
-        <TouchableOpacity
-            onPress={() => {
-                setExpanded((current) => !current);
-                onRead();
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ expanded }}
-            className="rounded-2xl border p-4 gap-2"
-            style={{
-                backgroundColor: palette.background,
-                borderColor: palette.border,
-            }}
-        >
-            <View className="flex-row items-start gap-3">
-                <Text className="flex-1 font-bold text-slate-800">
-                    {item.title}
-                </Text>
-                {!read ? (
-                    <View className="w-2.5 h-2.5 mt-1 rounded-full bg-blue-600" />
-                ) : null}
-            </View>
-            <NotificationPriorityBadge priority={item.priority} />
-            <Text
-                numberOfLines={expanded ? undefined : 3}
-                className="text-slate-600 leading-5"
+        <View>
+            <TouchableOpacity
+                onPress={() => {
+                    setExpanded(!expanded);
+                    onToggle(!expanded);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded }}
+                className="rounded-2xl border p-4 gap-2 shadow-dormly-card"
+                style={{
+                    backgroundColor: palette.background,
+                    borderColor: palette.border,
+                }}
             >
-                {item.message}
-            </Text>
-            <Text className="text-slate-400 text-xs">
-                {new Date(item.createdAt).toLocaleString()}
-            </Text>
-        </TouchableOpacity>
+                <View className="flex-row items-start gap-3">
+                    <Text className="flex-1 font-bold text-slate-800">
+                        {item.title}
+                    </Text>
+                    {!read ? (
+                        <View className="w-2.5 h-2.5 mt-1 rounded-full bg-blue-600" />
+                    ) : null}
+                </View>
+                {item.incident ? (
+                    <Text className="text-blue-700 text-xs font-semibold">
+                        {item.incident.code
+                            ? `Incident · ${item.incident.code}`
+                            : 'Incident update'}
+                    </Text>
+                ) : null}
+                <NotificationPriorityBadge priority={item.priority} />
+                <Text
+                    numberOfLines={expanded ? undefined : 3}
+                    className="text-slate-600 leading-5"
+                >
+                    {item.message}
+                </Text>
+                <Text className="text-slate-400 text-xs">
+                    {new Date(item.createdAt).toLocaleString()}
+                </Text>
+            </TouchableOpacity>
+            {expanded && onOpenIncident ? (
+                <LabeledButton
+                    size="compact"
+                    accessibilityRole="button"
+                    onPress={onOpenIncident}
+                    className="justify-center"
+                >
+                    <ButtonLabel className="text-blue-700">
+                        View incident timeline
+                    </ButtonLabel>
+                </LabeledButton>
+            ) : null}
+        </View>
     );
 }

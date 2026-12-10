@@ -12,19 +12,20 @@ export async function getTicketMetrics(
 ): Promise<MetricsResponse> {
     const { data } = await axiosClient.get<ApiResponse<MetricsResponse>>(
         '/api/tickets/metrics',
-        { params: { ...filter, cohort: 'LIVE' } }
+        { params: { cohort: 'LIVE', ...filter } }
     );
     return data.result;
 }
 export async function getMetricRecords(
     filter: MetricsFilter,
     metric: TicketMetric,
-    page: number
+    page: number,
+    asOf: string
 ) {
     const { data } = await axiosClient.get<
         ApiResponse<{ content: MetricRecord[]; number: number; last: boolean }>
     >('/api/tickets/metrics/records', {
-        params: { ...filter, cohort: 'LIVE', metric, page, size: 20 },
+        params: { cohort: 'LIVE', ...filter, asOf, metric, page, size: 20 },
     });
     return data.result;
 }

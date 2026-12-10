@@ -1,6 +1,7 @@
+import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
 import { useAuth } from '@/auth/AuthContext';
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 export default function IndexScreen() {
     const { isBootstrapping, isAuthenticated, hasRole, signOut } = useAuth();
@@ -32,12 +33,12 @@ export default function IndexScreen() {
                 This account does not have a supported role. Contact an
                 administrator to assign USER, STAFF, or ADMIN.
             </Text>
-            <TouchableOpacity
+            <LabeledButton size="standard" layoutClassName="mt-5"
                 onPress={() => void signOut()}
-                className="mt-5 rounded-xl bg-blue-600 px-6 py-3"
+                className=" bg-blue-600 "
             >
-                <Text className="font-semibold text-white">Log out</Text>
-            </TouchableOpacity>
+                <ButtonLabel className="text-white">Log out</ButtonLabel>
+            </LabeledButton>
         </View>
     );
 }
