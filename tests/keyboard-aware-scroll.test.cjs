@@ -9,7 +9,7 @@ function render(props = {}, ref = null, platform = 'android') {
     const interop = [];
     const module = { exports: {} };
     const react = { forwardRef: fn => fn, useCallback: fn => fn };
-    const source = ts.transpileModule(fs.readFileSync('src/components/KeyboardAwareScrollView.tsx', 'utf8'), {
+    const source = ts.transpileModule(fs.readFileSync('src/components/forms/KeyboardAwareScrollView.tsx', 'utf8'), {
         compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
     }).outputText;
     vm.runInNewContext(source, { module, exports: module.exports, require(name) {

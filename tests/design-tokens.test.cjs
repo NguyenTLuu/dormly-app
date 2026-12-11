@@ -8,8 +8,10 @@ const {
     DormlyColors: colors,
     DormlySpacing: spacing,
     DormlyRadius: radius,
+    DormlyShadow: shadow,
+    DormlyInput: input,
     DormlyTypographyPlatforms: typography,
-} = require('../src/constants/dormly-tokens');
+} = require('../src/theme/dormly-tokens');
 
 function contrast(foreground, background) {
     const luminance = (hex) => {
@@ -76,6 +78,38 @@ function styleOf(compiled, name) {
     return Object.assign({}, ...rule.n.flatMap((entry) => entry.d ?? []).map(([style]) => style));
 }
 
+test('existing screen, canvas and card shadow values stay distinct and unchanged', () => {
+    assert.equal(colors.background.screen, '#F4FAFD');
+    assert.equal(colors.background.canvas, '#F8FAFC');
+    assert.equal(shadow.listItem.boxShadow, '0px 2px 8px rgba(15, 23, 42, 0.06)');
+});
+
+test('the shared field icon row matches the Settings reference on Android, iOS and web', async () => {
+    assert.equal(input.iconSize, 18);
+    for (const platform of ['android', 'ios', 'web']) {
+        await withPlatform(platform, async (config) => {
+            const { css, native } = await compile(config, 'dormly-input-icon-row px-3 gap-2');
+            if (platform === 'web') {
+                const selectors = new Map();
+                postcss.parse(css).walkRules((rule) => {
+                    selectors.set(rule.selector, Object.fromEntries(
+                        rule.nodes.filter((node) => node.type === 'decl').map((node) => [node.prop, node.value])
+                    ));
+                });
+                assert.deepEqual(selectors.get('.dormly-input-icon-row'), {
+                    ...selectors.get('.px-3'),
+                    ...selectors.get('.gap-2'),
+                });
+            } else {
+                assert.deepEqual(styleOf(native, 'dormly-input-icon-row'), {
+                    ...styleOf(native, 'px-3'),
+                    ...styleOf(native, 'gap-2'),
+                });
+            }
+        });
+    }
+});
+
 test('namespaced extensions leave all legacy Tailwind theme values intact', async () => {
     await withPlatform('android', (config) => {
         const before = resolveConfig({ ...config, theme: { extend: {} } });
@@ -94,6 +128,7 @@ for (const platform of ['android', 'ios']) {
             const { native } = await compile(config, [
                 'p-dormly-screen', 'gap-dormly-12', 'rounded-dormly-card',
                 'bg-dormly-action-primary', 'text-dormly-action-on-primary',
+                'bg-dormly-background-screen',
                 'text-dormly-body', 'text-dormly-button', 'text-dormly-numeric',
                 'p-4', 'rounded-xl', 'text-base',
             ].join(' '));
@@ -102,6 +137,7 @@ for (const platform of ['android', 'ios']) {
             assert.equal(styleOf(native, 'gap-dormly-12').rowGap, spacing[12]);
             assert.equal(styleOf(native, 'rounded-dormly-card').borderRadius, radius.card);
             assert.equal(styleOf(native, 'bg-dormly-action-primary').backgroundColor, colors.action.primary.toLowerCase());
+            assert.deepEqual(styleOf(native, 'bg-dormly-background-screen'), { backgroundColor: '#f4fafd' });
             assert.equal(styleOf(native, 'text-dormly-action-on-primary').color, colors.action.onPrimary.toLowerCase());
             assert.deepEqual(styleOf(native, 'text-dormly-body'), roles.body);
             assert.deepEqual(styleOf(native, 'text-dormly-button'), roles.button);
@@ -119,7 +155,7 @@ for (const platform of ['android', 'ios']) {
 
 test('web gets opt-in role utilities without an iOS build leaking into its type scale', async () => {
     await withPlatform('web', async (config) => {
-        const { css } = await compile(config, 'text-dormly-body p-dormly-screen rounded-dormly-modal');
+        const { css } = await compile(config, 'text-dormly-body p-dormly-screen rounded-dormly-modal bg-dormly-background-screen');
         const rules = {};
         postcss.parse(css).walkRules((rule) => {
             rules[rule.selector] = Object.fromEntries(rule.nodes.filter((node) => node.type === 'decl').map((node) => [node.prop, node.value]));
@@ -128,5 +164,6 @@ test('web gets opt-in role utilities without an iOS build leaking into its type 
         assert.equal(rules['.text-dormly-body']['line-height'], '24px');
         assert.equal(rules['.p-dormly-screen'].padding, '16px');
         assert.equal(rules['.rounded-dormly-modal']['border-radius'], '24px');
+        assert.equal(rules['.bg-dormly-background-screen']['background-color'], 'rgb(244 250 253 / var(--tw-bg-opacity, 1))');
     });
 });

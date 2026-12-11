@@ -1,0 +1,59 @@
+import type { TicketWorkflowState } from './ticket-workflow.types';
+
+export interface PageResponse<T> {
+    content: T[];
+    totalElements: number;
+    last: boolean;
+}
+
+export type AdminTicketStatus =
+    'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'REJECTED' | 'CLOSED';
+
+export type AdminTicketPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+
+export interface AdminTicket extends TicketWorkflowState {
+    id: string;
+    code: string;
+    title: string;
+    category: string;
+    status: AdminTicketStatus;
+    priority: AdminTicketPriority;
+    dueDate?: string | null;
+    reporterId?: string | null;
+    reporterName?: string | null;
+    createdAt?: string | null;
+}
+
+export interface AdminTicketAssignee {
+    id: string;
+    fullName: string;
+    email: string;
+}
+
+export interface AdminTicketAttachment {
+    uploadedById?: string | null;
+    id: string;
+    originalFilename: string;
+    contentType?: string | null;
+    sizeBytes: number;
+    url?: string | null;
+    createdAt?: string | null;
+}
+
+export interface AdminTicketComment {
+    attachments?: AdminTicketAttachment[];
+    id: string;
+    authorName: string;
+    body: string;
+    internal: boolean;
+    createdAt?: string | null;
+}
+
+export interface AdminTicketDetail extends AdminTicket {
+    description: string;
+    buildingNodeName?: string | null;
+    assignees: AdminTicketAssignee[];
+    resolutionNote?: string | null;
+    attachments: AdminTicketAttachment[];
+    comments: AdminTicketComment[];
+}

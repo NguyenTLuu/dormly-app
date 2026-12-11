@@ -4,7 +4,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function harness(platform = 'default') {
     const states = [];
@@ -47,7 +47,7 @@ function harness(platform = 'default') {
             ].map((name) => [name, name])
         ),
         '@expo/vector-icons': { Ionicons: 'Icon', Entypo: 'Icon' },
-        '@/constants/theme': theme,
+        '@/theme/theme': theme,
         'react-native-safe-area-context': {
             useSafeAreaInsets: () => ({
                 top: 24,
@@ -56,7 +56,7 @@ function harness(platform = 'default') {
                 right: 0,
             }),
         },
-        '@/components/KeyboardAwareScrollView': {
+        '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'KeyboardScrollView',
         },
     };
@@ -128,7 +128,7 @@ const root = 'src/components/';
 
 test('SearchField forwards native ref/events/cursor and never normalizes or clears implicitly', () => {
     const h = harness();
-    const Search = h.load(root + 'SearchField.tsx').default;
+    const Search = h.load(root + 'forms/SearchField.tsx').default;
     const calls = [];
     const ref = { current: null };
     const selection = { start: 2, end: 2 };
@@ -194,7 +194,7 @@ test('SearchField forwards native ref/events/cursor and never normalizes or clea
 
 test('Search clear is named, minimum48, controlled and disabled without moving focus', () => {
     const h = harness();
-    const Search = h.load(root + 'SearchField.tsx').default;
+    const Search = h.load(root + 'forms/SearchField.tsx').default;
     let clears = 0;
     const props = {
         accessibilityLabel: 'Search tickets',
@@ -238,7 +238,7 @@ test('RequestSearchBar legacy and Everyday preserve scoped labels, exact callbac
         for (const group of ['tickets', 'transfers']) {
             const h = harness();
             const Bar = h.load(
-                root + 'manager-requests/RequestSearchBar.tsx'
+                'src/features/requests/components/RequestSearchBar.tsx'
             ).default;
             const values = [];
             const tree = h.render(Bar, {
@@ -271,7 +271,7 @@ test('ManagementSearchBar keeps filter callback/count and introduces no automati
     for (const variant of ['legacy', 'everyday']) {
         const h = harness();
         const Bar = h.load(
-            root + 'manager-management/ManagementSearchBar.tsx'
+            'src/features/rooms/components/ManagementSearchBar.tsx'
         ).default;
         let filters = 0;
         const values = [];
@@ -308,7 +308,7 @@ test('ManagementSearchBar keeps filter callback/count and introduces no automati
 
 test('GroupTabs represent real known zero separately from null/unknown and keep controlled selection', () => {
     const h = harness();
-    const { GroupTabs } = h.load(root + 'SelectionControls.tsx');
+    const { GroupTabs } = h.load(root + 'forms/SelectionControls.tsx');
     const changes = [];
     const props = {
         accessibilityLabel: 'Workspaces',
@@ -347,7 +347,7 @@ test('GroupTabs represent real known zero separately from null/unknown and keep 
 
 test('FilterChip is an attribute control with checked/selected state and no implicit Apply', () => {
     const h = harness();
-    const { FilterChip } = h.load(root + 'SelectionControls.tsx');
+    const { FilterChip } = h.load(root + 'forms/SelectionControls.tsx');
     let calls = 0;
     const props = {
         label: 'Chờ xác nhận — nhãn rất dài',
@@ -452,7 +452,7 @@ test('fixture wiring preserves independent Tickets/Transfers search and filters 
 
 test('approved domain mappings keep processing, priority, documents, invoice and transfer meanings separate', () => {
     const h = harness();
-    const { domainBadgeDisplay } = h.load(root + 'DomainStatusBadge.tsx');
+    const { domainBadgeDisplay } = h.load(root + 'data-display/DomainStatusBadge.tsx');
     const expected = {
         ticket: {
             OPEN: 'info',
@@ -505,7 +505,7 @@ test('approved domain mappings keep processing, priority, documents, invoice and
 
 test('unknown/missing statuses never fabricate success, explicit Missing or measured zero', () => {
     const h = harness();
-    const { domainBadgeDisplay } = h.load(root + 'DomainStatusBadge.tsx');
+    const { domainBadgeDisplay } = h.load(root + 'data-display/DomainStatusBadge.tsx');
     for (const value of [
         undefined,
         null,
@@ -526,7 +526,7 @@ test('unknown/missing statuses never fabricate success, explicit Missing or meas
 
 test('StatusBadge keeps legacy default-success while Everyday omission is neutral', () => {
     const h = harness();
-    const Badge = h.load(root + 'StatusBadge.tsx').default;
+    const Badge = h.load(root + 'data-display/StatusBadge.tsx').default;
     const legacy = h.render(Badge, { text: 'Original label' });
     assert.ok(legacy.props.className.includes('bg-[#E8F5E9]'));
     const modern = h.render(Badge, {
@@ -559,8 +559,8 @@ test('StatusBadge keeps legacy default-success while Everyday omission is neutra
 
 test('TicketBadge explicit Everyday domain and notification missing-priority compatibility', () => {
     const h = harness();
-    const Ticket = h.load(root + 'student-tickets/TicketBadge.tsx').default;
-    const Priority = h.load(root + 'NotificationPriorityBadge.tsx').default;
+    const Ticket = h.load('src/features/tickets/components/TicketBadge.tsx').default;
+    const Priority = h.load('src/features/notifications/components/NotificationPriorityBadge.tsx').default;
     assert.equal(
         style(h.render(Ticket, { value: 'RESOLVED' }).props.style)
             .backgroundColor,
@@ -598,7 +598,7 @@ test('TicketBadge explicit Everyday domain and notification missing-priority com
 test('operator invoice badge only changes presentation when explicitly opted in', () => {
     const h = harness();
     const { InvoiceStatusBadge } = h.load(
-        root + 'admin/invoices/InvoiceUi.tsx'
+        'src/features/invoices/components/invoices/InvoiceUi.tsx'
     );
     assert.equal(
         style(h.render(InvoiceStatusBadge, { status: 'UNKNOWN' }).props.style)
@@ -623,7 +623,7 @@ test('operator invoice badge only changes presentation when explicitly opted in'
 
 test('display badges remain noninteractive, named, wrapping and use approved native status role', () => {
     const h = harness();
-    const Badge = h.load(root + 'SemanticBadge.tsx').default;
+    const Badge = h.load(root + 'ui/SemanticBadge.tsx').default;
     const label = 'Chờ người ở xác nhận — tên trạng thái dài';
     const badge = h.render(Badge, {
         label,
@@ -657,10 +657,10 @@ test('legacy status tabs and building filters preserve options, counts and immed
     for (const variant of ['legacy', 'everyday']) {
         const h = harness();
         const Tabs = h.load(
-            root + 'manager-dashboard-actions/ActionStatusTabs.tsx'
+            'src/features/notifications/components/ActionStatusTabs.tsx'
         ).default;
         const Blocks = h.load(
-            root + 'manager-management/RoomBlockTabs.tsx'
+            'src/features/rooms/components/RoomBlockTabs.tsx'
         ).default;
         const calls = [];
         const tree = h.render(Tabs, {

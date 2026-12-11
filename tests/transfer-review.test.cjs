@@ -1,3 +1,5 @@
+const loadApiBoundaryModule = require('./helpers/api-boundary-modules.cjs');
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { test } = require('node:test');
@@ -14,14 +16,44 @@ function load(file, mocks) {
     });
     const exports = {};
     new Function('exports', 'require', outputText)(exports, (name) => {
+        const queryModule = loadQueryKeyModule(name);
+        if (queryModule) return queryModule;
         if (name === 'react/jsx-runtime') return require(name);
+        if (name === '@/features/transfers/hooks/useTransferReviewMutation')
+            return load('src/features/transfers/hooks/useTransferReviewMutation.ts', mocks);
+        const boundaryModule = loadApiBoundaryModule(name);
+        if (boundaryModule) return boundaryModule;
         assert.ok(name in mocks, `Unexpected import: ${name}`);
         return mocks[name];
     });
     return exports;
 }
 
-const labels = load('src/utils/transfer-review.ts', {});
+const labels = load('src/features/transfers/transfer-review.utils.ts', {});
+
+test('Requests and transfer route entries keep the existing destinations', () => {
+    const routes = {
+        'src/app/operations/(tabs)/requests.tsx': '@/features/requests/screens/RequestsScreen',
+        'src/app/manager-details/transfer/[id].tsx': '@/features/transfers/screens/TransferReviewScreen',
+        'src/app/student-request-details/transfer.tsx': '@/features/transfers/screens/StudentTransferRequestScreen',
+        'src/app/student-request-details/transfers/index.tsx': '@/features/transfers/screens/MyTransfersScreen',
+        'src/app/student-request-details/transfers/[id].tsx': '@/features/transfers/screens/StudentTransferDetailScreen',
+    };
+    for (const [route, target] of Object.entries(routes)) {
+        const Screen = () => null;
+        assert.ok(fs.existsSync(`src/${target.slice(2)}.tsx`), target);
+        assert.equal(load(route, { [target]: { __esModule: true, default: Screen } }).default, Screen, route);
+    }
+});
+
+test('Student transfer creation posts the reason to the existing endpoint', async () => {
+    const calls = [];
+    const api = load('src/features/transfers/transfer.api.ts', {
+        '@/services/api/axiosClient': { axiosClient: { post: async (...args) => calls.push(args) } },
+    });
+    await api.createTransferRequestApi({ reason: 'Room access needs' });
+    assert.deepEqual(calls, [['/api/transfer-request', { reason: 'Room access needs' }]]);
+});
 
 function elements(node) {
     if (Array.isArray(node)) return node.flatMap(elements);
@@ -50,20 +82,22 @@ function screenHarness() {
         if (failure) throw failure;
         return { data: { result: response } };
     };
-    const api = load('src/api/managerRequestsApi.ts', {
-        './axiosClient': {
+    const api = load('src/features/transfers/manager-transfer.api.ts', {
+        '@/services/api/axiosClient': {
             axiosClient: {
                 patch: (...args) => http('PATCH', ...args),
                 post: (...args) => http('POST', ...args),
             },
         },
-        './adminApi': {},
     });
     const detail = { data: current, isError: false };
     const Screen = load(
-        'src/components/manager-requests/TransferReviewScreen.tsx',
+        'src/features/transfers/screens/TransferReviewScreen.tsx',
         {
-            '@/api/managerRequestsApi': api,
+            '@/features/transfers/manager-transfer.api': api,
+            '@/providers/AuthProvider': {
+                useAuth: () => ({ session: { userId: 'transfer-operator', roles: ['STAFF'] } }),
+            },
             axios: { isAxiosError: (error) => Boolean(error.response) },
             react: {
                 useRef: () => sending,
@@ -115,7 +149,7 @@ function screenHarness() {
                     ])
                 ),
             },
-            '@/hooks/useRoomManagement': {
+            '@/features/rooms/hooks/useRoomManagement': {
                 useRoomManagement: () => ({
                     data: {
                         users: [{ id: 'resident', isActive: true }],
@@ -128,14 +162,14 @@ function screenHarness() {
                 useRefreshRoomManagement: () => () =>
                     Promise.resolve(events.push('rooms refreshed')),
             },
-            '@/utils/room-management': {
+            '@/features/rooms/room-management.utils': {
                 activeAssignment: () => false,
                 isRoom: () => true,
                 nodePath: (node) => node.name,
                 roomAllowsAssignment: () => true,
             },
-            '@/utils/transfer-review': labels,
-            '@/constants/theme': {
+            '@/features/transfers/transfer-review.utils': labels,
+            '@/theme/theme': {
                 DormlyTypography: {},
                 DormlyColors: {
                     text: {},
@@ -145,7 +179,7 @@ function screenHarness() {
                     status: {},
                 },
             },
-            '@/components/manager-management/managementError': {
+            '@/features/rooms/components/managementError': {
                 accessError: () => undefined,
                 managementError: (_, fallback) => fallback,
             },
@@ -153,7 +187,7 @@ function screenHarness() {
                 ManagementConfirm: 'ManagementConfirm',
                 ManagementQueryState: 'ManagementQueryState',
             },
-            './TransferReviewPresentation': Object.fromEntries(
+            '@/features/transfers/components/TransferReviewPresentation': Object.fromEntries(
                 [
                     'DestinationRooms',
                     'ReviewActions',
@@ -165,20 +199,20 @@ function screenHarness() {
             '@/components/manager-dashboard': {
                 ManagerHeader: 'ManagerHeader',
             },
-            '@/components/ticket-workflow/TicketDetailSections': {
+            '@/features/tickets/components/TicketDetailSections': {
                 DetailTextBlock: 'DetailTextBlock',
             },
             ...Object.fromEntries(
                 [
-                    'ActionButton',
-                    'DomainStatusBadge',
-                    'FormField',
-                    'HeaderChrome',
-                    'HeaderScrollView',
-                    'ScrollHeaderScope',
-                ].map((name) => [
-                    `@/components/${name}`,
-                    { __esModule: true, default: name },
+                    'ui/ActionButton',
+                    'data-display/DomainStatusBadge',
+                    'forms/FormField',
+                    'layout/header/HeaderChrome',
+                    'layout/header/HeaderScrollView',
+                    'layout/header/ScrollHeaderScope',
+                ].map((path) => [
+                    `@/components/${path}`,
+                    { __esModule: true, default: path.split('/').at(-1) },
                 ])
             ),
         }

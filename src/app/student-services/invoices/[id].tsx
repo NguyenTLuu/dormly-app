@@ -1,1 +1,1 @@
-export { default } from '@/components/student-invoices/StudentInvoiceDetailScreen';
+export { default } from '@/features/invoices/screens/StudentInvoiceDetailScreen';

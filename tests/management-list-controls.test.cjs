@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function harness() {
     const state = [];
@@ -12,14 +12,14 @@ function harness() {
     const source = fs.readFileSync('src/components/manager-management/ManagementListControls.tsx', 'utf8');
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(code, { module, exports: module.exports, require(name) {
-        if (name === '@/components/ActionButton') return { LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' };
-        if (name === '@/components/SelectionControls') return require('./helpers/filter-chip-mock.cjs');
+        if (name === '@/components/ui/ActionButton') return { LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' };
+        if (name === '@/components/forms/SelectionControls') return require('./helpers/filter-chip-mock.cjs');
         if (name === 'react/jsx-runtime') return require(name);
         if (name === 'react') return { useState(initial) { const index = cursor++; if (!(index in state)) state[index] = initial; return [state[index], (next) => { state[index] = typeof next === 'function' ? next(state[index]) : next; }]; } };
         if (name === 'react-native') return { View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity' };
         if (name === '@expo/vector-icons') return { Ionicons: 'Ionicons' };
         if (name.includes('KeyboardAwareScrollView')) return { KeyboardAwareScrollView: 'ScrollView' };
-        if (name === '@/constants/theme') return { ...tokens, DormlyTypography: tokens.DormlyTypographyPlatforms.default };
+        if (name === '@/theme/theme') return { ...tokens, DormlyTypography: tokens.DormlyTypographyPlatforms.default };
         throw Error(`Unexpected import ${name}`);
     } });
     return { controls: module.exports, render(fn, props) { cursor = 0; return fn(props); } };

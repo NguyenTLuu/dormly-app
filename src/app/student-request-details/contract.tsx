@@ -1,1 +1,1 @@
-export { default } from '@/components/student-profile/StudentStayScreen';
+export { default } from '@/features/room-assignments/screens/StudentStayScreen';

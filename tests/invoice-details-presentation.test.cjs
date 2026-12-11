@@ -1,3 +1,4 @@
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,7 +14,7 @@ function screen(item, flags = {}) {
         ...flags,
     };
     const mocks = {
-        '@/components/ActionButton': { LabeledButton: 'Button', ButtonLabel: 'Text' },
+        '@/components/ui/ActionButton': { LabeledButton: 'Button', ButtonLabel: 'Text' },
         'react/jsx-runtime': require('react/jsx-runtime'),
         'react-native': {
             View: 'View',
@@ -24,39 +25,42 @@ function screen(item, flags = {}) {
             useRouter: () => ({ push: (route) => calls.push(route) }),
             useLocalSearchParams: () => ({ id: 'invoice-1' }),
         },
-        '@/auth/AuthContext': {
+        '@/providers/AuthProvider': {
             useAuth: () => ({
                 session: { userId: 'resident', fullName: 'Resident fallback' },
             }),
         },
-        '@/api/studentServicesApi': {
+        '@/features/invoices/student-invoice.api': {
             getMyInvoice: (...args) => calls.push(args),
         },
-        '@/hooks/useStudentServiceQuery': {
+        '@/features/account/hooks/useStudentServiceQuery': {
             useStudentServiceQuery: (key, fn) => {
                 calls.push(Array.from(key));
                 fn();
                 return query;
             },
         },
-        '@/utils/student-services': require('../src/utils/student-services.ts'),
-        '@/utils/ticket-workflow': require('../src/utils/ticket-workflow.ts'),
-        '@/components/FeatureInfo': { __esModule: true, default: 'Guidance' },
-        '@/components/admin/InvoicePaymentEvidence': {
+        '@/features/account/student-services.utils': require('../src/features/account/student-services.utils.ts'),
+        '@/features/invoices/invoice-billing.utils': require('../src/features/invoices/invoice-billing.utils.ts'),
+        '@/features/invoices/invoice-payment.utils': require('../src/features/invoices/invoice-payment.utils.ts'),
+        '@/components/feedback/FeatureInfo': { __esModule: true, default: 'Guidance' },
+        '@/features/invoices/components/InvoicePaymentEvidence': {
             __esModule: true,
             default: 'Evidence',
         },
-        '@/components/student-services/ServicePage': {
+        '@/features/account/components/ServicePage': {
             __esModule: true,
             default: 'Page',
             ServiceState: 'State',
         },
-        './MyInvoicesScreen': { InvoiceStatusBadge: 'Badge' },
+        '@/features/invoices/components/StudentInvoiceStatusBadge': {
+            InvoiceStatusBadge: 'Badge',
+        },
     };
     const module = { exports: {} };
     const code = ts.transpileModule(
         fs.readFileSync(
-            'src/components/student-invoices/StudentInvoiceDetailScreen.tsx',
+            'src/features/invoices/screens/StudentInvoiceDetailScreen.tsx',
             'utf8'
         ),
         {
@@ -70,6 +74,8 @@ function screen(item, flags = {}) {
         module,
         exports: module.exports,
         require: (name) => {
+            const queryModule = loadQueryKeyModule(name);
+            if (queryModule) return queryModule;
             assert.ok(name in mocks, name);
             return mocks[name];
         },
@@ -133,7 +139,7 @@ for (const status of ['UNPAID', 'PAID'])
             button.props.onPress();
             assert.equal(
                 state.calls.at(-1).pathname,
-                '/student-services/invoices/payment/[id]'
+                '/student/services/invoices/payment/[id]'
             );
             assert.equal(state.calls.at(-1).params.id, item.id);
         }

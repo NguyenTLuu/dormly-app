@@ -1,11 +1,12 @@
+const loadApiBoundaryModule = require('./helpers/api-boundary-modules.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const ts = require('typescript');
-const roomManagement = require('../src/utils/room-management.ts');
+const roomManagement = require('../src/features/rooms/room-management.utils.ts');
 const source = fs.readFileSync(
-    path.join(process.cwd(), 'src/utils/operational-insights.ts'),
+    path.join(process.cwd(), 'src/features/reports/operational-insights.utils.ts'),
     'utf8'
 );
 const compiled = ts.transpileModule(source, {
@@ -16,10 +17,59 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const exportsForTest = {};
 new Function('require', 'exports', compiled)((name) => {
-    assert.equal(name, './room-management');
+    assert.equal(name, '@/features/rooms/room-management.utils');
     return roomManagement;
 }, exportsForTest);
 const { roomInsights, ticketInsights } = exportsForTest;
+
+test('report aggregation keeps required datasets and tolerates a missing analytics endpoint', async () => {
+    const rooms = { asOf: 1 };
+    const tickets = [{ id: 'ticket' }];
+    const transfers = [{ id: 'transfer' }];
+    const overview = { totalStudents: 3 };
+    const operations = { statusDistribution: [] };
+    const calls = [];
+    const dependencies = {
+        '@/features/rooms/room-management.api': {
+            getRoomManagementData: async () => rooms,
+        },
+        '@/features/tickets/manager-ticket.api': {
+            getManagerTickets: async () => tickets,
+        },
+        '@/features/transfers/manager-transfer.api': {
+            getManagerTransfers: async () => transfers,
+        },
+        '@/services/api/axiosClient': {
+            axiosClient: {
+                async get(url) {
+                    calls.push(url);
+                    if (url === '/api/analytics/residents') throw Error('unavailable');
+                    const result = url === '/api/analytics/overview' ? overview : operations;
+                    return { data: { result } };
+                },
+            },
+        },
+    };
+    const apiCode = ts.transpileModule(
+        fs.readFileSync('src/features/reports/operational-insights.api.ts', 'utf8'),
+        { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }
+    ).outputText;
+    const api = {};
+    new Function('require', 'exports', apiCode)((name) => {
+        const boundaryModule = loadApiBoundaryModule(name);
+        if (boundaryModule) return boundaryModule;
+        assert.ok(Object.hasOwn(dependencies, name), name);
+        return dependencies[name];
+    }, api);
+    assert.deepEqual(await api.getOperationalInsights(), {
+        rooms, tickets, transfers, overview, residents: undefined, operations,
+    });
+    assert.deepEqual(calls, [
+        '/api/analytics/overview',
+        '/api/analytics/residents',
+        '/api/analytics/operations',
+    ]);
+});
 
 test('room statistics use actual level-4 rooms, not seeded level-3 floors', () => {
     const asOf = new Date('2026-10-26T10:00:00').getTime();

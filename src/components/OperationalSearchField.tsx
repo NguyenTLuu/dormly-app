@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { DormlyInput } from '@/constants/theme';
+import { DormlyInput } from '@/theme/theme';
 import type { ComponentProps, ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 
@@ -14,10 +14,10 @@ export default function OperationalSearchField({
     trailing?: ReactNode;
 }) {
     return (
-        <View className="flex-row items-center border border-slate-200 bg-white px-3" style={DormlyInput.frame}>
+        <View className="flex-row items-center border border-slate-200 bg-white dormly-input-icon-row" style={DormlyInput.frame}>
             <Ionicons
                 name="search-outline"
-                size={21}
+                size={DormlyInput.iconSize}
                 color={accent}
                 accessible={false}
             />
@@ -27,7 +27,7 @@ export default function OperationalSearchField({
                 placeholderTextColor="#94A3B8"
                 {...props}
                 style={[style, DormlyInput.text]}
-                className="ml-2 min-w-0 flex-1 text-[#1E293B]"
+                className="min-w-0 flex-1 text-[#1E293B]"
             />
             {trailing}
         </View>

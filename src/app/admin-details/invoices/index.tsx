@@ -1,4 +1,4 @@
-import InvoiceManagementScreen from '@/components/admin/InvoiceManagementScreen';
+import InvoiceManagementScreen from '@/features/invoices/screens/InvoiceManagementScreen';
 import { useRouter } from 'expo-router';
 
 export default function StaffInvoicesScreen() {

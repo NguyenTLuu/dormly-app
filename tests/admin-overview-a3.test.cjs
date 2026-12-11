@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function harness({
     data = {
@@ -74,11 +74,14 @@ function harness({
             ),
             useWindowDimensions: () => ({ width, fontScale }),
         },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
-        '@/api/adminApi': { getAdminDashboard },
+        '@/features/dashboard/admin-dashboard.api': { getAdminDashboard },
+        '@/providers/AuthProvider': {
+            useAuth: () => ({ session: { userId: 'overview-admin', roles: ['ADMIN'] } }),
+        },
         '@/components/admin': {
             AdminHeader: ({ rightAction, ...props }) =>
                 React.createElement('Header', props, rightAction),
@@ -143,7 +146,7 @@ function harness({
         React.Children.forEach(children, walk);
     }
     function render(
-        Component = load('src/app/(admin-console)/dashboard.tsx').default,
+        Component = load('src/features/dashboard/screens/AdminDashboardScreen.tsx').default,
         props = {}
     ) {
         nodes = [];
@@ -215,7 +218,10 @@ test('A3 retains six real counts, exact numeric formatting, readonly semantics a
         )
     );
     assert.equal(h.options[0].queryFn, h.getAdminDashboard);
-    assert.deepEqual(Array.from(h.options[0].queryKey), ['admin-dashboard']);
+    assert.deepEqual(JSON.parse(JSON.stringify(h.options[0].queryKey)), [
+        'admin-dashboard',
+        { userId: 'overview-admin', roles: ['ADMIN'] },
+    ]);
 });
 
 test('A3 loading/error precedence never renders cached metrics as fresh success; retry and refresh remain read-only', () => {
@@ -280,13 +286,13 @@ test('A3 preserves four action labels/subtitles/routes and bell-to-Notices with 
     );
     h.actions().forEach((n) => n.props.onPress());
     assert.deepEqual(h.calls, [
-        '/(admin-console)/users',
-        '/(admin-console)/tickets',
-        '/(admin-console)/invoices',
-        '/(admin-console)/announcements',
+        '/admin/users',
+        '/admin/tickets',
+        '/admin/invoices',
+        '/admin/announcements',
     ]);
     h.find('Open notices').props.onPress();
-    assert.equal(h.calls.at(-1), '/(admin-console)/announcements');
+    assert.equal(h.calls.at(-1), '/admin/announcements');
     assert.ok(
         h.nodes.some((n) => n.type === 'Text' && n.props.children === '3')
     );
@@ -333,7 +339,7 @@ test('A3 actions bypass NativeWind callback substitution, keep pressed icon dist
 test('MetricTile legacy card/row/hero consumers retain their existing default presentation', () => {
     const h = harness();
     const Metric = h.load(
-        'src/components/manager-dashboard/MetricTile.tsx'
+        'src/features/reports/components/MetricTile.tsx'
     ).default;
     for (const variant of ['card', 'row', 'hero']) {
         h.render(Metric, {

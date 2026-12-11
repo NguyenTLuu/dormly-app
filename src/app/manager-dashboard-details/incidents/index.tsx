@@ -1,1 +1,1 @@
-export { OperatorIncidentsScreen as default } from '@/components/incidents/OperatorIncidents';
+export { OperatorIncidentsScreen as default } from '@/features/incidents/screens/OperatorIncidents';

@@ -5,7 +5,7 @@ const fs = require('node:fs'),
     vm = require('node:vm'),
     ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 const nodes = (node) =>
     React.isValidElement(node)
         ? [node, ...React.Children.toArray(node.props.children).flatMap(nodes)]
@@ -81,15 +81,15 @@ function harness() {
             ),
             Platform: { OS: 'android' },
         },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
         '@expo/vector-icons': { Ionicons: 'Icon' },
-        '@/components/ActionButton': { __esModule: true, default: 'Action' },
-        '@/components/FormSheet': { __esModule: true, default: 'Sheet' },
-        '@/components/SemanticBadge': { __esModule: true, default: 'Badge' },
-        '@/utils/student-tickets': {
+        '@/components/ui/ActionButton': { __esModule: true, default: 'Action' },
+        '@/components/forms/FormSheet': { __esModule: true, default: 'Sheet' },
+        '@/components/ui/SemanticBadge': { __esModule: true, default: 'Badge' },
+        '@/features/tickets/student-tickets.utils': {
             ticketTime: (value) => value,
             ticketLabel: (value) => value,
         },
@@ -102,7 +102,7 @@ function harness() {
             }),
         },
         axios: { isAxiosError: (error) => Boolean(error?.isAxiosError) },
-        '@/api/axiosClient': {
+        '@/services/api/axiosClient': {
             axiosClient: {
                 get: async (url) => {
                     h.gets.push(url);
@@ -177,7 +177,7 @@ function harness() {
 test('attachment row keeps original names and permission-aware open/delete controls', () => {
     const h = harness(),
         { AttachmentRow, attachmentSize } = h.load(
-            'src/components/admin/TicketAttachmentUi.tsx'
+            'src/features/tickets/components/TicketAttachmentUi.tsx'
         );
     let opens = 0,
         deletes = 0;
@@ -218,7 +218,7 @@ test('attachment row keeps original names and permission-aware open/delete contr
 test('image viewer has native close/download actions and a recoverable image-error state', () => {
     const h = harness(),
         { AttachmentViewer } = h.load(
-            'src/components/admin/TicketAttachmentUi.tsx'
+            'src/features/tickets/components/TicketAttachmentUi.tsx'
         );
     let closes = 0,
         downloads = 0,
@@ -266,7 +266,7 @@ test('image viewer has native close/download actions and a recoverable image-err
 test('PDF uses a document preview instead of a broken image and keeps the real open/download action', () => {
     const h = harness(),
         { AttachmentViewer } = h.load(
-            'src/components/admin/TicketAttachmentUi.tsx'
+            'src/features/tickets/components/TicketAttachmentUi.tsx'
         );
     let downloads = 0;
     const tree = h.render(AttachmentViewer, {
@@ -287,7 +287,7 @@ test('PDF uses a document preview instead of a broken image and keeps the real o
 
 test('compact file previews retain authenticated URL validation and native download/share flow', async () => {
     const h = harness(),
-        Files = h.load('src/components/admin/TicketFiles.tsx').default;
+        Files = h.load('src/features/tickets/components/TicketFiles.tsx').default;
     const props = {
         files: [pdf],
         presentation: 'compact',
@@ -322,7 +322,7 @@ test('compact file previews retain authenticated URL validation and native downl
 
 test('delete dialog respects pending close, current permissions, server evidence protection and refresh', async () => {
     const h = harness(),
-        Files = h.load('src/components/admin/TicketFiles.tsx').default;
+        Files = h.load('src/features/tickets/components/TicketFiles.tsx').default;
     const props = {
         files: [pdf],
         presentation: 'compact',
@@ -391,7 +391,7 @@ test('delete dialog respects pending close, current permissions, server evidence
 test('history items preserve actors, transitions, notes, reopening status and review metadata', () => {
     const h = harness(),
         { HistoryEventItem, ReopenReviewItem } = h.load(
-            'src/components/ticket-workflow/TicketHistoryItems.tsx'
+            'src/features/tickets/components/TicketHistoryItems.tsx'
         );
     const entry = {
         id: 'event',

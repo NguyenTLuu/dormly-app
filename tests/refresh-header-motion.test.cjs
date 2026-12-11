@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function load(file, mocks) {
     const module = { exports: {} };
@@ -46,7 +46,7 @@ const theme = {
 };
 const button = load('src/components/manager-management/ListRefreshButton.tsx', {
     'react-native': native,
-    '@/constants/theme': theme,
+    '@/theme/theme': theme,
     '@expo/vector-icons': { Ionicons: 'Icon' },
 }).default;
 
@@ -86,7 +86,7 @@ test('busy Refresh prevents repeated taps and exposes progress without changing 
 });
 
 test('HeaderLayout compatibility wrapper does not start nested layout or fade animations', () => {
-    const module = load('src/components/HeaderMotion.tsx', {
+    const module = load('src/components/layout/header/HeaderMotion.tsx', {
         'react-native': native,
     });
     const child = React.createElement('Action');
@@ -100,18 +100,21 @@ test('HeaderLayout compatibility wrapper does not start nested layout or fade an
 
 test('only the three requested operational screens remove pull refresh; other screens retain it', () => {
     for (const file of [
-        'src/app/(admin)/requests.tsx',
-        'src/app/(admin)/resident.tsx',
-        'src/components/manager-management/LiveManagementScreen.tsx',
+        'src/features/requests/screens/RequestsScreen.tsx',
+        'src/features/residents/screens/ResidentsScreen.tsx',
+        'src/features/rooms/screens/ManageScreen.tsx',
     ]) {
-        const source = fs.readFileSync(file, 'utf8');
+        const screen = fs.readFileSync(file, 'utf8');
+        const source = file.endsWith('/ResidentsScreen.tsx')
+            ? screen + fs.readFileSync('src/features/residents/components/ResidentDirectoryControls.tsx', 'utf8')
+            : screen;
         assert.doesNotMatch(source, /refreshControl=|<RefreshControl/, file);
         assert.match(source, /<ListRefreshButton/, file);
     }
     for (const file of [
-        'src/app/(admin)/dashboard.tsx',
-        'src/app/(user)/home.tsx',
-        'src/components/admin/InvoiceManagementScreen.tsx',
+        'src/features/dashboard/screens/OperationsDashboardScreen.tsx',
+        'src/features/dashboard/screens/StudentHomeScreen.tsx',
+        'src/features/invoices/screens/InvoiceManagementScreen.tsx',
     ]) {
         assert.match(fs.readFileSync(file, 'utf8'), /refreshControl=/, file);
     }
@@ -120,21 +123,23 @@ test('only the three requested operational screens remove pull refresh; other sc
 test('Manage manual Refresh retains query ownership and appears beside its list heading', () => {
     let calls = 0;
     const component = load(
-        'src/components/manager-management/LiveManagementScreen.tsx',
+        'src/features/rooms/screens/ManageScreen.tsx',
         {
+            '@/theme/theme': theme,
             react: { useState: (value) => [value, () => {}] },
             'react-native': native,
             '@/components/manager-management/ListRefreshButton': {
                 __esModule: true,
                 default: button,
             },
+            '@/features/rooms/components/ManagementResults': { ManagementResults: 'Results' },
             '@/components/OperationalSearchField': { __esModule: true, default: 'SearchField' },
         '@/components/manager-dashboard': { ManagerHeader: 'Header' },
             '@/hooks/useDebouncedValue': {
                 __esModule: true,
                 default: (value) => value,
             },
-            '@/hooks/useRoomManagement': {
+            '@/features/rooms/hooks/useRoomManagement': {
                 useRoomManagement: () => ({
                     data: {
                         nodes: [],
@@ -149,21 +154,21 @@ test('Manage manual Refresh retains query ownership and appears beside its list 
                     refetch: () => calls++,
                 }),
             },
-            '@/utils/room-management': { isRoom: () => false },
+            '@/features/rooms/room-management.utils': { isRoom: () => false },
             '@expo/vector-icons': { Ionicons: 'Icon' },
             'expo-router': { useRouter: () => ({}) },
-            './BuildingNodeEditor': { __esModule: true, default: 'Editor' },
-            './ManagementCards': {
+            '@/features/buildings/components/BuildingNodeEditor': { __esModule: true, default: 'Editor' },
+            '@/features/rooms/components/ManagementCards': {
                 ManagementRoomCard: 'RoomCard',
                 ManagementResidentCard: 'ResidentCard',
                 ManagementLocationCard: 'LocationCard',
             },
-            './ManagementFormControls': { ManagementQueryState: 'QueryState' },
-            '@/auth/AuthContext': { useAuth: () => ({ hasRole: () => true }) },
-            './managementError': { accessError: () => undefined },
-            './ManagementFilters': { __esModule: true, default: 'Filters' },
-            './ManagementListControls': { ManagementListTabs: 'Tabs' },
-            './RoomAssignmentEditor': {
+            '@/components/manager-management/ManagementFormControls': { ManagementQueryState: 'QueryState' },
+            '@/providers/AuthProvider': { useAuth: () => ({ hasRole: () => true }) },
+            '@/features/rooms/components/managementError': { accessError: () => undefined },
+            '@/features/rooms/components/ManagementFilters': { __esModule: true, default: 'Filters' },
+            '@/components/manager-management/ManagementListControls': { ManagementListTabs: 'Tabs' },
+            '@/features/room-assignments/components/RoomAssignmentEditor': {
                 __esModule: true,
                 default: 'Assignment',
             },

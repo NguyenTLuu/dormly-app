@@ -1,11 +1,12 @@
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
-function load(file, mocks, warnings = []) {
+const tokens = require('../src/theme/dormly-tokens');
+function load(file, mocks, warnings = [], named = false) {
     const module = { exports: {} };
     const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
         compilerOptions: {
@@ -19,18 +20,23 @@ function load(file, mocks, warnings = []) {
         exports: module.exports,
         console: { warn: (message) => warnings.push(message) },
         require(name) {
-            if (name === '@/components/ActionButton') return { LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' };
+            const queryModule = loadQueryKeyModule(name);
+            if (queryModule) return queryModule;
+            if (name === '@/permissions/routePolicy') return require('../src/permissions/routePolicy.ts');
+            if (name === '@/components/ui/ActionButton') return { LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' };
             if (name in mocks) return mocks[name];
             const shellMocks = require('./helpers/header-shell-mocks.cjs')(
                 mocks
             );
             if (name in shellMocks) return shellMocks[name];
+            if (name === './useDormlyHeaderMotion')
+                return load('src/components/layout/header/useDormlyHeaderMotion.ts', mocks, warnings, true);
             if (name === 'react' || name === 'react/jsx-runtime')
                 return require(name);
             throw Error(`Unexpected import ${name}`);
         },
     });
-    return module.exports.default;
+    return named ? module.exports : module.exports.default;
 }
 function nodes(node) {
     return React.isValidElement(node)
@@ -56,10 +62,39 @@ const native = {
     useWindowDimensions: () => ({ width: 390, fontScale: 1 }),
 };
 
+test('Dashboard routes expose their feature screens and reports keep their modes', () => {
+    for (const [route, module] of [
+        ['src/app/operations/(tabs)/dashboard.tsx', 'OperationsDashboardScreen'],
+        ['src/app/admin/(tabs)/dashboard.tsx', 'AdminDashboardScreen'],
+        ['src/app/student/(tabs)/home.tsx', 'StudentHomeScreen'],
+    ]) {
+        const screen = () => null;
+        assert.equal(load(route, {
+            ['@/features/dashboard/screens/' + module]: { __esModule: true, default: screen },
+        }), screen);
+    }
+    const analytics = () => null;
+    for (const [route, mode] of [
+        ['report-summary', 'report'],
+        ['room-overview', 'rooms'],
+        ['issue-complaint-stats', 'operations'],
+    ]) {
+        const screen = load('src/app/manager-dashboard-details/' + route + '.tsx', {
+            '@/features/reports/screens/AnalyticsScreen': {
+                __esModule: true,
+                default: analytics,
+            },
+        });
+        const element = screen();
+        assert.equal(element.type, analytics);
+        assert.equal(element.props.mode, mode);
+    }
+});
+
 test('ADMIN and STAFF actually land on the operational Dashboard, not Admin Console Overview', () => {
     for (const role of ['ADMIN', 'STAFF']) {
         const Index = load('src/app/index.tsx', {
-            '@/auth/AuthContext': {
+            '@/providers/AuthProvider': {
                 useAuth: () => ({
                     isBootstrapping: false,
                     isAuthenticated: true,
@@ -70,7 +105,7 @@ test('ADMIN and STAFF actually land on the operational Dashboard, not Admin Cons
             'expo-router': { Redirect: 'Redirect' },
             'react-native': native,
         });
-        assert.equal(Index().props.href, '/(admin)/dashboard');
+        assert.equal(Index().props.href, '/operations/dashboard');
     }
 });
 
@@ -79,30 +114,36 @@ test('Operational Dashboard retains both queries, real summaries, all ten links,
         calls = [];
     const api = { getManagerTickets() {}, getManagerTransfers() {} };
     let dimensions = { width: 390, fontScale: 1 };
-    const Dashboard = load('src/app/(admin)/dashboard.tsx', {
-        '@/auth/AuthContext': { useAuth: () => ({ hasRole: () => true }) },
+    const Dashboard = load('src/features/dashboard/screens/OperationsDashboardScreen.tsx', {
+        '@/providers/AuthProvider': {
+            useAuth: () => ({
+                session: { userId: 'operator', roles: ['STAFF'] },
+                hasRole: () => true,
+            }),
+        },
         react: { ...React, useMemo: (fn) => fn() },
         'react-native': {
             ...native,
             useWindowDimensions: () => dimensions,
         },
-        '@/constants/theme': theme,
-        '@/components/AsyncState': 'AsyncState',
-        '@/components/SectionCard': 'Card',
+        '@/theme/theme': theme,
+        '@/components/feedback/AsyncState': 'AsyncState',
+        '@/components/ui/SectionCard': 'Card',
         '@/components/manager-dashboard': {
             ManagerHeader: 'Header',
             MetricTile: 'Metric',
             SectionTitle: 'Section',
             DetailLinkCard: 'Link',
         },
-        '@/contexts/AppNotificationsContext': {
+        '@/providers/AppNotificationsProvider': {
             useAppNotifications: () => ({ unread: 7 }),
         },
         '@expo/vector-icons': { Ionicons: 'Icon' },
         'expo-router': {
             useRouter: () => ({ push: (href) => calls.push(href) }),
         },
-        '@/api/managerRequestsApi': api,
+        '@/features/tickets/manager-ticket.api': api,
+        '@/features/transfers/manager-transfer.api': api,
         '@tanstack/react-query': {
             useQuery: (o) => {
                 options.push(o);
@@ -125,7 +166,10 @@ test('Operational Dashboard retains both queries, real summaries, all ten links,
     const tree = nodes(Dashboard());
     assert.deepEqual(
         options.map((o) => Array.from(o.queryKey)),
-        [['manager-tickets'], ['manager-transfers']]
+        [
+            ['manager-tickets', { userId: 'operator', roles: ['STAFF'] }],
+            ['manager-transfers', { userId: 'operator', roles: ['STAFF'] }],
+        ]
     );
     assert.equal(options[0].queryFn, api.getManagerTickets);
     assert.equal(options[1].queryFn, api.getManagerTransfers);
@@ -146,16 +190,16 @@ test('Operational Dashboard retains both queries, real summaries, all ten links,
     assert.deepEqual(
         links.map((n) => n.props.href),
         [
-            '/(admin)/requests',
-            '/(admin)/requests',
-            '/manager-dashboard-details/report-summary',
-            '/manager-dashboard-details/room-overview',
-            '/manager-dashboard-details/issue-complaint-stats',
-            '/admin-details/invoices',
-            '/manager-dashboard-details/notifications',
-            '/manager-dashboard-details/incidents',
-            '/manager-dashboard-details/noticeboard',
-            '/manager-dashboard-details/account-requests',
+            '/operations/requests',
+            '/operations/requests',
+            '/operations/dashboard/report-summary',
+            '/operations/dashboard/room-overview',
+            '/operations/dashboard/issue-complaint-stats',
+            '/operations/invoices',
+            '/operations/dashboard/notifications',
+            '/operations/dashboard/incidents',
+            '/operations/dashboard/noticeboard',
+            '/admin/account-requests',
         ]
     );
     assert.ok(links.every((n) => n.props.presentation === undefined));
@@ -169,7 +213,7 @@ test('Operational Dashboard retains both queries, real summaries, all ten links,
         nodes(bell).some((n) => n.type === 'Text' && n.props.children === 7)
     );
     bell.props.onPress();
-    assert.equal(calls.pop(), '/manager-dashboard-details/notification-inbox');
+    assert.equal(calls.pop(), '/operations/dashboard/notification-inbox');
     tree.find(
         (n) => n.type === 'ScrollView'
     ).props.refreshControl.props.onRefresh();
@@ -211,7 +255,8 @@ test('Actual SVG gradient parser reproduces .57 string warning and accepts both 
         )
     );
     warnings.length = 0;
-    const Header = load('src/components/DormlyHeader.tsx', {
+    const Header = load('src/components/layout/header/DormlyHeader.tsx', {
+        '@/theme/theme': theme,
         react: {
             ...React,
             useId: () => 'gradient-id',
@@ -259,14 +304,14 @@ test('Actual SVG gradient parser reproduces .57 string warning and accepts both 
 });
 
 test('Dashboard links keep their layout and destination with standard type sizes', () => {
-    const Card = load('src/components/manager-dashboard/DetailLinkCard.tsx', {
+    const Card = load('src/features/dashboard/components/DetailLinkCard.tsx', {
         'react-native': native,
-        '@/constants/theme': theme,
+        '@/theme/theme': theme,
         'expo-router': { Link: 'Link' },
         '@expo/vector-icons': { Ionicons: 'Icon' },
     });
     const props = {
-        href: '/(admin)/requests',
+        href: '/operations/requests',
         title: 'Tickets',
         subtitle: 'Maintenance',
         icon: 'ticket-outline',
@@ -292,9 +337,9 @@ test('Dashboard links keep their layout and destination with standard type sizes
 });
 
 test('Dashboard metrics show whole labels and use standard type sizes', () => {
-    const MetricTile = load('src/components/manager-dashboard/MetricTile.tsx', {
+    const MetricTile = load('src/features/reports/components/MetricTile.tsx', {
         'react-native': native,
-        '@/constants/theme': theme,
+        '@/theme/theme': theme,
         '@expo/vector-icons': { Ionicons: 'Icon' },
     });
     const text = nodes(MetricTile({

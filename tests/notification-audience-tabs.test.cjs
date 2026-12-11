@@ -1,10 +1,11 @@
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function harness() {
     let cursor = 0;
@@ -72,35 +73,35 @@ function harness() {
                 },
             },
         },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
         '@expo/vector-icons': { Ionicons: 'Icon' },
-        '@/components/ActionButton': { __esModule: true, default: 'Button', LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' },
-        '@/components/FormField': 'Field',
-        '@/components/SectionCard': 'Card',
-        '@/components/FeatureInfo': 'FeatureInfo',
+        '@/components/ui/ActionButton': { __esModule: true, default: 'Button', LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' },
+        '@/components/forms/FormField': 'Field',
+        '@/components/ui/SectionCard': 'Card',
+        '@/components/feedback/FeatureInfo': 'FeatureInfo',
         './NotificationRecipientPicker': {
             __esModule: true,
             default: 'Picker',
             useNotificationAudience: () => h.audience,
         },
-        '@/api/notificationApi': { publishNotification() {} },
+        '@/features/notifications/notification.api': { publishNotification() {} },
         'sonner-native': { toast: { success() {}, warning() {}, error() {} } },
-        '@/components/HeaderChrome': 'HeaderChrome',
-        '@/components/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
-        '@/components/HeaderScrollView': {
+        '@/components/layout/header/HeaderChrome': 'HeaderChrome',
+        '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
+        '@/components/layout/header/HeaderScrollView': {
             HeaderScrollView: 'HeaderScrollView',
         },
         '@/components/manager-dashboard': {
             ManagerHeader: 'Header',
             SectionTitle: 'SectionTitle',
         },
-        '@/components/manager-dashboard-actions': {
-            AdminNotificationComposer: 'Composer',
-        },
-        '@/components/manager-dashboard-actions/NotificationHistory': (
+        '@/features/notifications/components/AdminNotificationComposer': 'Composer',
+        '@/features/notifications/screens/AppNotificationInbox': 'Inbox',
+        '@/features/notifications/screens/NotificationCenterScreen': 'Center',
+        '@/features/notifications/components/NotificationHistory': (
             props
         ) =>
             props.render
@@ -110,11 +111,11 @@ function harness() {
                       content: React.createElement('History'),
                   })
                 : React.createElement('History'),
-        '@/components/ScrollHeaderFilters': 'ScrollHeaderFilters',
+        '@/components/layout/header/ScrollHeaderFilters': 'ScrollHeaderFilters',
         '@/components/manager-management/ManagementListControls': {
             ManagementListTabs: 'Tabs',
         },
-        '@/auth/AuthContext': {
+        '@/providers/AuthProvider': {
             useAuth: () => ({ hasRole: (role) => h.admin && role === 'ADMIN' }),
         },
         'expo-router': {
@@ -124,10 +125,10 @@ function harness() {
                 },
             }),
         },
-        '@/api/adminApi': { getAdminUsers() {} },
-        '@/api/managerResidentApi': { getResidentUsers() {} },
-        '@/api/roomManagementApi': { getRoomManagementData() {} },
-        '@/utils/room-management': require('../src/utils/room-management.ts'),
+        '@/features/users/admin-user.api': { getAdminUsers() {} },
+        '@/features/residents/manager-resident.api': { getResidentUsers() {} },
+        '@/features/rooms/room-management.api': { getRoomManagementData() {} },
+        '@/features/rooms/room-management.utils': require('../src/features/rooms/room-management.utils.ts'),
         '@tanstack/react-query': {
             useMutation() {
                 return h.mutation;
@@ -161,15 +162,17 @@ function harness() {
             module,
             exports: module.exports,
             require(name) {
+                const queryModule = loadQueryKeyModule(name);
+                if (queryModule) return queryModule;
                 if (name === 'react/jsx-runtime') return require(name);
                 if (name in mocks) return mocks[name];
                 if (name === './NotificationAudienceViews')
                     return h.load(
-                        'src/components/manager-dashboard-actions/NotificationAudienceViews.tsx'
+                        'src/features/notifications/components/NotificationAudienceViews.tsx'
                     );
                 if (name === './NotificationOptionGroup')
                     return h.load(
-                        'src/components/manager-dashboard-actions/NotificationOptionGroup.tsx'
+                        'src/features/notifications/components/NotificationOptionGroup.tsx'
                     );
                 throw Error('Unexpected import ' + name);
             },
@@ -266,12 +269,26 @@ function audienceFixture() {
     return a;
 }
 const pickerPath =
-    'src/components/manager-dashboard-actions/NotificationRecipientPicker.tsx';
+    'src/features/notifications/components/NotificationRecipientPicker.tsx';
+
+test('notification routes keep the shared inbox and the operator-only back control', () => {
+    const h = harness();
+    const student = h.load('src/app/student/(tabs)/notification.tsx');
+    const operator = h.load(
+        'src/app/manager-dashboard-details/notification-inbox.tsx'
+    );
+    const center = h.load('src/app/manager-dashboard-details/notifications.tsx');
+    assert.equal(student.default, 'Inbox');
+    const operatorInbox = operator.default();
+    assert.equal(operatorInbox.type, student.default);
+    assert.equal(operatorInbox.props.showBack, true);
+    assert.equal(center.default, 'Center');
+});
 
 test('Admin tabs retain mounted panes/draft ownership, reset scroll and preserve Staff history-only access', () => {
     const h = harness(),
         Screen = h.load(
-            'src/app/manager-dashboard-details/notifications.tsx'
+            'src/features/notifications/screens/NotificationCenterScreen.tsx'
         ).default;
     let tree = h.render(Screen);
     assert.ok(nodes(tree).some((n) => n.type === 'Composer'));
@@ -363,7 +380,7 @@ test('room/floor/block choices reset dependent selection/search/preview and reta
 test('email preview keeps every address, expands/collapses group lists and protects individual removal when pending', () => {
     const h = harness(),
         { RecipientPreview } = h.load(
-            'src/components/manager-dashboard-actions/NotificationAudienceViews.tsx'
+            'src/features/notifications/components/NotificationAudienceViews.tsx'
         );
     const emails = Array.from(
         { length: 25 },
@@ -499,7 +516,7 @@ test('loading/error hide recipient preview and pending disables search, scopes a
 test('send option groups expose checkbox/radio state and callbacks with disabled protection', () => {
     const h = harness();
     const Group = h.load(
-        'src/components/manager-dashboard-actions/NotificationOptionGroup.tsx'
+        'src/features/notifications/components/NotificationOptionGroup.tsx'
     ).default;
     const options = [
         { value: 'WEBSOCKET', label: 'In-app' },
@@ -555,7 +572,7 @@ test('send option groups expose checkbox/radio state and callbacks with disabled
 test('uniform send fields keep controlled values, channel guards, payload and pending locks', async () => {
     const h = harness();
     const Composer = h.load(
-        'src/components/manager-dashboard-actions/AdminNotificationComposer.tsx'
+        'src/features/notifications/components/AdminNotificationComposer.tsx'
     ).default;
     let tree = h.render(Composer);
     byLabel(tree, 'Title').props.onChangeText('  Title  ');

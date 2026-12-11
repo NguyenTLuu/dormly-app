@@ -9,7 +9,7 @@ const {
     nodeAncestors,
     nodeTypeKind,
     parseAssignmentDate,
-} = require('../src/utils/room-management.ts');
+} = require('../src/features/rooms/room-management.utils.ts');
 
 const types = [
     { id: 'b', name: 'Building', level: 1 },

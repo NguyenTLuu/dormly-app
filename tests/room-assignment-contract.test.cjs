@@ -1,10 +1,11 @@
+const loadApiBoundaryModule = require('./helpers/api-boundary-modules.cjs');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { test } = require('node:test');
 const ts = require('typescript');
 const {
     roomAssignmentFailure,
-} = require('../src/components/manager-management/managementError.ts');
+} = require('../src/features/rooms/components/managementError.ts');
 
 function rejected(status, data) {
     return { isAxiosError: true, response: { status, data } };
@@ -76,6 +77,62 @@ test('an allocation lock refusal can be retried but lost and server responses ne
     );
 });
 
+function loadApi(file, mocks) {
+    const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS },
+    });
+    const api = {};
+    new Function('exports', 'require', outputText)(api, (name) => {
+        if (Object.hasOwn(mocks, name)) return mocks[name];
+        const boundaryModule = loadApiBoundaryModule(name, (file) => loadApi(file, mocks));
+        if (boundaryModule) return boundaryModule;
+        throw new Error(`Unexpected import: ${name}`);
+    });
+    return api;
+}
+
+test('Rooms continues to load the management snapshot from the same four sources', async () => {
+    const paths = [];
+    const nodes = [{ id: 'r' }];
+    const nodeTypes = [{ id: 'room' }];
+    const assignments = [{ id: 'a' }];
+    const users = [{ id: 'u' }];
+    const results = {
+        '/api/building-nodes': nodes,
+        '/api/node-types': nodeTypes,
+        '/api/room-assignments': assignments,
+    };
+    const api = loadApi('src/features/rooms/room-management.api.ts', {
+        '@/services/api/axiosClient': {
+            axiosClient: {
+                async get(path) {
+                    paths.push(path);
+                    return { data: { result: results[path] } };
+                },
+            },
+        },
+        '@/features/residents/manager-resident.api': {
+            async getResidentUsers() {
+                paths.push('residents');
+                return users;
+            },
+        },
+    });
+    const before = Date.now();
+    const snapshot = await api.getRoomManagementData();
+    assert.deepEqual(paths, [
+        '/api/building-nodes',
+        '/api/node-types',
+        'residents',
+        '/api/room-assignments',
+    ]);
+    assert.equal(snapshot.nodes, nodes);
+    assert.equal(snapshot.nodeTypes, nodeTypes);
+    assert.equal(snapshot.users, users);
+    assert.equal(snapshot.assignments, assignments);
+    assert.ok(snapshot.asOf >= before && snapshot.asOf <= Date.now());
+});
+
 test('saving a room writes only editable fields and allocation mutations wait past the backend lock timeout', async () => {
     const calls = [];
     const axiosClient = Object.fromEntries(
@@ -87,18 +144,9 @@ test('saving a room writes only editable fields and allocation mutations wait pa
             },
         ])
     );
-    const { outputText } = ts.transpileModule(
-        readFileSync('src/api/roomManagementApi.ts', 'utf8'),
-        {
-            compilerOptions: { module: ts.ModuleKind.CommonJS },
-        }
-    );
-    const api = {};
-    new Function('exports', 'require', outputText)(api, (name) => {
-        if (name === './axiosClient') return { axiosClient };
-        if (name === './managerResidentApi') return {};
-        throw new Error(`Unexpected import: ${name}`);
-    });
+    const mocks = { '@/services/api/axiosClient': { axiosClient } };
+    const buildings = loadApi('src/features/buildings/building-node.api.ts', mocks);
+    const assignments = loadApi('src/features/room-assignments/room-assignment.api.ts', mocks);
     const room = {
         name: 'R101',
         parentId: 'floor',
@@ -108,8 +156,8 @@ test('saving a room writes only editable fields and allocation mutations wait pa
         genderPolicy: null,
         status: 'ENABLE',
     };
-    await api.saveManagedNode(room, 'r');
-    await api.saveManagedNode(room);
+    await buildings.saveManagedNode(room, 'r');
+    await buildings.saveManagedNode(room);
     assert.deepEqual(calls[0], ['put', '/api/building-nodes/r', room]);
     assert.deepEqual(calls[1], ['post', '/api/building-nodes', room]);
     const input = {
@@ -117,12 +165,12 @@ test('saving a room writes only editable fields and allocation mutations wait pa
         roomNodeId: 'r',
         startDate: '2026-12-03T09:00:00',
     };
-    await api.assignResident(input, false);
-    await api.assignResident(
+    await assignments.assignResident(input, false);
+    await assignments.assignResident(
         { userId: input.userId, startDate: input.startDate },
         true
     );
-    await api.moveOutResident(input.userId);
+    await assignments.moveOutResident(input.userId);
     assert.deepEqual(
         calls.slice(2).map((entry) => entry[1]),
         [

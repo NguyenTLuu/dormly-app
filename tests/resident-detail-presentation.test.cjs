@@ -1,10 +1,11 @@
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function fixture() {
     return {
@@ -126,23 +127,23 @@ function harness() {
             ),
             useWindowDimensions: () => h.dimensions,
         },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
         '@expo/vector-icons': { Ionicons: 'Icon' },
-        '@/components/ActionButton': 'Button',
-        '@/utils/room-management': require('../src/utils/room-management.ts'),
-        '@/components/HeaderChrome': 'HeaderChrome',
-        '@/components/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
-        '@/components/HeaderScrollView': {
+        '@/components/ui/ActionButton': 'Button',
+        '@/features/rooms/room-management.utils': require('../src/features/rooms/room-management.utils.ts'),
+        '@/components/layout/header/HeaderChrome': 'HeaderChrome',
+        '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
+        '@/components/layout/header/HeaderScrollView': {
             HeaderScrollView: 'HeaderScrollView',
         },
         '@/components/manager-dashboard': { ManagerHeader: 'Header' },
-        '@/hooks/useRoomManagement': {
+        '@/features/rooms/hooks/useRoomManagement': {
             useRoomManagement: () => ({ ...h.query, data: h.data }),
         },
-        '@/api/residentProfileApi': {
+        '@/features/residents/resident-profile.api': {
             getResidentProfileData(id) {
                 h.calls.push(['profile-api', id]);
             },
@@ -164,21 +165,33 @@ function harness() {
                 },
             }),
         },
-        './ResidentAssignments': 'Assignments',
-        './ResidentContactEditor': 'ContactEditor',
-        './ResidentDocumentPreview': 'Preview',
-        './RoomAssignmentEditor': 'AssignmentEditor',
-        './ManagementFormControls': { ManagementQueryState: 'QueryState' },
-        '@/auth/AuthContext': { useAuth: () => ({ hasRole: () => true }) },
-        './managementError': { accessError: () => undefined },
+        '@/features/room-assignments/components/ResidentAssignments': 'Assignments',
+        '@/features/residents/components/ResidentContactEditor': 'ContactEditor',
+        '@/features/residents/components/ResidentDocumentPreview': 'Preview',
+        '@/features/room-assignments/components/RoomAssignmentEditor': 'AssignmentEditor',
+        '@/components/manager-management/ManagementFormControls': {
+            ManagementQueryState: 'QueryState',
+        },
+        '@/providers/AuthProvider': { useAuth: () => ({ hasRole: () => true }) },
+        '@/features/rooms/components/managementError': {
+            accessError: () => undefined,
+        },
     };
     const files = {
-        './RoomDetailPresentation':
-            'src/components/manager-management/RoomDetailPresentation.tsx',
-        './ResidentDetailPresentation':
-            'src/components/manager-management/ResidentDetailPresentation.tsx',
-        './ResidentProfileSections':
-            'src/components/manager-management/ResidentProfileSections.tsx',
+        '@/features/rooms/components/RoomDetailFacts':
+            'src/features/rooms/components/RoomDetailFacts.tsx',
+        '@/features/rooms/components/room-detail.styles':
+            'src/features/rooms/components/room-detail.styles.ts',
+        '@/features/rooms/components/RoomDetailContent':
+            'src/features/rooms/components/RoomDetailContent.tsx',
+        '@/features/buildings/components/LocationDeleteButton':
+            'src/features/buildings/components/LocationDeleteButton.tsx',
+        '@/features/residents/components/ResidentDetailContent':
+            'src/features/residents/components/ResidentDetailContent.tsx',
+        '@/features/residents/components/ResidentProfileSections':
+            'src/features/residents/components/ResidentProfileSections.tsx',
+        '@/features/residents/screens/ResidentDetailScreen':
+            'src/features/residents/screens/ResidentDetailScreen.tsx',
     };
     h.load = (file) => {
         if (cache.has(file)) return cache.get(file);
@@ -194,6 +207,8 @@ function harness() {
             module,
             exports: module.exports,
             require(name) {
+                const queryModule = loadQueryKeyModule(name);
+                if (queryModule) return queryModule;
                 if (name === 'react/jsx-runtime') return require(name);
                 if (name in mocks) return mocks[name];
                 if (name in files) return h.load(files[name]);
@@ -236,9 +251,17 @@ const byLabel = (tree, label) =>
         (n) => n.props.label === label || n.props.accessibilityLabel === label
     );
 const viewPath =
-    'src/components/manager-management/ResidentDetailPresentation.tsx';
+    'src/features/residents/components/ResidentDetailContent.tsx';
 const screenPath =
-    'src/components/manager-management/LiveResidentDetailScreen.tsx';
+    'src/features/residents/screens/ResidentDetailScreen.tsx';
+
+test('existing manager resident detail route exports the Residents feature screen', () => {
+    const h = harness();
+    assert.equal(
+        h.load('src/app/manager-details/student/[id].tsx').default,
+        h.load(screenPath).default
+    );
+});
 
 test('resident summary shows real identity/contact/current room and avatar falls back to initials on error', () => {
     const h = harness(),
@@ -327,7 +350,7 @@ test('inactive/no-room/missing contact states and multiple current rooms preserv
 test('academic/preferences/documents keep all fields, full text and exact view-file callback', () => {
     const h = harness(),
         Sections = h.load(
-            'src/components/manager-management/ResidentProfileSections.tsx'
+            'src/features/residents/components/ResidentProfileSections.tsx'
         ).default;
     const tree = h.render(Sections, {
             profile: h.profile.data,
@@ -367,7 +390,7 @@ test('academic/preferences/documents keep all fields, full text and exact view-f
 test('empty profile/documents and unknown document state stay explicit without fabricated data', () => {
     const h = harness(),
         Sections = h.load(
-            'src/components/manager-management/ResidentProfileSections.tsx'
+            'src/features/residents/components/ResidentProfileSections.tsx'
         ).default;
     let tree = h.render(Sections, {
         profile: { academic: null, documents: [] },

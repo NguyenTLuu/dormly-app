@@ -4,11 +4,11 @@ const path = require('node:path');
 const { test } = require('node:test');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 test('contained field focus stays inside a stable border and preserves error priority', () => {
     const h = harness();
-    const Field = h.load('src/components/FormField.tsx').default;
+    const Field = h.load('src/components/forms/FormField.tsx').default;
     const props = {
         label: 'Email',
         value: 'kept@example.com',
@@ -19,6 +19,8 @@ test('contained field focus stays inside a stable border and preserves error pri
     assert.ok(nodes(tree).some((node) => node.type === 'LeadingFieldIcon'));
     const border = (tree) =>
         nodes(tree).find((n) => style(n.props.style).borderWidth === 1);
+    assert.equal(border(tree).props.className, 'dormly-input-icon-row');
+    assert.equal(style(nodes(tree).find((n) => n.type === 'TextInput').props.style).paddingHorizontal, 0);
     assert.equal(
         style(border(tree).props.style).borderColor,
         tokens.DormlyColors.border.decorative
@@ -58,7 +60,7 @@ test('contained field focus stays inside a stable border and preserves error pri
 
 test('sheet title/header overrides are opt-in and retain keyboard scroll and busy close guard', () => {
     const h = harness();
-    const Sheet = h.load('src/components/FormSheet.tsx').default;
+    const Sheet = h.load('src/components/forms/FormSheet.tsx').default;
     let closes = 0;
     const base = { title: 'Roles', onClose: () => closes++ };
     const title = (tree) =>
@@ -105,13 +107,40 @@ test('sheet title/header overrides are opt-in and retain keyboard scroll and bus
     );
 });
 
+test('ticket-style sheets raise the footer on iOS and use the window resize on Android', () => {
+    for (const platform of ['ios', 'android']) {
+        const h = harness(platform);
+        const Sheet = h.load('src/components/forms/FormSheet.tsx').default;
+        const tree = h.render(Sheet, {
+            title: 'Ticket action',
+            onClose() {},
+            avoidKeyboard: true,
+            fixedHeight: '72%',
+            children: React.createElement('TextInput'),
+            footer: React.createElement('Submit'),
+        });
+        const viewport = tree.props.children;
+        assert.equal(viewport.type, platform === 'ios' ? 'KeyboardAvoidingView' : 'View');
+        if (platform === 'ios') {
+            assert.equal(viewport.props.behavior, 'height');
+            assert.equal(viewport.props.automaticOffset, true);
+        }
+        const panel = nodes(viewport).find((node) => node.props.accessibilityViewIsModal);
+        const [, body, footer] = React.Children.toArray(panel.props.children);
+        assert.equal(body.type, 'KeyboardScrollView');
+        assert.equal(body.props.style.flex, 1);
+        assert.equal(body.props.children.type, 'TextInput');
+        assert.equal(footer.props.children.type, 'Submit');
+    }
+});
+
 function harness(platform = 'default') {
     const states = [];
     let cursor = 0;
     const cache = new Map();
     const theme = {
         ...tokens,
-        DormlyTypography: tokens.DormlyTypographyPlatforms[platform],
+        DormlyTypography: tokens.DormlyTypographyPlatforms[platform] ?? tokens.DormlyTypographyPlatforms.default,
     };
     const react = {
         ...React,
@@ -134,6 +163,7 @@ function harness(platform = 'default') {
         react,
         'react/jsx-runtime': require('react/jsx-runtime'),
         'react-native': {
+            Platform: { OS: platform },
             useWindowDimensions: () => ({ width: 390, fontScale: 1 }),
             ...Object.fromEntries(
                 [
@@ -149,7 +179,7 @@ function harness(platform = 'default') {
             ),
         },
         '@expo/vector-icons': { Ionicons: 'Icon', Entypo: 'Icon' },
-        '@/constants/theme': theme,
+        '@/theme/theme': theme,
         'react-native-safe-area-context': {
             useSafeAreaInsets: () => ({
                 top: 24,
@@ -158,9 +188,10 @@ function harness(platform = 'default') {
                 right: 0,
             }),
         },
-        '@/components/KeyboardAwareScrollView': {
+        '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'KeyboardScrollView',
         },
+        'react-native-keyboard-controller': { KeyboardAvoidingView: 'KeyboardAvoidingView' },
     };
     function load(file) {
         const absolute = path.resolve(file);
@@ -321,7 +352,7 @@ for (const platform of ['default', 'ios']) {
 
 test('focus/error/pending presentations preserve drafts, editability and event timing', () => {
     const h = harness();
-    const Field = h.load(root + 'FormField.tsx').default;
+    const Field = h.load(root + 'forms/FormField.tsx').default;
     const calls = [];
     const props = {
         label: 'Name',
@@ -383,7 +414,7 @@ test('focus/error/pending presentations preserve drafts, editability and event t
 
 test('controlled password visibility keeps selection/ref and invokes only supplied toggle', () => {
     const h = harness();
-    const Field = h.load(root + 'FormField.tsx').default;
+    const Field = h.load(root + 'forms/FormField.tsx').default;
     const ref = { current: null };
     const selection = { start: 3, end: 3 };
     let toggles = 0;
@@ -428,7 +459,7 @@ test('controlled password visibility keeps selection/ref and invokes only suppli
 
 test('multiline, optional labels and form error summaries have no fixed heights or auto focus', () => {
     const h = harness();
-    const { default: Field, FormErrorSummary } = h.load(root + 'FormField.tsx');
+    const { default: Field, FormErrorSummary } = h.load(root + 'forms/FormField.tsx');
     const tree = h.render(Field, {
         label: 'Notes',
         requirement: 'optional',
@@ -627,7 +658,7 @@ test('confirmation callbacks never auto-close, and busy guards remain equivalent
 
 test('sheet header leading and fixed footer are opt-in and preserve safe area and native close guard', () => {
     const h = harness(),
-        Sheet = h.load('src/components/FormSheet.tsx').default;
+        Sheet = h.load('src/components/forms/FormSheet.tsx').default;
     const leading = React.createElement('Leading'),
         footer = React.createElement('Footer'),
         field = React.createElement('Field');

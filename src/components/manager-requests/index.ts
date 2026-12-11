@@ -1,1 +1,1 @@
-export { default as TransferReviewScreen } from './TransferReviewScreen';
+export { default as TransferReviewScreen } from '@/features/transfers/screens/TransferReviewScreen';

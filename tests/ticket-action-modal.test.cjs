@@ -4,10 +4,10 @@ const fs = require('node:fs'),
     vm = require('node:vm'),
     ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function harness(
-    file = 'src/components/ticket-workflow/TicketActionModal.tsx'
+    file = 'src/features/tickets/components/TicketActionModal.tsx'
 ) {
     const states = new Map();
     let current, cursor;
@@ -31,11 +31,11 @@ function harness(
                 ];
             },
         },
-        '@/components/ActionButton': { __esModule: true, default: 'Action' },
-        '@/components/FormField': { __esModule: true, default: 'Field' },
-        '@/components/FormSheet': { __esModule: true, default: 'Sheet' },
-        '@/utils/student-tickets': { ticketTime: (value) => value },
-        '@/constants/theme': {
+        '@/components/ui/ActionButton': { __esModule: true, default: 'Action' },
+        '@/components/forms/FormField': { __esModule: true, default: 'Field' },
+        '@/components/forms/FormSheet': { __esModule: true, default: 'Sheet' },
+        '@/features/tickets/student-tickets.utils': { ticketTime: (value) => value },
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
@@ -224,6 +224,8 @@ test('modal footer uses action-specific submit labels/colors and keeps recovery 
     };
     let sheet = h.render(h.default, props);
     assert.equal(sheet.type, 'Sheet');
+    assert.equal(sheet.props.fixedHeight, '72%');
+    assert.equal(sheet.props.avoidKeyboard, true);
     const sla = h.render(h.default, {
         ...props,
         action: 'UPDATE_DEADLINES',
@@ -299,8 +301,8 @@ test('modal footer uses action-specific submit labels/colors and keeps recovery 
 });
 
 test('SLA split fields keep empty deadlines untouched and produce the original validated local-time draft', () => {
-    const h = harness('src/components/ticket-workflow/TicketSlaFields.tsx');
-    const policy = harness('src/utils/ticket-workflow.ts');
+    const h = harness('src/features/tickets/components/TicketSlaFields.tsx');
+    const policy = harness('src/features/tickets/ticket-workflow.utils.ts');
     let responseValue = '',
         resolutionValue = '';
     const props = () => ({
@@ -363,7 +365,7 @@ test('SLA split fields keep empty deadlines untouched and produce the original v
 });
 
 test('SLA fields expose unique accessible labels and preserve partial values while busy', () => {
-    const h = harness('src/components/ticket-workflow/TicketSlaFields.tsx');
+    const h = harness('src/features/tickets/components/TicketSlaFields.tsx');
     const tree = h.render(h.default, {
         responseValue: '2099-12-01T',
         resolutionValue: '',

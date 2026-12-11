@@ -6,7 +6,7 @@ const {
     DormlyRadius,
     DormlyShadow,
     DormlyTypographyPlatforms,
-} = require('./src/constants/dormly-tokens');
+} = require('./src/theme/dormly-tokens');
 
 const kebabCase = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 const colorNames = (tokens) => Object.fromEntries(
@@ -29,6 +29,7 @@ module.exports = {
     content: [
         './src/app/**/*.{js,jsx,ts,tsx}',
         './src/components/**/*.{js,jsx,ts,tsx}',
+        './src/features/**/*.{js,jsx,ts,tsx}',
     ],
     presets: [require('nativewind/preset')],
     theme: {
@@ -48,13 +49,18 @@ module.exports = {
         },
     },
     plugins: [
-        ({ addUtilities }) => {
+        ({ addUtilities, theme }) => {
             const toCss = (values) => Object.fromEntries(
                 Object.entries(values).map(([key, value]) => [kebabCase(key), `${value}px`]),
             );
             const { paddingVertical, ...inputText } = DormlyInput.text;
             addUtilities({
                 '.dormly-input-frame': toCss(DormlyInput.frame),
+                '.dormly-input-icon-row': {
+                    paddingLeft: theme('spacing.3'),
+                    paddingRight: theme('spacing.3'),
+                    gap: theme('spacing.2'),
+                },
                 '.dormly-input-text': toCss({
                     ...inputText,
                     paddingTop: paddingVertical,

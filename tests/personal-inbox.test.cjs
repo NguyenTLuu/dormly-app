@@ -1,9 +1,11 @@
+const loadApiBoundaryModule = require('./helpers/api-boundary-modules.cjs');
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const React = require('react');
 const ts = require('typescript');
-const inboxUtils = require('../src/utils/app-notifications.ts');
+const inboxUtils = require('../src/features/notifications/app-notifications.utils.ts');
 
 const notice = (id, extra = {}) => ({
     id,
@@ -29,6 +31,10 @@ function load(file, mocks) {
         },
     });
     new Function('exports', 'require', outputText)(exports, (name) => {
+        const boundaryModule = loadApiBoundaryModule(name);
+        if (boundaryModule) return boundaryModule;
+        const queryModule = loadQueryKeyModule(name);
+        if (queryModule) return queryModule;
         if (name === 'react/jsx-runtime') return require(name);
         assert.ok(name in mocks, `Unexpected import: ${name}`);
         return mocks[name];
@@ -38,8 +44,8 @@ function load(file, mocks) {
 
 test('personal inbox adapter uses the account endpoints, handles unknown types and sends opaque notice IDs unchanged', async () => {
     const calls = [];
-    const api = load('src/api/personalNotificationApi.ts', {
-        './axiosClient': {
+    const api = load('src/features/notifications/personal-notification.api.ts', {
+        '@/services/api/axiosClient': {
             axiosClient: {
                 async get(url, config) {
                     calls.push(['get', url, config]);
@@ -77,7 +83,7 @@ test('personal inbox adapter uses the account endpoints, handles unknown types a
                 },
             },
         },
-        '@/utils/app-notifications': inboxUtils,
+        '@/features/notifications/app-notifications.utils': inboxUtils,
     });
     const page = await api.getMyNotifications(2);
     assert.deepEqual(calls[0].slice(0, 2), [
@@ -132,6 +138,8 @@ function providerHarness(roles, userId = 'account-1') {
     const countOptions = [];
     const effects = [];
     const states = [];
+    const sockets = [];
+    let accessToken = 'initial-token';
     let socketOptions;
     let subscription;
     let onAppState;
@@ -161,42 +169,43 @@ function providerHarness(roles, userId = 'account-1') {
     };
     const refetchHistory = () => calls.push('refresh history');
     const refetchCount = () => calls.push('refresh count');
-    const api = load('src/contexts/AppNotificationsContext.tsx', {
-        '@/api/notificationApi': {
+    const api = load('src/providers/AppNotificationsProvider.tsx', {
+        '@/features/notifications/notification.api': {
             getNotificationLogs: (filters) => {
                 calls.push(['logs', filters]);
                 return { content: [], number: 0, last: true };
             },
         },
-        '@/api/personalNotificationApi': adapter,
-        '@/api/axiosClient': {
+        '@/features/notifications/personal-notification.api': adapter,
+        '@/services/api/axiosClient': {
             axiosClient: { defaults: { baseURL: 'https://example.com' } },
         },
-        '@/auth/authStorage': { authStorage: {} },
-        '@/auth/AuthContext': {
+        '@/providers/AuthProvider': {
             useAuth: () => ({
-                session: { userId, email: 'student@example.com' },
+                session: { userId, email: 'student@example.com', accessToken },
                 hasRole: (...expected) =>
                     expected.some((role) => roles.includes(role)),
             }),
         },
-        '@/lib/notificationReadStorage': {
+        '@/features/notifications/notification-read.storage': {
             loadNotificationReads: async () => [],
             saveNotificationReads: async (...args) => {
                 calls.push(['local-read', ...args]);
             },
         },
-        '@/utils/app-notifications': inboxUtils,
+        '@/features/notifications/app-notifications.utils': inboxUtils,
         '@stomp/stompjs': {
             Client: class {
                 constructor(options) {
                     socketOptions = options;
+                    sockets.push(this);
+                    this.options = options;
                 }
                 subscribe(_, callback) {
                     subscription = callback;
                 }
                 activate() {}
-                deactivate() {}
+                deactivate() { this.deactivated = true; }
             },
         },
         '@tanstack/react-query': {
@@ -258,7 +267,7 @@ function providerHarness(roles, userId = 'account-1') {
             toast: { error: (message) => calls.push(['toast', message]) },
         },
     });
-    const shell = api.AppNotificationsProvider({});
+    let shell = api.AppNotificationsProvider({});
     const render = () => {
         slot = 0;
         return shell.type(shell.props).props.value;
@@ -270,6 +279,12 @@ function providerHarness(roles, userId = 'account-1') {
         effects,
         historyOptions,
         countOptions,
+        sockets,
+        refreshToken(token) {
+            accessToken = token;
+            shell = api.AppNotificationsProvider({});
+            render();
+        },
         fireSocket() {
             socketOptions.onConnect();
             subscription({
@@ -284,6 +299,24 @@ function providerHarness(roles, userId = 'account-1') {
         fireAppState: (state) => onAppState(state),
     };
 }
+
+test('STOMP reconnect uses the refreshed session token and closes the old connection', async () => {
+    const h = providerHarness(['USER']);
+    h.render();
+    const dispose = h.effects.at(-1)();
+    const [original] = h.sockets;
+    await original.options.beforeConnect();
+    assert.equal(original.connectHeaders.Authorization, 'Bearer initial-token');
+
+    dispose();
+    h.refreshToken('fresh-token');
+    const disposeFresh = h.effects.at(-1)();
+    const [, refreshed] = h.sockets;
+    await refreshed.options.beforeConnect();
+    assert.equal(original.deactivated, true);
+    assert.equal(refreshed.connectHeaders.Authorization, 'Bearer fresh-token');
+    disposeFresh();
+});
 
 test('Student history and unread count use the self scope, and WebSocket only refreshes the canonical history', async () => {
     const h = providerHarness(['USER']);

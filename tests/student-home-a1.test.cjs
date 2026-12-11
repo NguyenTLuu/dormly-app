@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function home({
     width = 390,
@@ -59,7 +59,7 @@ function home({
         },
     };
     const mocks = {
-        '@/components/incidents/StudentIncidents': { ActiveStudentIncidents: () => null },
+        '@/features/incidents/screens/StudentIncidents': { ActiveStudentIncidents: () => null },
         react: {
             ...React,
             useState: (initial) => [
@@ -69,7 +69,7 @@ function home({
             useCallback: (callback) => callback,
             useEffect: (callback) => effects.push(callback),
         },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
@@ -96,20 +96,20 @@ function home({
             useIsFocused: () => true,
             useFocusEffect: (callback) => focus.push(callback),
         },
-        '@/auth/AuthContext': {
+        '@/providers/AuthProvider': {
             useAuth: () => ({
                 session: { userId: 'student', fullName: 'Session name' },
             }),
         },
-        '@/contexts/AppNotificationsContext': {
+        '@/providers/AppNotificationsProvider': {
             useAppNotifications: () => inbox,
         },
-        '@/hooks/useMyTickets': { useMyTickets: () => tickets },
-        '@/hooks/useStudentRoomOverview': {
+        '@/features/tickets/hooks/useMyTickets': { useMyTickets: () => tickets },
+        '@/features/room-assignments/hooks/useStudentRoomOverview': {
             useStudentRoomOverview: () => room,
             useStudentRoommates: () => query('roommates', []),
         },
-        '@/hooks/useStudentServiceQuery': {
+        '@/features/account/hooks/useStudentServiceQuery': {
             useStudentServiceQuery: (key) =>
                 key[0] === 'transfers' ? transfers : invoices,
         },
@@ -121,13 +121,13 @@ function home({
                     : academic;
             },
         },
-        '@/api/studentProfileApi': {
+        '@/features/account/student-profile.api': {
             getStudentUserProfile() {},
             getStudentAcademicProfile() {},
         },
-        '@/api/studentServicesApi': { getMyInvoices() {} },
-        '@/api/transferApi': { getMyTransfers() {} },
-        '@/components/DormlyHeader': ({
+        '@/features/invoices/student-invoice.api': { getMyInvoices() {} },
+        '@/features/transfers/transfer.api': { getMyTransfers() {} },
+        '@/components/layout/header/DormlyHeader': ({
             leadingAction,
             rightAction,
             expandedFooter,
@@ -200,7 +200,7 @@ function home({
             walk
         );
     }
-    walk(load('src/app/(user)/home.tsx').default());
+    walk(load('src/features/dashboard/screens/StudentHomeScreen.tsx').default());
     return {
         nodes,
         calls,
@@ -239,11 +239,11 @@ test('A1 preserves all six ordered shortcuts and their actual destinations inclu
     );
     for (const shortcut of shortcuts) await shortcut.props.onPress();
     assert.deepEqual(state.calls.slice(0, 5), [
-        '/student-request-details/issue',
-        '/student-request-details/tickets',
-        '/student-services/invoices',
-        '/student-services/announcements',
-        '/student-profile-details/academic',
+        '/student/requests/issue',
+        '/student/requests/tickets',
+        '/student/services/invoices',
+        '/student/services/announcements',
+        '/student/account/academic',
     ]);
     const { dormitoryHotline } = state.load('src/data/student-requests.ts');
     assert.equal(state.calls[5], `tel:${dormitoryHotline.replace(/\s/g, '')}`);
@@ -385,7 +385,7 @@ test('A1 names header actions with actual unread count and uses 48-unit touch ta
 test('A1 invoice presentation preserves full VND amounts, unknown due date and formatter-driven status', () => {
     const state = home();
     const amount = 123456789012;
-    const nodes = state.render('src/components/student-home/HomeBills.tsx', {
+    const nodes = state.render('src/features/dashboard/components/HomeBills.tsx', {
         query: {
             data: [
                 {
@@ -402,7 +402,7 @@ test('A1 invoice presentation preserves full VND amounts, unknown due date and f
         },
         now: Date.parse('2026-11-23T00:00:00Z'),
     });
-    const { formatVnd } = state.load('src/utils/student-services.ts');
+    const { formatVnd } = state.load('src/features/account/student-services.utils.ts');
     const amounts = nodes.filter(
         (node) =>
             node.type === 'Text' && node.props.children === formatVnd(amount)
@@ -426,6 +426,6 @@ test('A1 invoice presentation preserves full VND amounts, unknown due date and f
     );
     assert.ok(invoice);
     invoice.props.onPress();
-    assert.equal(state.calls[0].pathname, '/student-services/invoices/[id]');
+    assert.equal(state.calls[0].pathname, '/student/services/invoices/[id]');
     assert.equal(state.calls[0].params.id, 'invoice');
 });

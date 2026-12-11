@@ -1,1 +1,1 @@
-export { default } from '@/components/incidents/IncidentMetricsScreen';
+export { default } from '@/features/incidents/screens/IncidentMetricsScreen';

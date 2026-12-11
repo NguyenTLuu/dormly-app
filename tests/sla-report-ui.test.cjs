@@ -6,7 +6,7 @@ const { test } = require('node:test'),
     ts = require('typescript');
 const React = require('react'),
     { renderToStaticMarkup } = require('react-dom/server');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 const stats = {
     asOf: '2026-11-16T08:00:00Z',
     timezone: 'UTC',
@@ -86,7 +86,7 @@ function harness({
         useWindowDimensions: () => ({ width: 390, fontScale: 1 }),
     };
     const mocks = {
-        '@/components/SelectionControls': {
+        '@/components/forms/SelectionControls': {
             FilterChip: control('button', 'accessibilityLabel'),
             filterChipGap: 8,
         },
@@ -125,14 +125,14 @@ function harness({
             }),
             useIsFocused: () => true,
         },
-        '@/auth/AuthContext': {
+        '@/providers/AuthProvider': {
             useAuth: () => ({ session: { userId: 'account-A' } }),
         },
         '@/components/admin': {
             AdminHeader: ({ rightAction }) =>
                 React.createElement('header', null, rightAction),
         },
-        '@/components/FormSheet': {
+        '@/components/forms/FormSheet': {
             __esModule: true,
             default: (props) => {
                 sheet = props;
@@ -145,29 +145,29 @@ function harness({
                 );
             },
         },
-        '@/components/FormField': {
+        '@/components/forms/FormField': {
             __esModule: true,
             default: control('span', 'label'),
         },
-        '@/components/ActionButton': {
+        '@/components/ui/ActionButton': {
             LabeledButton: native.TouchableOpacity, ButtonLabel: native.Text,
             __esModule: true,
             default: control('button', 'label'),
         },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
-        '@/components/KeyboardAwareScrollView': {
+        '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: host('main'),
         },
         'sonner-native': { toast: {} },
-        '@/api/incidentApi': {},
-        '@/api/studentStayApi': {},
+        '@/features/incidents/incident.api': {},
+        '@/features/room-assignments/student-stay.api': {},
         '@/components/manager-management/ManagementFormControls': {
             ManagementChoice: control('div', 'label'),
         },
-        '@/api/ticketInsightsApi': { getMetricRecords: (...args) => args },
+        '@/features/tickets/ticket-insights.api': { getMetricRecords: (...args) => args },
         '@tanstack/react-query': {
             useQuery: (options) => {
                 if (options.queryKey[0] !== 'ticket-metrics')
@@ -221,7 +221,7 @@ function harness({
         );
         return module.exports;
     }
-    const Screen = load('src/components/admin/TicketMetricsScreen.tsx').default;
+    const Screen = load('src/features/tickets/screens/TicketMetricsScreen.tsx').default;
     return {
         render: () => {
             cursor = 0;
@@ -258,7 +258,7 @@ test('supporting records are fetched only when expanded and not when summary fai
     const opened = harness({ expanded: true });
     assert.match(opened.render(), /supporting tickets/);
     assert.equal(opened.query().enabled, true);
-    assert.equal(opened.query().queryKey.at(-1), stats.asOf);
+    assert.equal(opened.query().queryKey.at(-2), stats.asOf);
     assert.equal(opened.query().queryFn({ pageParam: 3 })[3], stats.asOf);
     const failed = harness({ expanded: true, error: true });
     const html = failed.render();

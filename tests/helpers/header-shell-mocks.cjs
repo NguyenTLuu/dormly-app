@@ -6,8 +6,8 @@ module.exports = function headerShellMocks(mocks = {}) {
     const passthrough = ({ children }) =>
         React.createElement(React.Fragment, null, children);
     return {
-        '@/components/HeaderChrome': { __esModule: true, default: passthrough },
-        '@/components/HeaderMotion': {
+        '@/components/layout/header/HeaderChrome': { __esModule: true, default: passthrough },
+        '@/components/layout/header/HeaderMotion': {
             HeaderLayout: passthrough,
             headerFadeIn: undefined,
             headerFadeOut: undefined,
@@ -56,7 +56,7 @@ module.exports = function headerShellMocks(mocks = {}) {
                     'Refresh'
                 ),
         },
-        '@/components/ScrollHeaderScope': {
+        '@/components/layout/header/ScrollHeaderScope': {
             ScrollHeaderScope: passthrough,
             useScrollHeader: () => ({
                 compact: false,
@@ -65,19 +65,19 @@ module.exports = function headerShellMocks(mocks = {}) {
                 setFiltersOpen() {},
             }),
         },
-        '@/components/HeaderScrollView': {
+        '@/components/layout/header/HeaderScrollView': {
             HeaderScrollView:
-                mocks['@/components/KeyboardAwareScrollView']
+                mocks['@/components/forms/KeyboardAwareScrollView']
                     ?.KeyboardAwareScrollView ??
                 native.ScrollView ??
                 'ScrollView',
             HeaderFlatList: native.FlatList ?? 'FlatList',
         },
-        '@/components/ScrollHeaderFilters': {
+        '@/components/layout/header/ScrollHeaderFilters': {
             __esModule: true,
             default: passthrough,
         },
-        '@/components/ScrollHeaderControls': {
+        '@/components/layout/header/ScrollHeaderControls': {
             __esModule: true,
             default: ({ search, filters }) =>
                 React.createElement(React.Fragment, null, search, filters),

@@ -1,1 +1,3 @@
-export { default } from '@/components/admin/InvoiceManagementScreen';
+import { legacyTabRedirect } from '@/navigation/legacyTabRedirect';
+
+export default legacyTabRedirect('/admin/invoices');

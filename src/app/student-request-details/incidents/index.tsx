@@ -1,1 +1,1 @@
-export { StudentIncidentsScreen as default } from '@/components/incidents/StudentIncidents';
+export { StudentIncidentsScreen as default } from '@/features/incidents/screens/StudentIncidents';

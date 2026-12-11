@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { parseInboxEvent, mergeInboxItems, personalInboxItems } = require('../src/utils/app-notifications.ts');
+const { parseInboxEvent, mergeInboxItems, personalInboxItems } = require('../src/features/notifications/app-notifications.utils.ts');
 const event = { eventId: 'one', recipient: 'resident@example.com', channel: 'WEBSOCKET', subject: 'Room notice', message: 'Inspect tomorrow', createdAt: '2026-11-02T10:00:00' };
 test('inbox ignores other accounts and email delivery records', () => {
     const rows = [event, { ...event, eventId: 'two', recipient: 'other@example.com' }, { ...event, eventId: 'three', channel: 'EMAIL' }];
