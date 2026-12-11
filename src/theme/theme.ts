@@ -22,6 +22,9 @@ export {
     DormlyTypographyPlatforms,
 } from './dormly-tokens';
 
+export { DormlyButtonColorRecipes, resolveButtonColors } from './button-colors';
+export type { ButtonColorFamily, ButtonColorState, ButtonColorStyle } from './button-colors';
+
 export type DormlyTextRole = keyof typeof DormlyTypographyPlatforms.default;
 
 export const DormlyTypography = Platform.select<

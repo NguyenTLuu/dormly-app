@@ -4,7 +4,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import type { ResidentDocument } from '@/features/residents/manager-resident.types';
 import { getResidentProfileData } from '@/features/residents/resident-profile.api';
 import { useRoomManagement } from '@/features/rooms/hooks/useRoomManagement';
@@ -25,9 +25,9 @@ import ResidentProfileSections from '@/features/residents/components/ResidentPro
 import ResidentDocumentPreview from '@/features/residents/components/ResidentDocumentPreview';
 import RoomAssignmentEditor from '@/features/room-assignments/components/RoomAssignmentEditor';
 import { accessError } from '@/features/rooms/components/managementError';
-import { ManagementQueryState } from '@/components/manager-management/ManagementFormControls';
+import { ManagementQueryState } from '@/components/forms/ManagementFormControls';
 
-export default function LiveResidentDetailScreen() {
+export default function ResidentDetailScreen() {
     const scope = queryScope(useAuth().session);
     const { id } = useLocalSearchParams<{ id: string }>();
     const router = useRouter();

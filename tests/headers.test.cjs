@@ -79,7 +79,10 @@ for (const state of ['ready', 'loading', 'error']) {
             '@expo/vector-icons': { Ionicons: 'Icon' },
             '@/features/tickets/manager-ticket.api': { getManagerTickets() {} },
             '@/features/transfers/manager-transfer.api': { getManagerTransfers() {} },
-            '@/components/manager-dashboard': { ManagerHeader: 'Header', MetricTile: 'Metric', SectionTitle: 'Section', DetailLinkCard: 'Link' },
+            '@/components/layout/header/ManagerHeader': { __esModule: true, default: 'Header' },
+            '@/features/reports/components/MetricTile': { __esModule: true, default: 'Metric' },
+            '@/components/data-display/SectionTitle': { __esModule: true, default: 'Section' },
+            '@/features/dashboard/components/DetailLinkCard': { __esModule: true, default: 'Link' },
             '@/components/ui/SectionCard': 'Card',
             '@/providers/AppNotificationsProvider': { useAppNotifications: () => ({ unread: 3 }) },
             '@tanstack/react-query': { useQuery: options => {

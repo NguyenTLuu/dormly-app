@@ -5,7 +5,7 @@ import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import ActionButton from '@/components/ui/ActionButton';
 import AsyncState from '@/components/feedback/AsyncState';
 import FormSheet from '@/components/forms/FormSheet';
-import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
+import ListRefreshButton from '@/components/layout/header/ListRefreshButton';
 import {
     DormlyColors as colors,
     DormlyShadow,
@@ -18,8 +18,8 @@ import {
     getAuditLogFilterOptions,
     getAuditLogPage,
 } from '@/features/users/audit-log.api';
-import { ManagerHeader } from '@/components/manager-dashboard';
-import { ManagementChoice } from '@/components/manager-management/ManagementFormControls';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
+import { ManagementChoice } from '@/components/forms/ManagementFormControls';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -120,7 +120,8 @@ export default function ManagerActivityLogScreen() {
                             {action || entity ? (
                                 <ActionButton
                                     label="Reset filters"
-                                    variant="outline"
+                                    colorStyle="borderless"
+                                    colorFamily="slate"
                                     size="compact"
                                     onPress={() => {
                                         resetPage();
@@ -159,7 +160,8 @@ export default function ManagerActivityLogScreen() {
                         {filterOptions.isError ? (
                             <ActionButton
                                 label="Retry loading filters"
-                                variant="outline"
+                                colorStyle="outline"
+                                colorFamily="blue"
                                 size="standard"
                                 onPress={() => void filterOptions.refetch()}
                             />
@@ -278,7 +280,6 @@ export default function ManagerActivityLogScreen() {
                 ) : null}
                 {openSelect ? (
                     <FormSheet
-                        fixedHeight="82%"
                         title={
                             openSelect === 'action'
                                 ? 'Select action code'

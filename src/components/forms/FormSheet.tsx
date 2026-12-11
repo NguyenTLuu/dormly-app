@@ -5,6 +5,7 @@ import {
     DormlyRadius,
     DormlySpacing,
     DormlyTypography,
+    type ButtonColorFamily,
 } from '@/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
 import type { PropsWithChildren, ReactNode } from 'react';
@@ -38,6 +39,7 @@ export type FormSheetProps = PropsWithChildren<{
     headerStyle?: StyleProp<ViewStyle>;
     titleStyle?: StyleProp<TextStyle>;
     headerLeading?: ReactNode;
+    closeColorFamily?: ButtonColorFamily;
     fixedHeight?: ViewStyle['height'];
     avoidKeyboard?: boolean;
     footer?: ReactNode;
@@ -54,6 +56,7 @@ export default function FormSheet({
     headerStyle,
     titleStyle,
     headerLeading,
+    closeColorFamily,
     fixedHeight,
     avoidKeyboard,
     footer,
@@ -61,6 +64,9 @@ export default function FormSheet({
     const insets = useSafeAreaInsets();
     const liftSheet = avoidKeyboard && Platform.OS === 'ios';
     const SheetViewport = liftSheet ? KeyboardAvoidingView : View;
+    const closeColors = closeColorFamily
+        ? { colorStyle: 'ghost' as const, colorFamily: closeColorFamily }
+        : { colorStyle: undefined, colorFamily: undefined };
     return (
         <Modal
             {...modalProps}
@@ -122,6 +128,7 @@ export default function FormSheet({
                             {title}
                         </Text>
                         <IconButton
+                            {...closeColors}
                             accessibilityLabel={`Close ${title}`}
                             disabled={busy}
                             onPress={onClose}

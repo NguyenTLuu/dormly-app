@@ -1,5 +1,5 @@
 import { roomAssignmentKeys } from '@/features/room-assignments/room-assignments.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import {
     getMyCurrentStay,
     getMyStayHistory,
@@ -178,15 +178,21 @@ function StayCard({
                         {url}
                     </Text>
                     <LabeledButton
+                        colorStyle="outline"
+                        colorFamily="blue"
                         size="compact"
                         accessibilityRole="button"
                         disabled={opening}
                         onPress={() => void open()}
-                        className="bg-blue-600 items-center"
+                        className="items-center"
                     >
-                        <ButtonLabel className="text-white">
-                            {opening ? 'Opening...' : 'Open contract link'}
-                        </ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>
+                                {renderLabel({
+                                    children: opening ? 'Opening...' : 'Open contract link',
+                                })}
+                            </>
+                        )}
                     </LabeledButton>
                     <Text className="text-slate-500 text-xs">
                         Opens outside the app. The document provider may require

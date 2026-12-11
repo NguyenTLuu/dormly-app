@@ -130,14 +130,14 @@ function harness() {
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
         '@expo/vector-icons': { Ionicons: 'Icon' },
-        '@/components/ui/ActionButton': { __esModule: true, default: 'Button', LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' },
+        '@/components/ui/ActionButton': { __esModule: true, default: 'Button', LabeledButton: require('./helpers/labeled-button-mock.cjs').labeledButtonMock('TouchableOpacity'), ButtonLabel: 'Text' },
         '@/components/ui/SectionCard': 'SectionCard',
         '@/components/layout/header/HeaderChrome': 'HeaderChrome',
         '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
         '@/components/layout/header/HeaderScrollView': {
             HeaderScrollView: 'HeaderScrollView',
         },
-        '@/components/manager-dashboard': { ManagerHeader: 'Header' },
+        '@/components/layout/header/ManagerHeader': { __esModule: true, default: 'Header' },
         '@/features/rooms/hooks/useRoomManagement': {
             useRoomManagement: () => ({ ...h.query, data: h.data }),
             useRefreshRoomManagement: () => async () => {
@@ -219,7 +219,7 @@ function harness() {
         },
         '@/features/buildings/components/BuildingNodeEditor': 'NodeEditor',
         '@/features/room-assignments/components/RoomAssignmentEditor': 'AssignmentEditor',
-        '@/components/manager-management/ManagementFormControls': {
+        '@/components/forms/ManagementFormControls': {
             ManagementButton: 'ManagementButton',
             ManagementChoice: 'ManagementChoice',
             ManagementInput: 'ManagementInput',
@@ -231,8 +231,8 @@ function harness() {
         '@/features/users/admin-user.api': { getAdminUsers: async () => h.data.users },
     };
     const files = {
-        '@/features/rooms/components/RoomDetailFacts':
-            'src/features/rooms/components/RoomDetailFacts.tsx',
+        '@/components/data-display/DetailFacts':
+            'src/components/data-display/DetailFacts.tsx',
         '@/features/rooms/components/room-detail.styles':
             'src/features/rooms/components/room-detail.styles.ts',
         '@/features/room-assignments/components/RoomAssignmentItem':
@@ -345,7 +345,7 @@ test('room detail keeps actual current/history filters, resident links, contract
     button(tree, 'View resident Current Resident').props.onPress();
     assert.equal(h.calls.at(-1).pathname, '/operations/details/student/[id]');
     assert.doesNotMatch(text(tree), /Open room/);
-    assert.equal(button(tree, 'Open contract').props.borderless, true);
+    assert.equal(button(tree, 'Open contract').props.colorStyle, 'ghost');
     button(tree, 'Open contract').props.onPress();
     assert.equal(h.calls.at(-1), 'https://example.com/contract');
     button(tree, 'View assignment history').props.onPress();
@@ -357,7 +357,7 @@ test('room detail keeps actual current/history filters, resident links, contract
     assert.match(text(tree), /SCHEDULED/);
     assert.match(text(tree), /ENDED/);
     assert.doesNotMatch(text(tree), /Open room/);
-    assert.equal(button(tree, 'Open contract').props.borderless, true);
+    assert.equal(button(tree, 'Open contract').props.colorStyle, 'ghost');
     assert.equal(
         nodes(tree).filter(
             (n) =>
@@ -441,12 +441,13 @@ test('non-room detail and default assignment list keep existing navigation and a
     assert.equal(button(tree, 'Edit room'), undefined);
     assert.equal(button(tree, 'Assign resident'), undefined);
     assert.equal(button(tree, 'Edit location').props.size, 'form');
-    assert.equal(button(tree, 'Edit location').props.variant, 'secondary');
+    assert.equal(button(tree, 'Edit location').props.colorStyle, 'outline');
+    assert.equal(button(tree, 'Edit location').props.colorFamily, 'blue');
     assert.equal(button(tree, 'Delete location').props.disabled, true);
     assert.equal(button(tree, 'Delete location').props.size, 'form');
     assert.equal(
-        button(tree, 'Delete location').props.style[0].backgroundColor,
-        tokens.DormlyColors.surface.subtle
+        button(tree, 'Delete location').props.colorStyle,
+        'saturated'
     );
     button(tree, 'Open Floor 1').props.onPress();
     assert.equal(h.calls.at(-1).params.code, 'f');
@@ -507,10 +508,8 @@ test('building and floor delete actions keep the danger style and require confir
         h.admin = true;
         const remove = button(h.render(Screen), 'Delete location');
         assert.equal(remove.props.disabled, false);
-        assert.equal(
-            remove.props.style[0].backgroundColor,
-            tokens.DormlyColors.status.danger
-        );
+        assert.equal(remove.props.colorStyle, 'saturated');
+        assert.equal(remove.props.colorFamily, 'red');
         remove.props.onPress();
         assert.equal(h.calls.length, 0);
 
@@ -606,11 +605,9 @@ test('assignment from Room Detail displays and submits only the room in context'
         manageSheet: true,
         onClose() {},
     });
-    assert.equal(
-        nodes(manage).find((node) => node.type === 'RoomEditorSheet').props
-            .title,
-        'Assign resident'
-    );
+    const manageSheet = nodes(manage).find((node) => node.type === 'RoomEditorSheet');
+    assert.equal(manageSheet.props.title, 'Assign resident');
+    assert.equal(manageSheet.props.useButtonPalette, true);
     const manageChoices = nodes(manage).filter(
         (node) => node.type === 'ManagementChoice'
     );
@@ -654,10 +651,9 @@ test('Manage location sheet keeps the create hierarchy editable and shows the ed
     const Editor = h.load(path).default;
     const props = { data: h.data, locationSheet: true, onClose() {} };
     let tree = h.render(Editor, props);
-    assert.equal(
-        nodes(tree).find((node) => node.type === 'RoomEditorSheet').props.title,
-        'Add location'
-    );
+    const add = nodes(tree).find((node) => node.type === 'RoomEditorSheet');
+    assert.equal(add.props.title, 'Add location');
+    assert.equal(add.props.useButtonPalette, true);
     const type = nodes(tree).find(
         (node) => node.props.label === 'Location type'
     );
@@ -682,6 +678,7 @@ test('Manage location sheet keeps the create hierarchy editable and shows the ed
     });
     const sheet = nodes(tree).find((node) => node.type === 'RoomEditorSheet');
     assert.equal(sheet.props.title, 'Edit location');
+    assert.equal(sheet.props.useButtonPalette, true);
     assert.match(text(tree), /Building A \/ Floor 1/);
     assert.equal(
         nodes(tree).some(

@@ -1,6 +1,6 @@
 import { roomAssignmentKeys } from '@/features/room-assignments/room-assignments.keys';
 import { transferKeys } from '@/features/transfers/transfers.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { getMyTransfer } from '@/features/transfers/transfer.api';
 import { getStayLocations } from '@/features/room-assignments/student-stay.api';
 import { useAuth } from '@/providers/AuthProvider';
@@ -135,14 +135,16 @@ export default function StudentTransferDetailScreen() {
                 </View>
             ) : null}
             <LabeledButton
+                colorStyle="outline"
+                colorFamily="blue"
                 size="compact"
                 accessibilityRole="button"
                 onPress={() => router.push('/student/room')}
-                className=" items-center"
+                className="items-center"
             >
-                <ButtonLabel className="text-blue-700">
-                    View current room
-                </ButtonLabel>
+                {({ label: renderLabel }) => (
+                    <>{renderLabel({ children: <>View current room</> })}</>
+                )}
             </LabeledButton>
         </ServicePage>
     );

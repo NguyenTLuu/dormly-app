@@ -18,7 +18,7 @@ import { useStudentServiceQuery } from '@/features/account/hooks/useStudentServi
 import { useAuth } from '@/providers/AuthProvider';
 import { getMyTransfers } from '@/features/transfers/transfer.api';
 import { serviceLabel } from '@/features/account/student-services.utils';
-import { dormitoryHotline } from '@/data/student-requests';
+import { dormitoryHotline } from '@/features/dashboard/dormitory-hotline';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Link, useRouter, useFocusEffect, useIsFocused } from 'expo-router';

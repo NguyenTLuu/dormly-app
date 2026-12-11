@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { isAxiosError } from 'axios';
 import {
     deleteTicketAttachment,
@@ -191,29 +191,31 @@ export default function TicketFiles({
                     </Text>
                     <View className="flex-row flex-wrap gap-x-6">
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="blue"
                             size="compact"
                             disabled={busy}
                             onPress={() => void open(file)}
                             accessibilityRole="button"
                             accessibilityLabel={`View or download ${file.originalFilename}`}
-                            className=""
                         >
-                            <ButtonLabel className="text-blue-700">
-                                View / download
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>View / download</> })}</>
+                            )}
                         </LabeledButton>
                         {canDelete(file) ? (
                             <LabeledButton
+                                colorStyle="saturated"
+                                colorFamily="red"
                                 size="compact"
                                 disabled={busy}
                                 onPress={() => setDeleting(file)}
                                 accessibilityRole="button"
                                 accessibilityLabel={`Delete ${file.originalFilename}`}
-                                className=""
                             >
-                                <ButtonLabel className="text-red-700">
-                                    Delete
-                                </ButtonLabel>
+                                {({ label: renderLabel }) => (
+                                    <>{renderLabel({ children: <>Delete</> })}</>
+                                )}
                             </LabeledButton>
                         ) : null}
                     </View>
@@ -225,23 +227,37 @@ export default function TicketFiles({
             >
                 <View className="flex-1 bg-slate-950 p-5 pt-12">
                     <LabeledButton
+                        colorStyle="outline"
+                        colorFamily="slate"
                         size="form"
                         accessibilityRole="button"
                         onPress={() => setPreview(null)}
                     >
-                        <ButtonLabel className="text-white mb-4">
-                            Close preview
-                        </ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>
+                                {renderLabel({
+                                    className: 'mb-4',
+                                    children: <>Close preview</>,
+                                })}
+                            </>
+                        )}
                     </LabeledButton>
                     {previewFile ? (
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="blue"
                             size="compact"
                             disabled={busy}
                             onPress={() => void open(previewFile, true)}
                         >
-                            <ButtonLabel className="text-white mb-4">
-                                {busy ? 'Opening...' : 'Download / open image'}
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>
+                                    {renderLabel({
+                                        className: 'mb-4',
+                                        children: busy ? 'Opening...' : 'Download / open image',
+                                    })}
+                                </>
+                            )}
                         </LabeledButton>
                     ) : null}
                     {preview ? (
@@ -273,20 +289,30 @@ export default function TicketFiles({
                             This removes the attachment from the ticket.
                         </Text>
                         <LabeledButton
+                            colorStyle="primary"
+                            colorFamily="red"
                             size="form"
                             disabled={busy}
                             onPress={() => void remove()}
                         >
-                            <ButtonLabel className="text-red-700">
-                                {busy ? 'Deleting...' : 'Confirm delete'}
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>
+                                    {renderLabel({
+                                        children: busy ? 'Deleting...' : 'Confirm delete',
+                                    })}
+                                </>
+                            )}
                         </LabeledButton>
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="slate"
                             size="form"
                             disabled={busy}
                             onPress={() => setDeleting(null)}
                         >
-                            <ButtonLabel>Cancel</ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>Cancel</> })}</>
+                            )}
                         </LabeledButton>
                     </View>
                 </View>

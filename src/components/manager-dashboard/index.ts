@@ -1,9 +1,0 @@
-export { default as DetailLinkCard } from '@/features/dashboard/components/DetailLinkCard';
-export { default as ExportActionButton } from '@/features/reports/components/ExportActionButton';
-export { default as InfoListRow } from '@/features/dashboard/components/InfoListRow';
-export { default as ManagerHeader } from '@/components/layout/header/ManagerHeader';
-export { default as MetricTile } from '@/features/reports/components/MetricTile';
-export { default as ProgressRow } from '@/features/reports/components/ProgressRow';
-export { default as RequestStatusSummary } from '@/features/dashboard/components/RequestStatusSummary';
-export { default as SectionTitle } from '@/features/dashboard/components/SectionTitle';
-export { default as TinyBadge } from '@/features/dashboard/components/TinyBadge';

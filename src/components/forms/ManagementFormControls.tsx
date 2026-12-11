@@ -15,7 +15,7 @@ import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import ActionButton, { ButtonLabel, LabeledButton, type ButtonVariant } from '@/components/ui/ActionButton';
-import { DormlyInput, DormlyColors, DormlySpacing, DormlyRadius, DormlyTypography } from '@/theme/theme';
+import { DormlyInput, DormlyColors, DormlySpacing, DormlyRadius, DormlyTypography, type ButtonColorFamily } from '@/theme/theme';
 import FormField, { FieldLabel, FieldMessages, type FormFieldProps, type FieldPresentation } from '@/components/forms/FormField';
 import FormSheet, { type FormSheetProps } from '@/components/forms/FormSheet';
 
@@ -293,6 +293,7 @@ export function ManagementButton({
     className,
     style,
     accessibilityLabel,
+    colorFamily,
 }: {
     label: string;
     onPress: () => void;
@@ -304,7 +305,13 @@ export function ManagementButton({
     className?: string;
     style?: StyleProp<ViewStyle>;
     accessibilityLabel?: string;
+    colorFamily?: ButtonColorFamily;
 }) {
+    if (colorFamily) {
+        return <ActionButton size="form" label={label} onPress={onPress}
+            disabled={disabled} busy={busy} colorStyle="primary" colorFamily={colorFamily}
+            className={className} style={style} accessibilityLabel={accessibilityLabel} />;
+    }
     if (variant === 'everyday') {
         return <ActionButton size="form" label={label} onPress={onPress} disabled={busy ? true : disabled} busy={busy}
             variant={destructive ? 'destructive' : tone ?? 'primary'} className={className}
@@ -335,6 +342,7 @@ export function ManagementConfirm({
     busy,
     destructive,
     variant = 'legacy',
+    colorFamily,
 }: {
     title: string;
     message: string;
@@ -343,7 +351,25 @@ export function ManagementConfirm({
     busy: boolean;
     destructive?: boolean;
     variant?: 'legacy' | 'everyday';
+    colorFamily?: ButtonColorFamily;
 }) {
+    if (colorFamily) {
+        return (
+            <ManagementSheet variant={variant} title={title} onClose={onCancel} busy={variant === 'everyday' ? busy : undefined}>
+                <Text
+                    className={variant === 'legacy' ? 'text-slate-600 leading-6' : undefined}
+                    style={variant === 'everyday' ? [DormlyTypography.body, { color: DormlyColors.text.secondary }] : undefined}
+                >
+                    {message}
+                </Text>
+                <ActionButton size="form" label={busy ? 'Saving...' : 'Confirm'} onPress={onConfirm}
+                    disabled={busy} busy={variant === 'everyday' && busy}
+                    colorStyle="primary" colorFamily={colorFamily} />
+                <ActionButton size="form" label="Cancel" onPress={onCancel} disabled={busy}
+                    colorStyle="outline" colorFamily="slate" />
+            </ManagementSheet>
+        );
+    }
     if (variant === 'everyday') return (
         <ManagementSheet variant="everyday" title={title} onClose={onCancel} busy={busy}>
             <Text style={[DormlyTypography.body, { color: DormlyColors.text.secondary }]}>{message}</Text>

@@ -1,4 +1,4 @@
-import { ManagementConfirm } from '@/components/manager-management/ManagementFormControls';
+import { ManagementConfirm } from '@/components/forms/ManagementFormControls';
 import type { AdminUser } from '@/features/users/admin-user.types';
 import { toast } from 'sonner-native';
 
@@ -19,6 +19,7 @@ export default function AccountStatusConfirmation({
     return (
         <ManagementConfirm
             variant="everyday"
+            colorFamily={account.isActive ? 'red' : 'green'}
             title={account.isActive ? 'Deactivate account?' : 'Activate account?'}
             message={
                 account.isActive

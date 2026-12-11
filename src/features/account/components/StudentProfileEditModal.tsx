@@ -1,5 +1,5 @@
 import { DormlyInput } from '@/theme/theme';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useRef } from 'react';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/forms/KeyboardAwareScrollView';
@@ -219,24 +219,34 @@ export default function StudentProfileEditModal({
                         </View>
 
                         <View className="flex-row mt-5">
-                            <LabeledButton size="form" layoutClassName="flex-1 mr-2"
-                                activeOpacity={0.75}
+                            <LabeledButton
+                                size="form"
+                                layoutClassName="flex-1 mr-2"
+                                colorStyle="outline"
+                                colorFamily="slate"
                                 onPress={close}
-                                className="bg-white border-slate-200 items-center"
+                                className="items-center"
                             >
-                                <ButtonLabel className="text-[#64748B]">
-                                    Cancel
-                                </ButtonLabel>
+                                {({ label: renderLabel }) => (
+                                    <>{renderLabel({ children: <>Cancel</> })}</>
+                                )}
                             </LabeledButton>
-                            <LabeledButton size="form" layoutClassName="flex-1 ml-2"
-                                activeOpacity={0.8}
+                            <LabeledButton
+                                size="form"
+                                layoutClassName="flex-1 ml-2"
+                                colorStyle="primary"
+                                colorFamily="blue"
                                 onPress={handleSave}
                                 disabled={pending}
-                                className="bg-blue-600 items-center"
+                                className="items-center"
                             >
-                                <ButtonLabel className="text-white">
-                                    {pending ? 'Saving...' : 'Save changes'}
-                                </ButtonLabel>
+                                {({ label: renderLabel }) => (
+                                    <>
+                                        {renderLabel({
+                                            children: pending ? 'Saving...' : 'Save changes',
+                                        })}
+                                    </>
+                                )}
                             </LabeledButton>
                         </View>
                     </ScrollView>

@@ -52,10 +52,9 @@ export function ActiveStudentIncidents({
             <ActionButton
                 size="compact"
                 label="View dormitory incidents"
-                variant="secondary"
-                onPress={() =>
-                    router.push('/student/requests/incidents')
-                }
+                colorStyle="outline"
+                colorFamily="blue"
+                onPress={() => router.push('/student/requests/incidents')}
             />
         </View>
     );
@@ -186,12 +185,12 @@ export function StudentIncidentScreen() {
                                     <ActionButton
                                         size="standard"
                                         key={ticket.id}
-                                        variant="outline"
+                                        colorStyle="outline"
+                                        colorFamily="blue"
                                         label={`${ticket.code} · ${ticketLabel(ticket.status)}`}
                                         onPress={() =>
                                             router.push({
-                                                pathname:
-                                                    '/student/requests/tickets/[id]',
+                                                pathname: '/student/requests/tickets/[id]',
                                                 params: { id: ticket.id },
                                             })
                                         }

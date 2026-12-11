@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton, IconButton } from '@/components/ui/ActionButton';
+import { LabeledButton, IconButton } from '@/components/ui/ActionButton';
 import { DormlyColors as colors, DormlyTypography } from '@/theme/theme';
 import SectionCard from '@/components/ui/SectionCard';
 import type { StudentRoomOverview } from '@/features/rooms/room.types';
@@ -27,15 +27,11 @@ export default function HomeRoomCard({
                     Your room
                 </Text>
                 <IconButton
+                    colorStyle="ghost"
+                    colorFamily="blue"
                     accessibilityLabel="View room details"
                     onPress={() => router.push('/student/room')}
-                    icon={(color) => (
-                        <Ionicons
-                            name="arrow-forward"
-                            size={20}
-                            color={color}
-                        />
-                    )}
+                    icon={(color) => <Ionicons name="arrow-forward" size={20} color={color} />}
                 />
             </View>
             {query.isError || query.isPending || !query.data ? (
@@ -86,16 +82,21 @@ export default function HomeRoomCard({
                             </Text>
                         </View>
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="blue"
                             size="standard"
                             accessibilityRole="button"
-                            onPress={() =>
-                                router.push('/student/requests/contract')
-                            }
-                            className=" justify-center"
+                            onPress={() => router.push('/student/requests/contract')}
+                            className="justify-center"
                         >
-                            <ButtonLabel className="text-dormly-supporting text-dormly-action-on-secondary">
-                                Stay & contract
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>
+                                    {renderLabel({
+                                        className: 'text-dormly-supporting',
+                                        children: <>Stay & contract</>,
+                                    })}
+                                </>
+                            )}
                         </LabeledButton>
                     </View>
                 </>

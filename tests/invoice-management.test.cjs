@@ -12,7 +12,7 @@ function loader(mocks = {}) {
         const module = {exports: {}}; cache.set(file, module);
         const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX}}).outputText;
         vm.runInNewContext(code, {module, exports: module.exports, Date, require(name) {
-            if (name === '@/components/forms/SelectionControls') return require('./helpers/filter-chip-mock.cjs');
+            if (name === '@/components/forms/SelectionControls') return mocks[name] ?? require('./helpers/filter-chip-mock.cjs');
             if (name in mocks) return mocks[name]; const shellMocks = require('./helpers/header-shell-mocks.cjs')(mocks); if (name in shellMocks) return shellMocks[name];
             if (name === '@/theme/theme') return { ...tokens, DormlyTypography: tokens.DormlyTypographyPlatforms.default };
             if (name.startsWith('@/') || name.startsWith('.')) {
@@ -138,21 +138,36 @@ function descendants(element, output = []) {
     return output;
 }
 const jsx = require('react/jsx-runtime');
-function media(width, fontScale) {
-    const native = {View: 'View', Text: 'Text', TouchableOpacity: 'Button', useWindowDimensions: () => ({width, height: 844, fontScale})};
-    return loader({'react-native': native, '@expo/vector-icons': {Ionicons: 'Icon'}})('src/features/invoices/components/invoices/InvoiceUi.tsx');
+function invoiceUi() {
+    const native = {View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', TouchableOpacity: 'Button'};
+    const mocks = {'react-native': native, '@expo/vector-icons': {Ionicons: 'Icon'}, react: {...React, useState: (value) => [value, () => {}]}};
+    const load = loader(mocks);
+    mocks['@/components/forms/SelectionControls'] = load('src/components/forms/SelectionControls.tsx');
+    return load('src/features/invoices/components/invoices/InvoiceUi.tsx');
 }
-test('status tabs use equal cells on normal phones and wrap on narrow or larger-text displays', () => {
-    for (const [width, scale, narrow] of [[390, 1, false], [320, 1, true], [390, 1.4, true]]) {
-        const {InvoiceFilters} = media(width, scale); let selected;
-        const elements = descendants(InvoiceFilters({selected: 'ALL', counts: {ALL: 4, UNPAID: 1, PAID: 1, OVERDUE: 2}, onChange: value => {selected = value;}}));
-        const buttons = elements.filter(item => item.type === 'Pressable');
-        assert.equal(buttons.length, 4); assert.equal(buttons[0].props.accessibilityState.selected, true);
-        assert.equal(buttons[3].props.style.width, narrow ? '48%' : undefined);
-        assert.equal(buttons[3].props.accessibilityRole, 'radio');
-        buttons[3].props.onPress(); assert.equal(selected, 'OVERDUE');
-        assert.equal(buttons[3].props.accessibilityLabel, 'Overdue invoices, 2');
+test('status chips scroll in one horizontal row at their natural width', () => {
+    const {InvoiceFilters} = invoiceUi();
+    let selected;
+    const strip = InvoiceFilters({selected: 'ALL', counts: {ALL: 4, UNPAID: 1, PAID: 1, OVERDUE: 2}, onChange: value => {selected = value;}});
+    assert.equal(strip.type, 'ScrollView');
+    assert.equal(strip.props.horizontal, true);
+    assert.equal(strip.props.accessibilityRole, 'radiogroup');
+    assert.equal(strip.props.contentContainerStyle.gap, 8);
+    assert.equal(strip.props.children.length, 4);
+    const buttons = descendants(strip).filter(item => item.type === 'Pressable');
+    assert.equal(buttons.length, 4);
+    assert.equal(buttons[0].props.accessibilityState.selected, true);
+    for (const button of buttons) {
+        const [target, cell] = button.props.style({ pressed: false });
+        assert.equal(cell, undefined);
+        assert.equal(target.minHeight, 48);
+        assert.equal(button.props.children.props.style.minHeight, 32);
+        assert.equal(button.props.children.props.style.paddingHorizontal, 12);
     }
+    assert.equal(buttons[3].props.accessibilityRole, 'radio');
+    buttons[3].props.onPress();
+    assert.equal(selected, 'OVERDUE');
+    assert.equal(buttons[3].props.accessibilityLabel, 'Overdue invoices, 2');
 });
 test('actual management screen wires status filters, search, sort and invoice navigation correctly', () => {
     let cursor = 0; const hooks = [], navigated = [];
@@ -163,9 +178,9 @@ test('actual management screen wires status filters, search, sort and invoice na
     const frozen = Date.now; Date.now = () => now;
     try {
         const mocks = {react: fakeReact,
-            'react-native': {View: 'View', Text: 'Text', TouchableOpacity: 'Button', TextInput: 'Input', RefreshControl: 'Refresh', useWindowDimensions: () => ({width: 390, fontScale: 1})},
+            'react-native': {View: 'View', Text: 'Text', ScrollView: 'FilterScroll', TouchableOpacity: 'Button', TextInput: 'Input', RefreshControl: 'Refresh', useWindowDimensions: () => ({width: 390, fontScale: 1})},
             '@/components/forms/KeyboardAwareScrollView': {KeyboardAwareScrollView: 'Scroll'},
-            '@/features/invoices/invoice.api': {}, '@/components/admin': {AdminHeader: 'Header'},
+            '@/features/invoices/invoice.api': {}, '@/components/layout/header/AdminHeader': { __esModule: true, default: 'Header' },
             '@/providers/AuthProvider': {
                 useAuth: () => ({ session: { userId: 'billing-admin', roles: ['ADMIN'] } }),
             },

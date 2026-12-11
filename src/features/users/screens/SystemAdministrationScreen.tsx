@@ -11,8 +11,8 @@ import ActionButton from '@/components/ui/ActionButton';
 import AsyncState from '@/components/feedback/AsyncState';
 import FormField from '@/components/forms/FormField';
 import FormSheet from '@/components/forms/FormSheet';
-import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
-import { ManagementListTabs } from '@/components/manager-management/ManagementListControls';
+import ListRefreshButton from '@/components/layout/header/ListRefreshButton';
+import { ManagementListTabs } from '@/components/forms/ManagementListControls';
 import {
     DormlyLayout,
     DormlySpacing,
@@ -29,7 +29,7 @@ import {
     type SystemResourceKind,
 } from '@/features/users/system-administration.api';
 import { useAuth } from '@/providers/AuthProvider';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -256,14 +256,12 @@ export default function SystemAdministration() {
                     ) : null}
                     {data.data && kind === 'permissions' ? (
                         <ActionButton
+                            colorStyle="primary"
+                            colorFamily="blue"
                             size="form"
                             label="Create permission"
                             icon={(color) => (
-                                <Ionicons
-                                    name="add-outline"
-                                    size={18}
-                                    color={color}
-                                />
+                                <Ionicons name="add-outline" size={18} color={color} />
                             )}
                             onPress={() => openEditor(null)}
                             textStyle={type.status}
@@ -329,7 +327,8 @@ export default function SystemAdministration() {
                                     {kind === 'roles' ? (
                                         <ActionButton
                                             size="compact"
-                                            variant="outline"
+                                            colorStyle="outline"
+                                            colorFamily="blue"
                                             label="Edit"
                                             accessibilityLabel={`Edit ${label(row)}`}
                                             onPress={() => openEditor(row)}
@@ -342,7 +341,8 @@ export default function SystemAdministration() {
                                     <View className="flex-row flex-wrap justify-end gap-2 border-t border-slate-100 pt-2">
                                         <ActionButton
                                             size="compact"
-                                            variant="outline"
+                                            colorStyle="outline"
+                                            colorFamily="blue"
                                             label="Edit"
                                             accessibilityLabel={`Edit ${label(row)}`}
                                             onPress={() => openEditor(row)}
@@ -351,18 +351,13 @@ export default function SystemAdministration() {
                                         />
                                         <ActionButton
                                             size="compact"
-                                            variant="outline"
+                                            colorStyle="saturated"
+                                            colorFamily="red"
                                             label="Delete"
                                             accessibilityLabel={`Delete ${label(row)}`}
                                             onPress={() => setDeleting(row)}
                                             style={controlStyle}
-                                            textStyle={[
-                                                type.status,
-                                                {
-                                                    color: colors.action
-                                                        .destructive,
-                                                },
-                                            ]}
+                                            textStyle={type.status}
                                         />
                                     </View>
                                 ) : null}
@@ -387,13 +382,16 @@ export default function SystemAdministration() {
                                 <ActionButton
                                     size="form"
                                     label="Cancel"
-                                    variant="outline"
+                                    colorStyle="outline"
+                                    colorFamily="slate"
                                     disabled={busy}
                                     onPress={() => setEditor(null)}
                                     style={[controlStyle, { flex: 1 }]}
                                     textStyle={type.status}
                                 />
                                 <ActionButton
+                                    colorStyle="primary"
+                                    colorFamily="blue"
                                     size="form"
                                     label="Save"
                                     busy={busy}
@@ -466,7 +464,8 @@ export default function SystemAdministration() {
                                 <ActionButton
                                     size="form"
                                     label="Cancel"
-                                    variant="outline"
+                                    colorStyle="outline"
+                                    colorFamily="slate"
                                     disabled={busy}
                                     onPress={() => setDeleting(null)}
                                     style={[controlStyle, { flex: 1 }]}
@@ -475,7 +474,8 @@ export default function SystemAdministration() {
                                 <ActionButton
                                     size="form"
                                     label="Confirm delete"
-                                    variant="destructive"
+                                    colorStyle="primary"
+                                    colorFamily="red"
                                     busy={busy}
                                     onPress={() => void remove()}
                                     style={[controlStyle, { flex: 1 }]}

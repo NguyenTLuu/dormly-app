@@ -12,6 +12,7 @@ function harness(platform = 'default') {
     const cache = new Map();
     const theme = {
         ...tokens,
+        resolveButtonColors: require('../src/theme/button-colors.ts').resolveButtonColors,
         DormlyTypography: tokens.DormlyTypographyPlatforms[platform],
     };
     const react = {

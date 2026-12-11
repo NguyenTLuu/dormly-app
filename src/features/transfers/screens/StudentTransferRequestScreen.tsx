@@ -1,6 +1,6 @@
 import { accountKeys } from '@/features/account/account.keys';
 import { transferKeys } from '@/features/transfers/transfers.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -118,19 +118,24 @@ export default function StudentTransferRequestScreen() {
                             />
                         </View>
 
-                        <LabeledButton size="form" layoutClassName="mt-5"
-                            activeOpacity={0.8}
+                        <LabeledButton
+                            size="form"
+                            layoutClassName="mt-5"
+                            colorStyle="primary"
+                            colorFamily="blue"
                             disabled={isSubmitting}
                             onPress={handleSubmit}
-                            className={` items-center ${
-                                isSubmitting ? 'bg-blue-300' : 'bg-blue-600'
-                            }`}
+                            className="items-center"
                         >
-                            <ButtonLabel className="text-white">
-                                {isSubmitting
-                                    ? 'Submitting request...'
-                                    : 'Submit transfer request'}
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>
+                                    {renderLabel({
+                                        children: isSubmitting
+                                            ? 'Submitting request...'
+                                            : 'Submit transfer request',
+                                    })}
+                                </>
+                            )}
                         </LabeledButton>
                     </View>
                 </HeaderScrollView>

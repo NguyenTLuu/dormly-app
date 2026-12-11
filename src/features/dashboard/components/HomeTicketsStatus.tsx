@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { DormlyColors as colors, DormlyTypography } from '@/theme/theme';
 import type { StudentTicketSummary } from '@/features/tickets/ticket.types';
 import { homeTicketCounts } from '@/features/dashboard/student-home.utils';
@@ -26,17 +26,22 @@ export default function HomeTicketsStatus({
                     Tickets{counts ? ` · ${counts.total}` : ''}
                 </Text>
                 <LabeledButton
+                    colorStyle="outline"
+                    colorFamily="blue"
                     size="standard"
                     accessibilityRole="button"
                     accessibilityLabel="View my tickets"
-                    onPress={() =>
-                        router.push('/student/requests/tickets')
-                    }
-                    className=" justify-center"
+                    onPress={() => router.push('/student/requests/tickets')}
+                    className="justify-center"
                 >
-                    <ButtonLabel className="text-dormly-supporting text-dormly-action-on-secondary">
-                        My tickets
-                    </ButtonLabel>
+                    {({ label: renderLabel }) => (
+                        <>
+                            {renderLabel({
+                                className: 'text-dormly-supporting',
+                                children: <>My tickets</>,
+                            })}
+                        </>
+                    )}
                 </LabeledButton>
             </View>
             {query.isError || query.isPending || !counts ? (
@@ -112,26 +117,35 @@ export default function HomeTicketsStatus({
                     )}
                     {counts.awaiting > 0 && (
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="blue"
                             size="standard"
                             accessibilityRole="button"
-                            onPress={() =>
-                                router.push('/student/requests/tickets')
-                            }
-                            className=" flex-row items-center gap-dormly-8 bg-dormly-status-info "
+                            onPress={() => router.push('/student/requests/tickets')}
+                            className="flex-row items-center gap-dormly-8"
                         >
-                            <Ionicons
-                                name="checkmark-circle-outline"
-                                size={20}
-                                color={colors.action.primary}
-                            />
-                            <ButtonLabel className="flex-1 text-dormly-supporting text-dormly-action-on-secondary">
-                                Check the completed work
-                            </ButtonLabel>
-                            <Ionicons
-                                name="chevron-forward"
-                                size={16}
-                                color={colors.action.primary}
-                            />
+                            {({ label: renderLabel, icon: renderIcon }) => (
+                                <>
+                                    {renderIcon((color) => (
+                                        <Ionicons
+                                            name="checkmark-circle-outline"
+                                            size={20}
+                                            color={color}
+                                        />
+                                    ))}
+                                    {renderLabel({
+                                        className: 'flex-1 text-dormly-supporting',
+                                        children: <>Check the completed work</>,
+                                    })}
+                                    {renderIcon((color) => (
+                                        <Ionicons
+                                            name="chevron-forward"
+                                            size={16}
+                                            color={color}
+                                        />
+                                    ))}
+                                </>
+                            )}
                         </LabeledButton>
                     )}
                 </>

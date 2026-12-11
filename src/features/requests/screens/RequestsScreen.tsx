@@ -3,10 +3,10 @@ import { ticketKeys } from '@/features/tickets/tickets.keys';
 import { transferKeys } from '@/features/transfers/transfers.keys';
 import { queryScope } from '@/providers/queryScope';
 import { useAuth } from '@/providers/AuthProvider';
-import { ManagementListTabs } from '@/components/manager-management/ManagementListControls';
+import { ManagementListTabs } from '@/components/forms/ManagementListControls';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { HeaderLayout } from '@/components/layout/header/HeaderMotion';
-import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
+import ListRefreshButton from '@/components/layout/header/ListRefreshButton';
 import ScrollHeaderFilters from '@/components/layout/header/ScrollHeaderFilters';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -20,7 +20,7 @@ import {
 } from '@/features/requests/request-search.utils';
 import { getManagerTickets, ManagerTicketStatus } from '@/features/tickets/manager-ticket.api';
 import { getManagerTransfers, ManagerTransferStatus } from '@/features/transfers/manager-transfer.api';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -132,7 +132,8 @@ export default function RequestScreen() {
                         style={{
                             paddingHorizontal: DormlyLayout.screen,
                             paddingTop: DormlySpacing[8],
-                            paddingBottom: DormlySpacing[8],
+                            // FilterChip centers its 32dp face in a 48dp touch target.
+                            // The first row already supplies the Residents 8dp visual gap.
                             gap: 8,
                             backgroundColor: DormlyColors.background.screen,
                         }}
@@ -179,47 +180,49 @@ export default function RequestScreen() {
                     contentContainerStyle={{ paddingBottom: 32 }}
                 >
                     <ScrollHeaderFilters>
-                        {group === 'tickets' ? (
-                            <>
-                                <FilterRow
-                                    options={categories}
-                                    value={category}
-                                    onChange={setCategory}
-                                />
-                                <PriorityFilterRow
-                                    value={priority}
-                                    onChange={setPriority}
-                                />
-                            </>
-                        ) : null}
-                        <StatusRow
-                            options={
-                                group === 'tickets'
-                                    ? ticketStatuses
-                                    : transferStatuses
-                            }
-                            value={
-                                group === 'tickets'
-                                    ? ticketStatus
-                                    : transferStatus
-                            }
-                            onChange={(value) => {
-                                if (group === 'tickets') {
-                                    setTicketStatus(
-                                        value as ManagerTicketStatus
-                                    );
-                                } else {
-                                    setTransferStatus(
-                                        value as ManagerTransferStatus
-                                    );
+                        <View style={{ gap: DormlySpacing[4] }}>
+                            {group === 'tickets' ? (
+                                <>
+                                    <FilterRow
+                                        options={categories}
+                                        value={category}
+                                        onChange={setCategory}
+                                    />
+                                    <PriorityFilterRow
+                                        value={priority}
+                                        onChange={setPriority}
+                                    />
+                                </>
+                            ) : null}
+                            <StatusRow
+                                options={
+                                    group === 'tickets'
+                                        ? ticketStatuses
+                                        : transferStatuses
                                 }
-                            }}
-                            counts={
-                                group === 'tickets'
-                                    ? searchedTickets
-                                    : searchedTransfers
-                            }
-                        />
+                                value={
+                                    group === 'tickets'
+                                        ? ticketStatus
+                                        : transferStatus
+                                }
+                                onChange={(value) => {
+                                    if (group === 'tickets') {
+                                        setTicketStatus(
+                                            value as ManagerTicketStatus
+                                        );
+                                    } else {
+                                        setTransferStatus(
+                                            value as ManagerTransferStatus
+                                        );
+                                    }
+                                }}
+                                counts={
+                                    group === 'tickets'
+                                        ? searchedTickets
+                                        : searchedTransfers
+                                }
+                            />
+                        </View>
                     </ScrollHeaderFilters>
 
                     {loading ? (

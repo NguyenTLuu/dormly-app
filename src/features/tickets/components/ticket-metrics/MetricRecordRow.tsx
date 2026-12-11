@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import type { MetricRecord, TicketMetric } from '@/features/tickets/ticket-insights.types';
 import { ticketLabel, ticketTime } from '@/features/tickets/student-tickets.utils';
 import { Ionicons } from '@expo/vector-icons';
@@ -120,6 +120,8 @@ export default function MetricRecordRow({
                             </View>
                         ))}
                     <LabeledButton
+                        colorStyle="outline"
+                        colorFamily="blue"
                         size="compact"
                         accessibilityRole="button"
                         onPress={() =>
@@ -128,16 +130,16 @@ export default function MetricRecordRow({
                                 params: { id: record.ticketId },
                             })
                         }
-                        className=" flex-row items-center justify-center gap-2 bg-blue-50 "
+                        className="flex-row items-center justify-center gap-2"
                     >
-                        <ButtonLabel className="text-blue-700">
-                            Open ticket
-                        </ButtonLabel>
-                        <Ionicons
-                            name="arrow-forward"
-                            size={16}
-                            color="#2563EB"
-                        />
+                        {({ label: renderLabel, icon: renderIcon }) => (
+                            <>
+                                {renderLabel({ children: <>Open ticket</> })}
+                                {renderIcon((color) => (
+                                    <Ionicons name="arrow-forward" size={16} color={color} />
+                                ))}
+                            </>
+                        )}
                     </LabeledButton>
                 </View>
             )}

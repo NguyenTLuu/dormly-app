@@ -70,11 +70,9 @@ function harness() {
         '@/components/layout/header/HeaderScrollView': {
             HeaderScrollView: 'HeaderScrollView',
         },
-        '@/components/manager-dashboard': {
-            ManagerHeader: 'Header',
-            MetricTile: 'Metric',
-            SectionTitle: 'SectionTitle',
-        },
+        '@/components/layout/header/ManagerHeader': { __esModule: true, default: 'Header' },
+        '@/features/reports/components/MetricTile': { __esModule: true, default: 'Metric' },
+        '@/components/data-display/SectionTitle': { __esModule: true, default: 'SectionTitle' },
         '@/features/reports/operational-insights.api': {
             getOperationalInsights: () => {},
         },

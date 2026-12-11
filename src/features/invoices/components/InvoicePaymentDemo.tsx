@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import type { StudentInvoice } from '@/features/invoices/student-invoice.types';
 import { formatVnd } from '@/features/account/student-services.utils';
 import { invoiceStatus } from '@/features/invoices/invoice-billing.utils';
@@ -107,15 +107,21 @@ export default function InvoicePaymentDemo({
                 </Text>
             )}
             <LabeledButton
+                colorStyle="primary"
+                colorFamily={finished ? 'slate' : 'blue'}
                 size="form"
                 accessibilityRole="button"
                 disabled={!available}
                 onPress={() => setFinished((value) => !value)}
-                className={` items-center ${available ? 'bg-blue-600' : 'bg-slate-300'}`}
+                className="items-center"
             >
-                <ButtonLabel className="text-white">
-                    {finished ? 'Reset demo' : 'Simulate payment (demo)'}
-                </ButtonLabel>
+                {({ label: renderLabel }) => (
+                    <>
+                        {renderLabel({
+                            children: finished ? 'Reset demo' : 'Simulate payment (demo)',
+                        })}
+                    </>
+                )}
             </LabeledButton>
         </View>
     );

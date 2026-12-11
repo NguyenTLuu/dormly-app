@@ -12,6 +12,7 @@ function harness(platform = 'default') {
     const cache = new Map();
     const theme = {
         ...tokens,
+        resolveButtonColors: require('../src/theme/button-colors.ts').resolveButtonColors,
         DormlyTypography: tokens.DormlyTypographyPlatforms[platform],
     };
     const react = {
@@ -49,7 +50,6 @@ function harness(platform = 'default') {
         '@expo/vector-icons': { Ionicons: 'Icon', Entypo: 'Icon' },
         '@/theme/theme': theme,
         'expo-router': { useRouter: () => ({}) },
-        '@/components/student-requests': { StudentRequestHeader: 'Header' },
         '@/components/layout/header/StudentRequestHeader': { __esModule: true, default: 'Header' },
         'react-native-safe-area-context': {
             useSafeAreaInsets: () => ({
@@ -385,9 +385,7 @@ test('HomeQueryFeedback legacy and Everyday keep error-only Retry and scoped cal
             retry: () => retries++,
         });
         const action = nodes(error).find(
-            (node) =>
-                node.type ===
-                (variant === 'legacy' ? 'TouchableOpacity' : 'Pressable')
+            (node) => node.type === 'Pressable' && node.props.onPress
         );
         assert.equal(action.props.accessibilityLabel, 'Retry ticket status');
         assert.equal(retries, 0);
@@ -400,7 +398,7 @@ test('ManagementQueryState keeps loading-before-error precedence, null success a
     for (const variant of ['legacy', 'everyday']) {
         const h = harness();
         const { ManagementQueryState } = h.load(
-            root + 'manager-management/ManagementFormControls.tsx'
+            root + 'forms/ManagementFormControls.tsx'
         );
         let retries = 0;
         const loading = h.render(ManagementQueryState, {
@@ -463,9 +461,12 @@ test('Service/Ticket/Invoice adapters keep legacy callbacks and require explicit
             message: 'Original message',
             [prop]: callback,
         });
-        nodes(legacy)
-            .find((node) => node.type === 'TouchableOpacity')
-            .props.onPress();
+        const retryAction = nodes(legacy).find((node) =>
+            (node.type === 'TouchableOpacity' || node.type === 'Pressable') &&
+            node.props.onPress === callback
+        );
+        assert.ok(retryAction);
+        retryAction.props.onPress();
         assert.equal(calls, 1);
         const modern = h.render(Component, {
             variant: 'everyday',

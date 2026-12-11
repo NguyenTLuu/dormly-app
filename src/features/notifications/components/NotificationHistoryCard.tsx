@@ -161,7 +161,8 @@ export default function NotificationHistoryCard({
                         <ActionButton
                             size="standard"
                             label="Could not refresh details. Retry"
-                            variant="ghost"
+                            colorStyle="outline"
+                            colorFamily="blue"
                             onPress={onRetry}
                             textStyle={historyTypography.caption}
                         />

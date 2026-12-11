@@ -13,7 +13,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import FeatureInfo from '@/components/feedback/FeatureInfo';
 import StudentRequestHeader from '@/components/layout/header/StudentRequestHeader';
 import { ServiceState } from '@/features/account/components/ServicePage';
-import { preferenceDefinitions } from '@/data/student-preference-options';
+import { preferenceDefinitions } from '@/features/account/student-preference-options';
 import type { StudentAcademicProfile } from '@/features/account/student-profile.types';
 import {
     studentProfileDraft,
@@ -316,17 +316,21 @@ function AcademicEditor({
                 </Text>
             ) : null}
             <LabeledButton
+                colorStyle="primary"
+                colorFamily="blue"
                 size="form"
                 accessibilityRole="button"
                 disabled={mutation.isPending}
                 onPress={save}
-                className={` items-center ${mutation.isPending ? 'bg-slate-200' : 'bg-blue-600'}`}
+                className="items-center"
             >
-                <ButtonLabel
-                    className={` ${mutation.isPending ? 'text-slate-600' : 'text-white'}`}
-                >
-                    {mutation.isPending ? 'Saving...' : 'Save student profile'}
-                </ButtonLabel>
+                {({ label: renderLabel }) => (
+                    <>
+                        {renderLabel({
+                            children: mutation.isPending ? 'Saving...' : 'Save student profile',
+                        })}
+                    </>
+                )}
             </LabeledButton>
         </View>
     );

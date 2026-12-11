@@ -1,4 +1,4 @@
-import ActionButton, { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import ActionButton, { LabeledButton } from '@/components/ui/ActionButton';
 import LocationDeleteButton from '@/features/buildings/components/LocationDeleteButton';
 import {
     DormlyColors as colors,
@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
 import { body, caption, card } from '@/features/rooms/components/room-detail.styles';
-import { RoomDetailFact, FactDivider } from '@/features/rooms/components/RoomDetailFacts';
+import { DetailFact, FactDivider } from '@/components/data-display/DetailFacts';
 
 function Section({
     title,
@@ -260,13 +260,13 @@ export function RoomSummary({
                 <View
                     style={{ flexDirection: stack ? 'column' : 'row', gap: 12 }}
                 >
-                    <RoomDetailFact
+                    <DetailFact
                         icon="male-female-outline"
                         label="Gender policy"
                         value={policy}
                     />
                     <FactDivider stacked={stack} />
-                    <RoomDetailFact
+                    <DetailFact
                         icon="layers-outline"
                         label="Location type"
                         value={
@@ -324,7 +324,8 @@ export function RoomActions({
                     <ActionButton
                         size="form"
                         label="Edit room"
-                        variant="secondary"
+                        colorStyle="outline"
+                        colorFamily="blue"
                         onPress={onEdit}
                         textStyle={[body, { fontWeight: '600' }]}
                         style={{ flex: 1 }}
@@ -339,6 +340,8 @@ export function RoomActions({
                     />
                 ) : null}
                 <ActionButton
+                    colorStyle="outline"
+                    colorFamily="blue"
                     size="form"
                     label="Assign resident"
                     onPress={onAssign}
@@ -400,16 +403,14 @@ export function RoomResidentsHeader({
             </Text>
             <LabeledButton
                 size="compact"
-                borderless
+                colorStyle="ghost"
+                colorFamily="blue"
                 accessibilityRole="button"
                 accessibilityLabel={
-                    history
-                        ? 'Show current residents'
-                        : 'View assignment history'
+                    history ? 'Show current residents' : 'View assignment history'
                 }
                 accessibilityState={{ selected: history }}
                 onPress={onToggle}
-                activeOpacity={0.7}
                 style={{
                     minHeight: 48,
                     flexShrink: 0,
@@ -418,17 +419,15 @@ export function RoomResidentsHeader({
                     justifyContent: 'center',
                 }}
             >
-                <ButtonLabel
-                    style={[
-                        body,
-                        { color: colors.action.primary, fontWeight: '600' },
-                    ]}
-                >
-                    {history ? 'Current\u00a0only' : 'View\u00a0history'}
-                </ButtonLabel>
+                {({ label: renderLabel }) => (
+                    <>
+                        {renderLabel({
+                            style: [body, { fontWeight: '600' }],
+                            children: history ? 'Current\u00a0only' : 'View\u00a0history',
+                        })}
+                    </>
+                )}
             </LabeledButton>
         </View>
     );
 }
-
-export { FactDivider, RoomDetailFact };

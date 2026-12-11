@@ -1,5 +1,5 @@
 import { DormlyInput } from '@/theme/theme';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -116,17 +116,24 @@ export default function StudentChangePasswordScreen() {
                             <Requirement text="Use letters, numbers, and symbols" />
                         </View>
 
-                        <LabeledButton size="form" layoutClassName="mt-5"
-                            activeOpacity={0.8}
+                        <LabeledButton
+                            size="form"
+                            layoutClassName="mt-5"
+                            colorStyle="primary"
+                            colorFamily="blue"
                             onPress={handleChangePassword}
                             disabled={changePassword.isPending}
-                            className={` items-center ${changePassword.isPending ? 'bg-blue-300' : 'bg-blue-600'}`}
+                            className="items-center"
                         >
-                            <ButtonLabel className="text-white">
-                                {changePassword.isPending
-                                    ? 'Updating password...'
-                                    : 'Update password'}
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>
+                                    {renderLabel({
+                                        children: changePassword.isPending
+                                            ? 'Updating password...'
+                                            : 'Update password',
+                                    })}
+                                </>
+                            )}
                         </LabeledButton>
                     </View>
                 </HeaderScrollView>

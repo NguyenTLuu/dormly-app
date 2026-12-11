@@ -1,7 +1,6 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
-import type { ComponentProps } from 'react';
+import { ButtonLabel, LabeledButton, type LegacyLabeledButtonProps } from '@/components/ui/ActionButton';
 
-interface FunctionButtonProps extends Omit<ComponentProps<typeof LabeledButton>, 'size'> {
+interface FunctionButtonProps extends Omit<LegacyLabeledButtonProps, 'size'> {
     children: React.ReactNode;
     label: string;
 }

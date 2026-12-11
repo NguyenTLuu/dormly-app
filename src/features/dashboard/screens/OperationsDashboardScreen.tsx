@@ -7,12 +7,10 @@ import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope'
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import { getManagerTickets } from '@/features/tickets/manager-ticket.api';
 import { getManagerTransfers } from '@/features/transfers/manager-transfer.api';
-import {
-    DetailLinkCard,
-    ManagerHeader,
-    MetricTile,
-    SectionTitle,
-} from '@/components/manager-dashboard';
+import DetailLinkCard from '@/features/dashboard/components/DetailLinkCard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
+import MetricTile from '@/features/reports/components/MetricTile';
+import SectionTitle from '@/components/data-display/SectionTitle';
 import SectionCard from '@/components/ui/SectionCard';
 import { DormlyTypography } from '@/theme/theme';
 import { useAppNotifications } from '@/providers/AppNotificationsProvider';

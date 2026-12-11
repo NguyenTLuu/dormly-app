@@ -4,7 +4,7 @@ import { roomKeys } from '@/features/rooms/rooms.keys';
 import { userKeys } from '@/features/users/users.keys';
 import { queryScope } from '@/providers/queryScope';
 import { useAuth } from '@/providers/AuthProvider';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -13,7 +13,7 @@ import {
     getInactiveResidentAccounts,
     type InactiveResidentAccount,
 } from '@/features/users/account-activation.api';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import AccountRequestCard from '@/features/users/components/AccountRequestCard';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -167,30 +167,40 @@ export default function AccountRequestsScreen() {
                                 documents.
                             </Text>
                             <View className="flex-row gap-3 mt-5">
-                                <LabeledButton size="form" layoutClassName="flex-1"
+                                <LabeledButton
+                                    colorStyle="outline"
+                                    colorFamily="slate"
+                                    size="form"
+                                    layoutClassName="flex-1"
                                     disabled={activate.isPending}
                                     onPress={() => setActivationTarget(null)}
-                                    className="bg-slate-100 items-center"
+                                    className="items-center"
                                 >
-                                    <ButtonLabel className="text-slate-700">
-                                        Cancel
-                                    </ButtonLabel>
+                                    {({ label: renderLabel }) => (
+                                        <>{renderLabel({ children: <>Cancel</> })}</>
+                                    )}
                                 </LabeledButton>
-                                <LabeledButton size="standard" layoutClassName="flex-1"
+                                <LabeledButton
+                                    colorStyle="primary"
+                                    colorFamily="green"
+                                    size="standard"
+                                    layoutClassName="flex-1"
                                     disabled={activate.isPending}
                                     onPress={() => {
                                         if (activationTarget)
-                                            activate.mutate(
-                                                activationTarget.id
-                                            );
+                                            activate.mutate(activationTarget.id);
                                     }}
-                                    className="bg-emerald-600 items-center"
+                                    className="items-center"
                                 >
-                                    <ButtonLabel className="text-white">
-                                        {activate.isPending
-                                            ? 'Activating...'
-                                            : 'Activate'}
-                                    </ButtonLabel>
+                                    {({ label: renderLabel }) => (
+                                        <>
+                                            {renderLabel({
+                                                children: activate.isPending
+                                                    ? 'Activating...'
+                                                    : 'Activate',
+                                            })}
+                                        </>
+                                    )}
                                 </LabeledButton>
                             </View>
                         </Pressable>

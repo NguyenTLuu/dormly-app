@@ -152,7 +152,7 @@ test('filtered mobile list preserves create, metrics, pagination and API filters
             default: ({ value }) => make('input', { defaultValue: value }),
         },
         '@/components/ui/SectionCard': {},
-        '@/components/manager-management/ManagementFormControls': {},
+        '@/components/forms/ManagementFormControls': {},
         '@/features/incidents/hooks/useIncidentCommand': {},
         '@/features/incidents/incident.types': {},
         '@/features/incidents/incidents.utils': {},
@@ -204,7 +204,8 @@ test('filtered mobile list preserves create, metrics, pagination and API filters
     assert.equal(screen.props.rightAction.props.label, 'Metrics');
     assert.equal(screen.props.rightAction.props.icon, 'stats-chart-outline');
     assert.equal(toolbar.props.size, 'form');
-    assert.equal(toolbar.props.variant, 'primary');
+    assert.equal(toolbar.props.colorStyle, 'primary');
+    assert.equal(toolbar.props.colorFamily, 'blue');
     screen.props.rightAction.props.onPress();
     loadMore.props.onPress();
     assert.equal(nextPage, 1);
@@ -247,7 +248,7 @@ test('horizontal quick chips and advanced Area/Contact choices preserve the API 
             },
             '@/components/forms/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
             '@/theme/theme': require('../src/theme/dormly-tokens.js'),
-            '@/components/manager-management/ManagementFormControls': {
+            '@/components/forms/ManagementFormControls': {
                 ManagementChoice: view('div'),
             },
             '@expo/vector-icons': icons,
@@ -336,7 +337,7 @@ test('metrics modal queries Area KPIs and uses the incident list for selected co
             IncidentScopeTabs: view('div'),
             incidentSheetHeight: '88%',
         },
-        '@/components/manager-management/ManagementFormControls': {},
+        '@/components/forms/ManagementFormControls': {},
         '@/features/incidents/incident.types': { incidentTypes: [] },
         '@/features/reports/report-dates.utils': require('../src/features/reports/report-dates.utils.ts'),
         '@/features/tickets/student-tickets.utils': time,

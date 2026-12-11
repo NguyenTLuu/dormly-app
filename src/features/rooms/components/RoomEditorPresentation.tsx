@@ -1,6 +1,6 @@
 import ActionButton from '@/components/ui/ActionButton';
 import FormSheet from '@/components/forms/FormSheet';
-import { DormlyColors as colors } from '@/theme/theme';
+import { DormlyColors as colors, resolveButtonColors } from '@/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
 import type { PropsWithChildren } from 'react';
 import { Text, View } from 'react-native';
@@ -20,6 +20,7 @@ export function RoomEditorSheet({
     icon,
     onClose,
     busy,
+    useButtonPalette,
     action,
     children,
 }: PropsWithChildren<{
@@ -27,24 +28,27 @@ export function RoomEditorSheet({
     icon: Icon;
     onClose: () => void;
     busy: boolean;
+    useButtonPalette?: boolean;
     action: { label: string; onPress: () => void; disabled?: boolean };
 }>) {
+    const accent = useButtonPalette ? resolveButtonColors('borderless', 'blue') : undefined;
     return (
         <FormSheet
             title={title}
             onClose={onClose}
             busy={busy}
+            closeColorFamily={useButtonPalette ? 'slate' : undefined}
             titleStyle={{ fontSize: 16, lineHeight: 22, fontWeight: '700' }}
             headerStyle={{ marginBottom: 8 }}
             headerLeading={
                 <View
                     className="h-9 w-9 items-center justify-center rounded-xl"
-                    style={{ backgroundColor: colors.action.secondary }}
+                    style={{ backgroundColor: accent?.background ?? colors.action.secondary }}
                 >
                     <Ionicons
                         name={icon}
                         size={20}
-                        color={colors.action.onSecondary}
+                        color={accent?.iconColor ?? colors.action.onSecondary}
                         accessible={false}
                     />
                 </View>
@@ -62,13 +66,16 @@ export function RoomEditorSheet({
                     <ActionButton
                         size="form"
                         label="Cancel"
-                        variant="secondary"
+                        colorStyle="outline"
+                        colorFamily="slate"
                         onPress={onClose}
                         disabled={busy}
                         style={{ flex: 1 }}
                         textStyle={editorBody}
                     />
                     <ActionButton
+                        colorStyle="primary"
+                        colorFamily="blue"
                         {...action}
                         size="form"
                         busy={busy}

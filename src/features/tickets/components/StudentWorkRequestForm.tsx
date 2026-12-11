@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { ActiveStudentIncidents } from '@/features/incidents/screens/StudentIncidents';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
@@ -265,19 +265,24 @@ export default function StudentWorkRequestForm() {
                             />
                         </View>
 
-                        <LabeledButton size="form" layoutClassName="mt-5"
-                            activeOpacity={0.8}
+                        <LabeledButton
+                            size="form"
+                            layoutClassName="mt-5"
+                            colorStyle="primary"
+                            colorFamily="blue"
                             disabled={isSubmitting}
                             onPress={handleSubmit}
-                            className={` items-center ${
-                                isSubmitting ? 'bg-orange-300' : 'bg-[#EA580C]'
-                            }`}
+                            className="items-center"
                         >
-                            <ButtonLabel className="text-white">
-                                {isSubmitting
-                                    ? 'Submitting ticket...'
-                                    : 'Submit issue ticket'}
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>
+                                    {renderLabel({
+                                        children: isSubmitting
+                                            ? 'Submitting ticket...'
+                                            : 'Submit issue ticket',
+                                    })}
+                                </>
+                            )}
                         </LabeledButton>
                     </View>
                 </HeaderScrollView>

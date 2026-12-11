@@ -8,7 +8,7 @@ import SectionCard from '@/components/ui/SectionCard';
 import {
     ManagementChoice,
     ManagementInput,
-} from '@/components/manager-management/ManagementFormControls';
+} from '@/components/forms/ManagementFormControls';
 import { useIncidentCommand } from '@/features/incidents/hooks/useIncidentCommand';
 import { deliveryChannels, deliveryStatuses, type IncidentDelivery, type IncidentDetail } from '@/features/incidents/incident.types';
 import { incidentText } from '@/features/incidents/incidents.utils';
@@ -132,7 +132,8 @@ export function IncidentTickets({
                         <ActionButton
                             size="compact"
                             label="Open ticket"
-                            variant="secondary"
+                            colorStyle="outline"
+                            colorFamily="blue"
                             onPress={() =>
                                 router.push({
                                     pathname: '/operations/ticket/[id]',
@@ -144,7 +145,8 @@ export function IncidentTickets({
                             <ActionButton
                                 size="compact"
                                 label="Unlink ticket"
-                                variant="outline"
+                                colorStyle="saturated"
+                                colorFamily="red"
                                 disabled={locked}
                                 onPress={() => {
                                     setUnlink(link.ticketId);
@@ -184,6 +186,8 @@ export function IncidentTickets({
                                 }))}
                         />
                         <ActionButton
+                            colorStyle="primary"
+                            colorFamily="blue"
                             size="form"
                             label="Link selected tickets"
                             disabled={locked || !ids.length}
@@ -214,7 +218,8 @@ export function IncidentTickets({
                         <ActionButton
                             size="form"
                             label="Confirm unlink"
-                            variant="destructive"
+                            colorStyle="primary"
+                            colorFamily="red"
                             disabled={locked}
                             busy={write.pending}
                             onPress={() => {
@@ -225,10 +230,7 @@ export function IncidentTickets({
                                         id: item.id,
                                         ticketId: unlinkId,
                                         body: {
-                                            reason: incidentText(
-                                                reason,
-                                                'Reason'
-                                            ),
+                                            reason: incidentText(reason, 'Reason'),
                                         },
                                     });
                                 } catch (error) {
@@ -243,7 +245,8 @@ export function IncidentTickets({
                         <ActionButton
                             size="form"
                             label="Cancel unlink"
-                            variant="outline"
+                            colorStyle="outline"
+                            colorFamily="slate"
                             disabled={locked}
                             onPress={() => {
                                 setUnlink('');
@@ -258,6 +261,8 @@ export function IncidentTickets({
             ) : null}
             {write.uncertain ? (
                 <ActionButton
+                    colorStyle="primary"
+                    colorFamily="blue"
                     size="standard"
                     label="Retry same action"
                     disabled={write.pending}

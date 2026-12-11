@@ -8,7 +8,7 @@ import {
     ResidentDocumentRow,
     residentDetailType,
 } from '@/features/residents/components/ResidentDetailContent';
-import { FactDivider, RoomDetailFact } from '@/features/rooms/components/RoomDetailContent';
+import { FactDivider, DetailFact } from '@/components/data-display/DetailFacts';
 
 function ProfileFactPair({
     first,
@@ -43,7 +43,7 @@ export default function ResidentProfileSections({
                     <View style={{ gap: 10 }}>
                         <ProfileFactPair
                             first={
-                                <RoomDetailFact
+                                <DetailFact
                                     icon="card-outline"
                                     label="Student code"
                                     value={
@@ -53,7 +53,7 @@ export default function ResidentProfileSections({
                                 />
                             }
                             second={
-                                <RoomDetailFact
+                                <DetailFact
                                     icon="id-card-outline"
                                     label="Identity number"
                                     value={
@@ -67,7 +67,7 @@ export default function ResidentProfileSections({
                         <FactDivider stacked />
                         <ProfileFactPair
                             first={
-                                <RoomDetailFact
+                                <DetailFact
                                     icon="book-outline"
                                     label="Major"
                                     value={academic.major || 'Not provided'}
@@ -75,7 +75,7 @@ export default function ResidentProfileSections({
                                 />
                             }
                             second={
-                                <RoomDetailFact
+                                <DetailFact
                                     icon="calendar-outline"
                                     label="Study period"
                                     value={
@@ -111,7 +111,7 @@ export default function ResidentProfileSections({
                 <ResidentSection title="Living preferences" icon="moon-outline">
                     <ProfileFactPair
                         first={
-                            <RoomDetailFact
+                            <DetailFact
                                 icon="moon-outline"
                                 label="Sleep time"
                                 value={academic.sleepTime || 'Not provided'}
@@ -119,7 +119,7 @@ export default function ResidentProfileSections({
                             />
                         }
                         second={
-                            <RoomDetailFact
+                            <DetailFact
                                 icon="sunny-outline"
                                 label="Wake-up time"
                                 value={academic.wakeUpTime || 'Not provided'}

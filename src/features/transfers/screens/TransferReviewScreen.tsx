@@ -10,11 +10,11 @@ import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { DetailTextBlock } from '@/features/tickets/components/TicketDetailSections';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import {
     ManagementConfirm,
     ManagementQueryState,
-} from '@/components/manager-management/ManagementFormControls';
+} from '@/components/forms/ManagementFormControls';
 import { accessError } from '@/features/rooms/components/managementError';
 import { DormlyColors, DormlyTypography } from '@/theme/theme';
 import {
@@ -269,7 +269,8 @@ export default function TransferReviewScreen() {
                                     {roomId ? (
                                         <ActionButton
                                             size="compact"
-                                            variant="outline"
+                                            colorStyle="ghost"
+                                            colorFamily="slate"
                                             label="Clear destination"
                                             disabled={busy}
                                             onPress={() => setRoomId('')}
@@ -295,7 +296,8 @@ export default function TransferReviewScreen() {
                                     <ReviewActions>
                                         <ActionButton
                                             size="standard"
-                                            variant="secondary"
+                                            colorStyle="saturated"
+                                            colorFamily="green"
                                             style={{
                                                 minHeight: 48,
                                                 paddingVertical: 8,
@@ -314,17 +316,12 @@ export default function TransferReviewScreen() {
                                                 />
                                             )}
                                             label={
-                                                roomId
-                                                    ? 'Approve & move'
-                                                    : 'Approve for later'
+                                                roomId ? 'Approve & move' : 'Approve for later'
                                             }
                                             disabled={
                                                 busy ||
                                                 !canMoveResident ||
-                                                Boolean(
-                                                    roomId &&
-                                                    !selectedRoomIsAvailable
-                                                )
+                                                Boolean(roomId && !selectedRoomIsAvailable)
                                             }
                                             onPress={() =>
                                                 setConfirm({
@@ -336,46 +333,25 @@ export default function TransferReviewScreen() {
                                         />
                                         <ActionButton
                                             size="standard"
-                                            variant="outline"
-                                            icon={() => (
+                                            colorStyle="saturated"
+                                            colorFamily="red"
+                                            icon={(color) => (
                                                 <Ionicons
                                                     name="close-outline"
                                                     size={20}
-                                                    color={
-                                                        mutation.isPending
-                                                            ? DormlyColors
-                                                                  .action
-                                                                  .onDisabled
-                                                            : DormlyColors
-                                                                  .status
-                                                                  .onDanger
-                                                    }
+                                                    color={color}
                                                     accessible={false}
                                                 />
                                             )}
                                             textStyle={{
                                                 ...DormlyTypography.supporting,
                                                 fontWeight: '600',
-                                                color: mutation.isPending
-                                                    ? DormlyColors.action
-                                                          .onDisabled
-                                                    : DormlyColors.status
-                                                          .onDanger,
                                             }}
-                                            style={({ pressed }) => ({
+                                            style={{
                                                 minHeight: 48,
                                                 paddingVertical: 8,
                                                 paddingHorizontal: 12,
-                                                borderWidth: 0,
-                                                backgroundColor:
-                                                    mutation.isPending
-                                                        ? DormlyColors.action
-                                                              .disabled
-                                                        : pressed
-                                                          ? '#FECACA'
-                                                          : DormlyColors.status
-                                                                .danger,
-                                            })}
+                                            }}
                                             label="Reject"
                                             disabled={busy}
                                             onPress={() => {
@@ -466,28 +442,24 @@ export default function TransferReviewScreen() {
                                                 options={roomOptions}
                                             />
                                             <ActionButton
+                                                colorStyle="primary"
+                                                colorFamily="blue"
                                                 size="standard"
                                                 label={
-                                                    request.executionStatus ===
-                                                    'FAILED'
+                                                    request.executionStatus === 'FAILED'
                                                         ? 'Retry transfer'
                                                         : 'Execute transfer'
                                                 }
                                                 disabled={
                                                     busy ||
                                                     !canMoveResident ||
-                                                    (!roomId &&
-                                                        !request.toRoomId) ||
-                                                    Boolean(
-                                                        roomId &&
-                                                        !selectedRoomIsAvailable
-                                                    )
+                                                    (!roomId && !request.toRoomId) ||
+                                                    Boolean(roomId && !selectedRoomIsAvailable)
                                                 }
                                                 onPress={() =>
                                                     setConfirm({
                                                         action: 'execute',
-                                                        roomId:
-                                                            roomId || undefined,
+                                                        roomId: roomId || undefined,
                                                     })
                                                 }
                                             />
@@ -500,6 +472,7 @@ export default function TransferReviewScreen() {
                 </HeaderScrollView>
                 {confirm ? (
                     <ManagementConfirm
+                        colorFamily={confirm.action === 'reject' ? 'red' : confirm.action === 'approve' ? 'green' : 'blue'}
                         title={
                             confirm.action === 'reject'
                                 ? 'Reject transfer?'

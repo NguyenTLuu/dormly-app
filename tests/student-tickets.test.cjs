@@ -114,7 +114,7 @@ function renderable(path, overrides = {}, named = false) {
             }, true);
         }
         if (name === 'react-native') return native;
-        if (name === '@/components/ui/ActionButton') return { LabeledButton: native.TouchableOpacity, ButtonLabel: native.Text };
+        if (name === '@/components/ui/ActionButton') return { LabeledButton: require('./helpers/labeled-button-mock.cjs').labeledButtonMock(native.TouchableOpacity, native.Text), ButtonLabel: native.Text };
         if (name === 'sonner-native') return { toast: {} };
         if (name.startsWith('expo-') || name === '@/services/api/axiosClient') return {};
         return require(name);

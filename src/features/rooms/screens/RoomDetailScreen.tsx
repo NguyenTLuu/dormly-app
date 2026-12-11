@@ -4,7 +4,7 @@ import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import { deleteManagedNode } from '@/features/buildings/building-node.api';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import {
     useRefreshRoomManagement,
     useRoomManagement,
@@ -25,7 +25,7 @@ import ResidentAssignments from '@/features/room-assignments/components/Resident
 import {
     ManagementConfirm,
     ManagementQueryState,
-} from '@/components/manager-management/ManagementFormControls';
+} from '@/components/forms/ManagementFormControls';
 import { accessError, managementError } from '@/features/rooms/components/managementError';
 import {
     RoomSummary,
@@ -35,7 +35,7 @@ import {
 
 import LocationDetailContent from '@/features/buildings/components/LocationDetailContent';
 
-export default function LiveRoomDetailScreen() {
+export default function RoomDetailScreen() {
     const { code } = useLocalSearchParams<{ code: string }>();
     const router = useRouter();
     const isAdmin = useAuth().hasRole('ADMIN');
@@ -237,6 +237,7 @@ export default function LiveRoomDetailScreen() {
                 ) : null}
                 {isAdmin && node && deleting ? (
                     <ManagementConfirm
+                        colorFamily="red"
                         title="Delete location?"
                         message={`Delete ${node.name}? This action removes the location from the database.`}
                         destructive

@@ -356,7 +356,7 @@ test('root stack and entry preserve guest, student, operator, admin and mixed-ro
             'react-native-gesture-handler': { GestureHandlerRootView: box },
             'react-native-keyboard-controller': { KeyboardProvider: box },
             'sonner-native': { Toaster: () => null },
-            '@/components/ui/ActionButton': { ButtonLabel: box, LabeledButton: box },
+            '@/components/ui/ActionButton': { ButtonLabel: box, LabeledButton: require('./helpers/labeled-button-mock.cjs').labeledButtonMock(box, box) },
         });
         const layout = renderToStaticMarkup(React.createElement(load('src/app/_layout.tsx').default));
         const entry = renderToStaticMarkup(React.createElement(load('src/app/index.tsx').default));

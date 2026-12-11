@@ -1,5 +1,5 @@
 import { transferKeys } from '@/features/transfers/transfers.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import OperationalSearchField from '@/components/OperationalSearchField';
 import { transferExecutionLabel } from '@/features/transfers/transfer-review.utils';
 import { getMyTransfers } from '@/features/transfers/transfer.api';
@@ -53,14 +53,16 @@ export default function MyTransfersScreen() {
                 management.
             </FeatureInfo>
             <LabeledButton
+                colorStyle="primary"
+                colorFamily="blue"
                 size="compact"
                 accessibilityRole="button"
                 onPress={() => router.push('/student/requests/transfer')}
-                className="bg-blue-600 items-center"
+                className="items-center"
             >
-                <ButtonLabel className="text-white">
-                    New transfer request
-                </ButtonLabel>
+                {({ label: renderLabel }) => (
+                    <>{renderLabel({ children: <>New transfer request</> })}</>
+                )}
             </LabeledButton>
             <OperationalSearchField
                 accessibilityLabel="Search your transfer requests"

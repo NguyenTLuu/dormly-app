@@ -14,7 +14,8 @@ export default function LinkedIncidentButton({
     return (
         <ActionButton
             size="standard"
-            variant="secondary"
+            colorStyle="outline"
+            colorFamily="blue"
             label={`${item.code} · ${item.title} · ${ticketLabel(item.status)}`}
             accessibilityLabel={`View linked incident ${item.code}, ${item.title}`}
             onPress={() =>

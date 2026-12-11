@@ -1,5 +1,5 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
-import { FilterChip } from '@/components/forms/SelectionControls';
+import { LabeledButton } from '@/components/ui/ActionButton';
+import { FilterChip, filterChipGap } from '@/components/forms/SelectionControls';
 import AsyncState, { type AsyncPresentation } from '@/components/feedback/AsyncState';
 import DomainStatusBadge from '@/components/data-display/DomainStatusBadge';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,10 +13,10 @@ import {
     type InvoiceFilter,
 } from '@/features/invoices/invoice-management.utils';
 import {
+    ScrollView,
     Text,
     TouchableOpacity,
     View,
-    useWindowDimensions,
 } from 'react-native';
 
 export function feeIcon(category: string): keyof typeof Ionicons.glyphMap {
@@ -76,12 +76,14 @@ export function InvoiceFilters({
     counts: Record<InvoiceFilter, number> | null;
     onChange: (value: InvoiceFilter) => void;
 }) {
-    const { width, fontScale } = useWindowDimensions();
-    const narrow = width < 360 || fontScale > 1.2;
     return (
-        <View
+        <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
             accessibilityRole="radiogroup"
-            className="flex-row flex-wrap rounded-2xl bg-slate-100 p-1 gap-[8px]"
+            accessibilityLabel="Invoice status"
+            contentContainerStyle={{ gap: filterChipGap, paddingHorizontal: 2 }}
         >
             {invoiceFilters.map((filter) => (
                 <FilterChip
@@ -96,14 +98,9 @@ export function InvoiceFilters({
                         border: '#2563EB',
                     }}
                     onPress={() => onChange(filter)}
-                    style={{
-                        width: narrow ? '48%' : undefined,
-                        flexGrow: 1,
-                        flexBasis: narrow ? undefined : 0,
-                    }}
                 />
             ))}
-        </View>
+        </ScrollView>
     );
 }
 export function InvoiceListRow({
@@ -245,15 +242,16 @@ export function InvoiceState({
             </Text>
             {onRetry && (
                 <LabeledButton
+                    colorStyle={error ? 'outline' : 'borderless'}
+                    colorFamily={error ? 'blue' : 'slate'}
 
                     size="compact"
                     accessibilityRole="button"
                     onPress={onRetry}
-                    className="bg-blue-50"
                 >
-                    <ButtonLabel className="text-blue-700">
-                        {error ? 'Try again' : 'Clear filters'}
-                    </ButtonLabel>
+                    {({ label: renderLabel }) => (
+                        <>{renderLabel({ children: error ? 'Try again' : 'Clear filters' })}</>
+                    )}
                 </LabeledButton>
             )}
         </View>

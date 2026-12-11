@@ -257,7 +257,7 @@ const root = 'src/components/';
 test('ManagementInput preserves legacy native refs/events/style and class precedence', () => {
     const h = harness();
     const { ManagementInput } = h.load(
-        root + 'manager-management/ManagementFormControls.tsx'
+        root + 'forms/ManagementFormControls.tsx'
     );
     const ref = { current: null };
     const events = [];
@@ -293,7 +293,7 @@ for (const platform of ['default', 'ios']) {
     test(`${platform}: Everyday input forwards native behavior and keeps long labels/values`, () => {
         const h = harness(platform);
         const { ManagementInput } = h.load(
-            root + 'manager-management/ManagementFormControls.tsx'
+            root + 'forms/ManagementFormControls.tsx'
         );
         const ref = { current: null };
         const events = [];
@@ -483,7 +483,7 @@ test('Choice legacy/Everyday retain exact search, selection and callback contrac
     for (const variant of ['legacy', 'everyday']) {
         const h = harness();
         const { ManagementChoice } = h.load(
-            root + 'manager-management/ManagementFormControls.tsx'
+            root + 'forms/ManagementFormControls.tsx'
         );
         const calls = [];
         const props = {
@@ -551,7 +551,7 @@ test('sheets keep legacy close guard and Everyday native callbacks/one keyboard 
     for (const variant of ['legacy', 'everyday']) {
         const h = harness();
         const { ManagementSheet } = h.load(
-            root + 'manager-management/ManagementFormControls.tsx'
+            root + 'forms/ManagementFormControls.tsx'
         );
         let closes = 0;
         let shown = 0;
@@ -610,7 +610,7 @@ test('confirmation callbacks never auto-close, and busy guards remain equivalent
     for (const variant of ['legacy', 'everyday']) {
         const h = harness();
         const { ManagementConfirm } = h.load(
-            root + 'manager-management/ManagementFormControls.tsx'
+            root + 'forms/ManagementFormControls.tsx'
         );
         let confirms = 0,
             cancels = 0;

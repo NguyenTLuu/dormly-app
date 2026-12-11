@@ -9,7 +9,7 @@ function harness() {
     const state = [];
     let cursor = 0;
     const module = { exports: {} };
-    const source = fs.readFileSync('src/components/manager-management/ManagementListControls.tsx', 'utf8');
+    const source = fs.readFileSync('src/components/forms/ManagementListControls.tsx', 'utf8');
     const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(code, { module, exports: module.exports, require(name) {
         if (name === '@/components/ui/ActionButton') return { LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' };

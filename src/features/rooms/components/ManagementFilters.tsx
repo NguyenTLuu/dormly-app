@@ -1,5 +1,5 @@
 import type { ManagedNode } from '@/features/rooms/room-management.types';
-import { ManagementFilterPanel } from '@/components/manager-management/ManagementListControls';
+import { ManagementFilterPanel } from '@/components/forms/ManagementListControls';
 
 export default function ManagementFilters({
     blockId,

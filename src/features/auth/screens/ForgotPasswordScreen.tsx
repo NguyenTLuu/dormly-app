@@ -1,5 +1,5 @@
 import { DormlyInput } from '@/theme/theme';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { forgotPasswordApi, requestForgotPasswordCode } from '@/features/auth/auth.api';
 import AuthKeyboardLayout from '@/features/auth/components/AuthKeyboardLayout';
 import LogoImage from '@/components/ui/LogoImage';
@@ -226,17 +226,18 @@ export default function ForgotPasswordScreen() {
                             />
                             <LabeledButton
                                 size="standard"
-                                activeOpacity={0.7}
+                                colorStyle="ghost"
+                                colorFamily="slate"
                                 disabled={isBusy}
                                 onPress={() => {
                                     setCode('');
                                     setStep(1);
                                 }}
-                                className="items-center "
+                                className="items-center"
                             >
-                                <ButtonLabel className="text-blue-600">
-                                    Use a different email
-                                </ButtonLabel>
+                                {({ label: renderLabel }) => (
+                                    <>{renderLabel({ children: <>Use a different email</> })}</>
+                                )}
                             </LabeledButton>
                         </>
                     )}
@@ -372,16 +373,23 @@ function PrimaryButton({
     disabled: boolean;
 }) {
     return (
-        <LabeledButton size="form" layoutClassName="mt-2"
-            activeOpacity={0.75}
+        <LabeledButton
+            size="form"
+            layoutClassName="mt-2"
+            colorStyle="primary"
+            colorFamily="blue"
             onPress={onPress}
             disabled={disabled}
-            className={` items-center justify-center flex-row ${
-                disabled ? 'bg-blue-300' : 'bg-blue-600'
-            }`}
+            className="items-center justify-center flex-row"
         >
-            <Ionicons name={icon} size={18} color="white" />
-            <ButtonLabel className="text-white ml-2">{label}</ButtonLabel>
+            {({ label: renderLabel, icon: renderIcon }) => (
+                <>
+                    {renderIcon((color) => (
+                        <Ionicons name={icon} size={18} color={color} />
+                    ))}
+                    {renderLabel({ className: 'ml-2', children: label })}
+                </>
+            )}
         </LabeledButton>
     );
 }

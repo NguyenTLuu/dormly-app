@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { getResidentDocumentImage } from '@/features/residents/resident-document-file.api';
 import type { ResidentDocument } from '@/features/residents/manager-resident.types';
 import { Ionicons } from '@expo/vector-icons';
@@ -120,14 +120,15 @@ function PreviewContent({
                             Could not open this document image.
                         </Text>
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="blue"
                             size="standard"
                             onPress={tryAgain}
                             accessibilityRole="button"
-                            className="bg-blue-600"
                         >
-                            <ButtonLabel className="text-white">
-                                Try again
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>Try again</> })}</>
+                            )}
                         </LabeledButton>
                     </View>
                 ) : null}

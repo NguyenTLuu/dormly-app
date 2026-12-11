@@ -22,7 +22,7 @@ test('payment demo simulates locally, never loads a payment API and preserves th
  });
  const invoice=Object.freeze({id:'mine',status:'UNPAID',amount:100000,month:'2026-11',feeCategory:'WATER',studentId:'resident'});
  function render(value=invoice){cursor=0;return module.exports.default({invoice:value});}
- function text(node){if(typeof node==='string')return node;if(!node?.props)return '';return [node.props.children].flat(Infinity).map(text).join('');}
+ function text(node){if(typeof node==='string')return node;if(!node?.props)return '';return [require('./helpers/labeled-button-mock.cjs').labeledChildren(node.props.children)].flat(Infinity).map(text).join('');}
  function buttons(node,out=[]){if(!node?.props)return out;if(node.type==='Button')out.push(node);[node.props.children].flat(Infinity).forEach(child=>buttons(child,out));return out;}
  let tree=render();assert.match(text(tree),/Demo only/);buttons(tree).find(button=>text(button)==='Simulate payment (demo)').props.onPress();tree=render();assert.match(text(tree),/Demo completed/);assert.match(text(tree),/actual invoice remains UNPAID/);assert.equal(invoice.status,'UNPAID');
  buttons(tree).find(button=>text(button)==='Cash at office').props.onPress();tree=render();assert.match(text(tree),/Cash receipt preview/);assert.ok(!text(tree).includes('Demo completed'));

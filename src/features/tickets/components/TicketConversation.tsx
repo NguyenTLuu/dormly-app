@@ -1,5 +1,5 @@
 import { ticketKeys } from '@/features/tickets/tickets.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { allowsTicket } from '@/features/tickets/ticket-workflow.utils';
 import { addMyTicketComment } from '@/features/tickets/ticket.api';
 import { useAuth } from '@/providers/AuthProvider';
@@ -170,21 +170,23 @@ export default function TicketConversation({
                     />
                 ) : null}
                 <LabeledButton
+                    colorStyle="primary"
+                    colorFamily="blue"
                     size="form"
                     accessibilityRole="button"
                     disabled={
-                        comment.isPending ||
-                        !allowsTicket(ticket, 'COMMENT') ||
-                        !body.trim()
+                        comment.isPending || !allowsTicket(ticket, 'COMMENT') || !body.trim()
                     }
                     onPress={send}
-                    className={` items-center ${comment.isPending || !allowsTicket(ticket, 'COMMENT') || !body.trim() ? 'bg-slate-200' : 'bg-blue-600'}`}
+                    className="items-center"
                 >
-                    <ButtonLabel
-                        className={` ${comment.isPending || !allowsTicket(ticket, 'COMMENT') || !body.trim() ? 'text-slate-600' : 'text-white'}`}
-                    >
-                        {comment.isPending ? 'Sending...' : 'Send message'}
-                    </ButtonLabel>
+                    {({ label: renderLabel }) => (
+                        <>
+                            {renderLabel({
+                                children: comment.isPending ? 'Sending...' : 'Send message',
+                            })}
+                        </>
+                    )}
                 </LabeledButton>
             </View>
         </View>

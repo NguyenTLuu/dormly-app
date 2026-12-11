@@ -10,7 +10,7 @@ import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import { getStaffProfile, updateStaffProfile } from '@/features/settings/staff-profile.api';
 import { useAuth } from '@/providers/AuthProvider';
 import ActionButton from '@/components/ui/ActionButton';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import {
     DormlyColors as colors,
     DormlyInput,
@@ -316,25 +316,16 @@ export default function ManagerSettingScreen() {
                                     </View>
                                     {editing ? (
                                         <ActionButton
+                                            colorStyle="primary"
+                                            colorFamily="blue"
                                             size="form"
                                             label={
-                                                save.isPending
-                                                    ? 'Saving...'
-                                                    : 'Save profile'
+                                                save.isPending ? 'Saving...' : 'Save profile'
                                             }
                                             busy={save.isPending}
                                             onPress={saveProfile}
                                             textStyle={type.status}
-                                            style={[
-                                                buttonStyle,
-                                                {
-                                                    marginTop: 12,
-                                                    borderWidth: 1,
-                                                    borderColor: save.isPending
-                                                        ? colors.action.disabled
-                                                        : colors.action.primaryPressed,
-                                                },
-                                            ]}
+                                            style={[buttonStyle, { marginTop: 12 }]}
                                         />
                                     ) : null}
                                 </>
@@ -393,14 +384,8 @@ export default function ManagerSettingScreen() {
                         <ActionButton
                             size="form"
                             label="Log out"
-                            variant="outline"
-                            textStyle={{ color: colors.status.onDanger }}
-                            style={({ pressed }) => ({
-                                backgroundColor: pressed
-                                    ? colors.status.danger
-                                    : '#FFF5F5',
-                                borderColor: colors.status.danger,
-                            })}
+                            colorStyle="saturated"
+                            colorFamily="red"
                             onPress={() => {
                                 void signOut();
                             }}
@@ -510,18 +495,13 @@ function SettingTitle({
                 <ActionButton
                     size="compact"
                     label={actionLabel}
-                    variant="outline"
+                    colorStyle="outline"
+                    colorFamily="blue"
                     disabled={actionDisabled}
                     onPress={onAction}
                     icon={
                         actionLabel === 'Edit'
-                            ? (color) => (
-                                  <FontAwesome5
-                                      name="pen"
-                                      size={12}
-                                      color={color}
-                                  />
-                              )
+                            ? (color) => <FontAwesome5 name="pen" size={12} color={color} />
                             : undefined
                     }
                 />

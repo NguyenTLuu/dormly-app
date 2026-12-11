@@ -78,7 +78,7 @@ function harness() {
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
         '@expo/vector-icons': { Ionicons: 'Icon' },
-        '@/components/ui/ActionButton': { __esModule: true, default: 'Button', LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' },
+        '@/components/ui/ActionButton': { __esModule: true, default: 'Button', LabeledButton: require('./helpers/labeled-button-mock.cjs').labeledButtonMock('TouchableOpacity'), ButtonLabel: 'Text' },
         '@/components/forms/FormField': 'Field',
         '@/components/ui/SectionCard': 'Card',
         '@/components/feedback/FeatureInfo': 'FeatureInfo',
@@ -94,10 +94,8 @@ function harness() {
         '@/components/layout/header/HeaderScrollView': {
             HeaderScrollView: 'HeaderScrollView',
         },
-        '@/components/manager-dashboard': {
-            ManagerHeader: 'Header',
-            SectionTitle: 'SectionTitle',
-        },
+        '@/components/layout/header/ManagerHeader': { __esModule: true, default: 'Header' },
+        '@/components/data-display/SectionTitle': { __esModule: true, default: 'SectionTitle' },
         '@/features/notifications/components/AdminNotificationComposer': 'Composer',
         '@/features/notifications/screens/AppNotificationInbox': 'Inbox',
         '@/features/notifications/screens/NotificationCenterScreen': 'Center',
@@ -112,7 +110,7 @@ function harness() {
                   })
                 : React.createElement('History'),
         '@/components/layout/header/ScrollHeaderFilters': 'ScrollHeaderFilters',
-        '@/components/manager-management/ManagementListControls': {
+        '@/components/forms/ManagementListControls': {
             ManagementListTabs: 'Tabs',
         },
         '@/providers/AuthProvider': {

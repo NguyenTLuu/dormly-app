@@ -111,7 +111,7 @@ function harness() {
         '@/components/layout/header/HeaderChrome': { __esModule: true, default: 'Chrome' },
         '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
         '@/components/layout/header/HeaderScrollView': { HeaderScrollView: 'Body' },
-        '@/components/admin': { AdminHeader: 'Header' },
+        '@/components/layout/header/AdminHeader': { __esModule: true, default: 'Header' },
         '@/features/tickets/student-tickets.utils': {
             ticketTime: (value) => value,
             ticketLabel: (value) => value,

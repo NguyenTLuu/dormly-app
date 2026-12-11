@@ -330,20 +330,15 @@ export default function TicketCommentThread({
                             Images / PDF · max 5
                         </Text>
                         <ActionButton
+                            colorStyle="primary"
+                            colorFamily="blue"
                             size="standard"
                             label="Send"
                             onPress={onSubmit}
                             disabled={!value.trim() || pending}
                             busy={pending}
-                            style={{
-                                minHeight: 48,
-                                paddingVertical: 8,
-                                paddingHorizontal: 12,
-                            }}
-                            textStyle={{
-                                ...DormlyTypography.supporting,
-                                fontWeight: '600',
-                            }}
+                            style={{ minHeight: 48, paddingVertical: 8, paddingHorizontal: 12 }}
+                            textStyle={{ ...DormlyTypography.supporting, fontWeight: '600' }}
                             icon={(color) => (
                                 <Ionicons
                                     name="send-outline"

@@ -4,7 +4,7 @@ import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import FeatureInfo from '@/components/feedback/FeatureInfo';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import { useAppNotifications } from '@/providers/AppNotificationsProvider';
 import {
     notificationPalette,
@@ -88,20 +88,17 @@ export default function AppNotificationInbox({
                             />
                         ))}
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="blue"
                             size="standard"
                             disabled={
-                                (!student && !inbox.readReady) ||
-                                inbox.loadedUnread === 0
+                                (!student && !inbox.readReady) || inbox.loadedUnread === 0
                             }
-                            onPress={() =>
-                                inbox.markRead(
-                                    inbox.items.map((item) => item.id)
-                                )
-                            }
+                            onPress={() => inbox.markRead(inbox.items.map((item) => item.id))}
                         >
-                            <ButtonLabel className="text-blue-700">
-                                Read loaded messages
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>Read loaded messages</> })}</>
+                            )}
                         </LabeledButton>
                     </View>
                     <Text className="text-slate-500 text-xs">
@@ -249,14 +246,16 @@ function InboxCard({
             </TouchableOpacity>
             {expanded && onOpenIncident ? (
                 <LabeledButton
+                    colorStyle="outline"
+                    colorFamily="blue"
                     size="compact"
                     accessibilityRole="button"
                     onPress={onOpenIncident}
                     className="justify-center"
                 >
-                    <ButtonLabel className="text-blue-700">
-                        View incident timeline
-                    </ButtonLabel>
+                    {({ label: renderLabel }) => (
+                        <>{renderLabel({ children: <>View incident timeline</> })}</>
+                    )}
                 </LabeledButton>
             ) : null}
         </View>

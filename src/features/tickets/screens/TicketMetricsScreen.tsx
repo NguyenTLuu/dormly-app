@@ -9,7 +9,7 @@ import { getIncidentOwners } from '@/features/incidents/incident.api';
 import { getStayLocations } from '@/features/room-assignments/student-stay.api';
 import { getMetricRecords, getTicketMetrics } from '@/features/tickets/ticket-insights.api';
 import { useAuth } from '@/providers/AuthProvider';
-import { AdminHeader } from '@/components/admin';
+import AdminHeader from '@/components/layout/header/AdminHeader';
 import MetricFilters from '@/features/tickets/components/ticket-metrics/MetricFilters';
 import MetricOverview from '@/features/tickets/components/ticket-metrics/MetricOverview';
 import MetricRecordRow from '@/features/tickets/components/ticket-metrics/MetricRecordRow';
@@ -139,10 +139,13 @@ export default function TicketMetricsScreen() {
                             size="standard"
                             label={filterCount ? `Filters (${filterCount})` : 'Filters'}
                             accessibilityLabel={
-                                filterCount ? `Open filters, ${filterCount} active` : 'Open filters'
+                                filterCount
+                                    ? `Open filters, ${filterCount} active`
+                                    : 'Open filters'
                             }
                             accessibilityState={{ expanded: showFilters }}
-                            variant="outline"
+                            colorStyle="outline"
+                            colorFamily="slate"
                             onPress={() => setShowFilters(true)}
                             textStyle={DormlyTypography.status}
                             style={{ minHeight: 48, paddingVertical: 6, paddingHorizontal: 12 }}
@@ -173,14 +176,16 @@ export default function TicketMetricsScreen() {
                                 Check your connection and try again.
                             </Text>
                             <LabeledButton
+                                colorStyle="outline"
+                                colorFamily="blue"
                                 size="standard"
                                 accessibilityRole="button"
                                 onPress={refresh}
                                 className="justify-center"
                             >
-                                <ButtonLabel className="text-blue-700">
-                                    Retry report
-                                </ButtonLabel>
+                                {({ label: renderLabel }) => (
+                                    <>{renderLabel({ children: <>Retry report</> })}</>
+                                )}
                             </LabeledButton>
                         </View>
                     )}

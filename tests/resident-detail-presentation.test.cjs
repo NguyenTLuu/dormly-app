@@ -139,7 +139,7 @@ function harness() {
         '@/components/layout/header/HeaderScrollView': {
             HeaderScrollView: 'HeaderScrollView',
         },
-        '@/components/manager-dashboard': { ManagerHeader: 'Header' },
+        '@/components/layout/header/ManagerHeader': { __esModule: true, default: 'Header' },
         '@/features/rooms/hooks/useRoomManagement': {
             useRoomManagement: () => ({ ...h.query, data: h.data }),
         },
@@ -169,7 +169,7 @@ function harness() {
         '@/features/residents/components/ResidentContactEditor': 'ContactEditor',
         '@/features/residents/components/ResidentDocumentPreview': 'Preview',
         '@/features/room-assignments/components/RoomAssignmentEditor': 'AssignmentEditor',
-        '@/components/manager-management/ManagementFormControls': {
+        '@/components/forms/ManagementFormControls': {
             ManagementQueryState: 'QueryState',
         },
         '@/providers/AuthProvider': { useAuth: () => ({ hasRole: () => true }) },
@@ -178,14 +178,8 @@ function harness() {
         },
     };
     const files = {
-        '@/features/rooms/components/RoomDetailFacts':
-            'src/features/rooms/components/RoomDetailFacts.tsx',
-        '@/features/rooms/components/room-detail.styles':
-            'src/features/rooms/components/room-detail.styles.ts',
-        '@/features/rooms/components/RoomDetailContent':
-            'src/features/rooms/components/RoomDetailContent.tsx',
-        '@/features/buildings/components/LocationDeleteButton':
-            'src/features/buildings/components/LocationDeleteButton.tsx',
+        '@/components/data-display/DetailFacts':
+            'src/components/data-display/DetailFacts.tsx',
         '@/features/residents/components/ResidentDetailContent':
             'src/features/residents/components/ResidentDetailContent.tsx',
         '@/features/residents/components/ResidentProfileSections':

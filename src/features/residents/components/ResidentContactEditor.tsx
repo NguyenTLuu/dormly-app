@@ -10,7 +10,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner-native';
-import { ManagementInput } from '@/components/manager-management/ManagementFormControls';
+import { ManagementInput } from '@/components/forms/ManagementFormControls';
 import {
     editorBody,
     editorInput,

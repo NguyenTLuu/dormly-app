@@ -44,7 +44,7 @@ const theme = {
     ...tokens,
     DormlyTypography: tokens.DormlyTypographyPlatforms.default,
 };
-const button = load('src/components/manager-management/ListRefreshButton.tsx', {
+const button = load('src/components/layout/header/ListRefreshButton.tsx', {
     'react-native': native,
     '@/theme/theme': theme,
     '@expo/vector-icons': { Ionicons: 'Icon' },
@@ -120,21 +120,22 @@ test('only the three requested operational screens remove pull refresh; other sc
     }
 });
 
-test('Manage manual Refresh retains query ownership and appears beside its list heading', () => {
+test('Manage keeps the sticky Refresh row and uses Form sizing for its two actions', () => {
     let calls = 0;
     const component = load(
         'src/features/rooms/screens/ManageScreen.tsx',
         {
             '@/theme/theme': theme,
+            '@/components/ui/ActionButton': { __esModule: true, default: 'ManageAction' },
             react: { useState: (value) => [value, () => {}] },
-            'react-native': native,
-            '@/components/manager-management/ListRefreshButton': {
+            'react-native': { ...native, useWindowDimensions: () => ({ width: 390, fontScale: 1 }) },
+            '@/components/layout/header/ListRefreshButton': {
                 __esModule: true,
                 default: button,
             },
             '@/features/rooms/components/ManagementResults': { ManagementResults: 'Results' },
             '@/components/OperationalSearchField': { __esModule: true, default: 'SearchField' },
-        '@/components/manager-dashboard': { ManagerHeader: 'Header' },
+        '@/components/layout/header/ManagerHeader': { __esModule: true, default: 'Header' },
             '@/hooks/useDebouncedValue': {
                 __esModule: true,
                 default: (value) => value,
@@ -163,11 +164,11 @@ test('Manage manual Refresh retains query ownership and appears beside its list 
                 ManagementResidentCard: 'ResidentCard',
                 ManagementLocationCard: 'LocationCard',
             },
-            '@/components/manager-management/ManagementFormControls': { ManagementQueryState: 'QueryState' },
+            '@/components/forms/ManagementFormControls': { ManagementQueryState: 'QueryState' },
             '@/providers/AuthProvider': { useAuth: () => ({ hasRole: () => true }) },
             '@/features/rooms/components/managementError': { accessError: () => undefined },
             '@/features/rooms/components/ManagementFilters': { __esModule: true, default: 'Filters' },
-            '@/components/manager-management/ManagementListControls': { ManagementListTabs: 'Tabs' },
+            '@/components/forms/ManagementListControls': { ManagementListTabs: 'Tabs' },
             '@/features/room-assignments/components/RoomAssignmentEditor': {
                 __esModule: true,
                 default: 'Assignment',
@@ -177,6 +178,14 @@ test('Manage manual Refresh retains query ownership and appears beside its list 
     const tree = component();
     assert.equal(calls, 0);
     const scroll = nodes(tree).find((node) => node.props.stickyHeaderIndices);
+    assert.equal(scroll.props.contentContainerStyle.gap, 0);
+    const actions = nodes(tree).filter((node) => node.type === 'ManageAction');
+    assert.deepEqual(actions.map((node) => node.props.label), ['Assign resident', 'Add location']);
+    for (const action of actions) {
+        assert.equal(action.props.size, 'form');
+        assert.equal(action.props.colorStyle, 'outline');
+        assert.equal(action.props.colorFamily, 'blue');
+    }
     const sticky = React.Children.toArray(scroll.props.children)[
         scroll.props.stickyHeaderIndices[0]
     ];

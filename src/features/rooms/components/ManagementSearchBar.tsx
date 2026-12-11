@@ -29,8 +29,19 @@ export default function ManagementSearchBar({
         <SearchField {...inputProps} value={value} onChangeText={onChangeText} disabled={disabled}
             accessibilityLabel={inputProps?.accessibilityLabel ?? 'Search name or student ID'} placeholder={inputProps?.placeholder ?? 'Search name or student ID'}
             containerProps={{ style: { flex: 1, minWidth: 0 } }} />
-        {onFilterPress ? <ActionButton size="standard" label={`Filters${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`} accessibilityLabel={`Open resident filters${activeFilterCount > 0 ? `, ${activeFilterCount} active` : ''}`}
-            variant="secondary" style={{ maxWidth: '40%' }} disabled={disabled} onPress={onFilterPress} icon={(color) => <Ionicons name="options-outline" size={21} color={color} />} /> : null}
+        {onFilterPress ? <ActionButton
+                             size="standard"
+                             label={`Filters${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`}
+                             accessibilityLabel={`Open resident filters${activeFilterCount > 0 ? `, ${activeFilterCount} active` : ''}`}
+                             colorStyle="outline"
+                             colorFamily="slate"
+                             style={{ maxWidth: '40%' }}
+                             disabled={disabled}
+                             onPress={onFilterPress}
+                             icon={(color) => (
+                                 <Ionicons name="options-outline" size={21} color={color} />
+                             )}
+                         /> : null}
     </View>;
 
     return (

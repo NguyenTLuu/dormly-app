@@ -9,8 +9,8 @@ import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import SectionCard from '@/components/ui/SectionCard';
-import { ManagerHeader } from '@/components/manager-dashboard';
-import { ManagementChoice } from '@/components/manager-management/ManagementFormControls';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
+import { ManagementChoice } from '@/components/forms/ManagementFormControls';
 import { stayLocation } from '@/features/room-assignments/student-stay.utils';
 import { ticketLabel, ticketTime } from '@/features/tickets/student-tickets.utils';
 import type {
@@ -208,7 +208,8 @@ export function IncidentSummaryCard({
                     <ActionButton
                         size="compact"
                         label="View incident"
-                        variant="secondary"
+                        colorStyle="outline"
+                        colorFamily="blue"
                         onPress={onOpen}
                     />
                 ) : null}

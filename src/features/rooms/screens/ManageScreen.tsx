@@ -3,12 +3,12 @@ import OperationalSearchField from '@/components/OperationalSearchField';
 import { useAuth } from '@/providers/AuthProvider';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { HeaderLayout } from '@/components/layout/header/HeaderMotion';
-import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
+import ListRefreshButton from '@/components/layout/header/ListRefreshButton';
 import ScrollHeaderFilters from '@/components/layout/header/ScrollHeaderFilters';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import useDebouncedValue from '@/hooks/useDebouncedValue';
 import { useRoomManagement } from '@/features/rooms/hooks/useRoomManagement';
 import type { ManagedNode } from '@/features/rooms/room-management.types';
@@ -22,20 +22,23 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
+import ActionButton from '@/components/ui/ActionButton';
 import BuildingNodeEditor from '@/features/buildings/components/BuildingNodeEditor';
 import { ManagementResults, type ManagementView } from '@/features/rooms/components/ManagementResults';
 import { accessError } from '@/features/rooms/components/managementError';
-import { ManagementQueryState } from '@/components/manager-management/ManagementFormControls';
+import { ManagementQueryState } from '@/components/forms/ManagementFormControls';
 import ManagementFilters from '@/features/rooms/components/ManagementFilters';
-import { ManagementListTabs } from '@/components/manager-management/ManagementListControls';
+import { ManagementListTabs } from '@/components/forms/ManagementListControls';
 import RoomAssignmentEditor from '@/features/room-assignments/components/RoomAssignmentEditor';
 
-export default function LiveManagementScreen() {
+export default function ManageScreen() {
     const router = useRouter();
     const isAdmin = useAuth().hasRole('ADMIN');
     const query = useRoomManagement();
     const data = query.data;
+    const { width, fontScale } = useWindowDimensions();
+    const stackActions = width < 360 || fontScale > 1.3;
     const [view, setView] = useState<ManagementView>('rooms');
     const [search, setSearch] = useState('');
     const searchTerm = useDebouncedValue(search, 300).trim().toLowerCase();
@@ -43,6 +46,9 @@ export default function LiveManagementScreen() {
     const [floorId, setFloorId] = useState('');
     const [editor, setEditor] = useState<ManagedNode | 'new' | null>(null);
     const [assigning, setAssigning] = useState(false);
+    const showRoomFilters = Boolean(data && !query.isError && view === 'rooms');
+    const sectionGap = 14;
+    const sectionSpacing = showRoomFilters ? { marginTop: sectionGap } : undefined;
     const rooms = data?.nodes.filter((node) => isRoom(node, data)) ?? [];
     const blocks =
         data?.nodes.filter((node) =>
@@ -129,11 +135,15 @@ export default function LiveManagementScreen() {
                     stickyHeaderIndices={data && !query.isError ? [3] : []}
                     keyboardAware
                     className="px-4"
-                    contentContainerStyle={{ paddingBottom: 36, gap: 14 }}
+                    contentContainerStyle={{
+                        paddingBottom: 36,
+                        // The first scroll child is the header spacer.
+                        gap: showRoomFilters ? 0 : sectionGap,
+                    }}
                     keyboardShouldPersistTaps="handled"
                 >
                     <View>
-                        {data && !query.isError && view === 'rooms' ? (
+                        {showRoomFilters ? (
                             <ScrollHeaderFilters>
                                 <ManagementFilters
                                     blockId={blockId}
@@ -156,61 +166,48 @@ export default function LiveManagementScreen() {
                         retry={() => void query.refetch()}
                     />
                     {data && !query.isError ? (
-                        <View className="flex-row gap-2">
-                            <TouchableOpacity
-                                accessibilityRole="button"
+                        <View
+                            style={[
+                                {
+                                    flexDirection: stackActions ? 'column' : 'row',
+                                    gap: DormlySpacing[8],
+                                },
+                                sectionSpacing,
+                            ]}
+                        >
+                            <ActionButton
+                                label="Assign resident"
+                                size="form"
                                 onPress={() => setAssigning(true)}
-                                activeOpacity={0.7}
-                                className="flex-1 min-h-12 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 items-center justify-center"
-                            >
-                                <View className="flex-row items-center justify-center gap-2">
-                                    <Ionicons
-                                        name="person-add-outline"
-                                        size={18}
-                                        color="#1D4ED8"
-                                        accessible={false}
-                                    />
-                                    <Text
-                                        className="text-sm font-bold text-blue-800 text-center shrink"
-                                        style={{
-                                            includeFontPadding: false,
-                                        }}
-                                    >
-                                        Assign resident
-                                    </Text>
-                                </View>
-                            </TouchableOpacity>
+                                colorStyle="outline"
+                                colorFamily="blue"
+                                style={stackActions ? undefined : { flex: 1 }}
+                                icon={(color) => (
+                                    <Ionicons name="person-add-outline" size={18} color={color} />
+                                )}
+                            />
                             {isAdmin ? (
-                                <TouchableOpacity
-                                    accessibilityRole="button"
+                                <ActionButton
+                                    label="Add location"
+                                    size="form"
                                     onPress={() => setEditor('new')}
-                                    activeOpacity={0.7}
-                                    className="flex-1 min-h-12 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 items-center justify-center"
-                                >
-                                    <View className="flex-row items-center justify-center gap-2">
-                                        <Ionicons
-                                            name="add-circle-outline"
-                                            size={18}
-                                            color="#1D4ED8"
-                                            accessible={false}
-                                        />
-                                        <Text
-                                            className="text-sm font-bold text-blue-800 text-center shrink"
-                                            style={{
-                                                includeFontPadding: false,
-                                            }}
-                                        >
-                                            Add location
-                                        </Text>
-                                    </View>
-                                </TouchableOpacity>
+                                    colorStyle="outline"
+                                    colorFamily="blue"
+                                    style={stackActions ? undefined : { flex: 1 }}
+                                    icon={(color) => (
+                                        <Ionicons name="add-circle-outline" size={18} color={color} />
+                                    )}
+                                />
                             ) : null}
                         </View>
                     ) : null}
                     {data && !query.isError ? (
                         <View
                             nativeID="manage-refresh-row"
-                            style={{ backgroundColor: DormlyColors.background.screen }}
+                            style={{
+                                backgroundColor: DormlyColors.background.screen,
+                                ...sectionSpacing,
+                            }}
                         >
                             <View className="flex-row items-center justify-between gap-2 py-1">
                                 <Text className="font-bold text-lg text-slate-800 flex-1">
@@ -228,16 +225,18 @@ export default function LiveManagementScreen() {
                         </View>
                     ) : null}
                     {data && !query.isError ? (
-                        <ManagementResults
-                            data={data}
-                            view={view}
-                            visibleRooms={visibleRooms}
-                            residents={residents}
-                            searchTerm={searchTerm}
-                            isAdmin={isAdmin}
-                            router={router}
-                            setEditor={setEditor}
-                        />
+                        <View style={sectionSpacing}>
+                            <ManagementResults
+                                data={data}
+                                view={view}
+                                visibleRooms={visibleRooms}
+                                residents={residents}
+                                searchTerm={searchTerm}
+                                isAdmin={isAdmin}
+                                router={router}
+                                setEditor={setEditor}
+                            />
+                        </View>
                     ) : null}
                 </HeaderScrollView>
                 {isAdmin && data && editor ? (

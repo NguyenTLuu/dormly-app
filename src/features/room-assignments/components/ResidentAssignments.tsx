@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { moveOutResident } from '@/features/room-assignments/room-assignment.api';
 import { useRefreshRoomManagement } from '@/features/rooms/hooks/useRoomManagement';
 import type {
@@ -15,7 +15,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, Text, TouchableOpacity, View } from 'react-native';
 import { toast } from 'sonner-native';
-import { ManagementConfirm } from '@/components/manager-management/ManagementFormControls';
+import { ManagementConfirm } from '@/components/forms/ManagementFormControls';
 import { roomAssignmentFailure } from '@/features/rooms/components/managementError';
 import { RoomAssignmentItem } from '@/features/room-assignments/components/RoomAssignmentItem';
 
@@ -202,31 +202,31 @@ export default function ResidentAssignments({
                         /^https?:\/\//i.test(assignment.contractUrl) ? (
                             <LabeledButton
                                 size="compact"
-                                borderless
+                                colorStyle="ghost"
+                                colorFamily="blue"
                                 layoutClassName="mt-3"
                                 onPress={() => {
-                                    void Linking.openURL(
-                                        assignment.contractUrl!
-                                    ).catch(() =>
+                                    void Linking.openURL(assignment.contractUrl!).catch(() =>
                                         toast.error('Could not open contract')
                                     );
                                 }}
                             >
-                                <ButtonLabel className="text-blue-600">
-                                    Open contract
-                                </ButtonLabel>
+                                {({ label: renderLabel }) => (
+                                    <>{renderLabel({ children: <>Open contract</> })}</>
+                                )}
                             </LabeledButton>
                         ) : null}
                         {active ? (
                             <LabeledButton
                                 size="compact"
-                                borderless
+                                colorStyle="ghost"
+                                colorFamily="red"
                                 layoutClassName="mt-3"
                                 onPress={() => setMovingOut(assignment.userId)}
                             >
-                                <ButtonLabel className="text-red-600">
-                                    Move out resident
-                                </ButtonLabel>
+                                {({ label: renderLabel }) => (
+                                    <>{renderLabel({ children: <>Move out resident</> })}</>
+                                )}
                             </LabeledButton>
                         ) : null}
                     </View>
@@ -246,6 +246,7 @@ export default function ResidentAssignments({
             ) : null}
             {movingOut ? (
                 <ManagementConfirm
+                    colorFamily="red"
                     title="Move out resident?"
                     message={`End active room assignments for ${selectedUser?.fullName || 'this resident'} now? Upcoming bookings will also be cancelled and retained in their room history.`}
                     busy={mutation.isPending}

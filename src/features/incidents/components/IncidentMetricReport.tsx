@@ -256,7 +256,8 @@ export function IncidentMetricRecordRow({
                     <ActionButton
                         size="compact"
                         label="Open incident"
-                        variant="outline"
+                        colorStyle="outline"
+                        colorFamily="blue"
                         style={incidentOutlineStyle}
                         textStyle={incidentControlText}
                         onPress={onOpen}

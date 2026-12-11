@@ -183,7 +183,7 @@ function screenHarness() {
                 accessError: () => undefined,
                 managementError: (_, fallback) => fallback,
             },
-            '@/components/manager-management/ManagementFormControls': {
+            '@/components/forms/ManagementFormControls': {
                 ManagementConfirm: 'ManagementConfirm',
                 ManagementQueryState: 'ManagementQueryState',
             },
@@ -196,9 +196,7 @@ function screenHarness() {
                     'ReviewHeading',
                 ].map((name) => [name, name])
             ),
-            '@/components/manager-dashboard': {
-                ManagerHeader: 'ManagerHeader',
-            },
+            '@/components/layout/header/ManagerHeader': { __esModule: true, default: 'ManagerHeader' },
             '@/features/tickets/components/TicketDetailSections': {
                 DetailTextBlock: 'DetailTextBlock',
             },

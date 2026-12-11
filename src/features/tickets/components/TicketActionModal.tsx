@@ -1,7 +1,7 @@
 import ActionButton from '@/components/ui/ActionButton';
 import FormField from '@/components/forms/FormField';
 import FormSheet from '@/components/forms/FormSheet';
-import { DormlyInput, DormlyColors as colors, DormlyTypography } from '@/theme/theme';
+import { DormlyInput, DormlyColors as colors, DormlyTypography, resolveButtonColors, type ButtonColorFamily } from '@/theme/theme';
 import type { AdminUser } from '@/features/users/admin-user.types';
 import type { TicketAction } from '@/features/tickets/ticket-workflow.types';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,7 +18,6 @@ const footerButton = {
     minHeight: 48,
     paddingVertical: 6,
     paddingHorizontal: 12,
-    borderWidth: 1,
 };
 const footerText = { ...DormlyTypography.caption, fontWeight: '600' } as const;
 const subtitles: Partial<Record<TicketAction, string>> = {
@@ -37,6 +36,8 @@ export default function TicketActionModal({
     busy,
     pending,
     recovery,
+    confirmationFamily = 'blue',
+    retryColorFamily = confirmationFamily,
     onRetry,
     onClose,
     onSubmit,
@@ -50,13 +51,15 @@ export default function TicketActionModal({
     busy: boolean;
     pending: boolean;
     recovery: ReactNode;
+    confirmationFamily?: ButtonColorFamily;
+    retryColorFamily?: ButtonColorFamily;
     onRetry: () => void;
     onClose: () => void;
     onSubmit: () => void;
     selectedCount: number;
     error?: string;
 }>) {
-    const destructive = action === 'REJECT' || action === 'ADMIN_CLOSE';
+    const accent = resolveButtonColors('borderless', confirmationFamily);
     const label =
         action === 'ASSIGN'
             ? selectedCount
@@ -73,23 +76,21 @@ export default function TicketActionModal({
             <ActionButton
                 size="form"
                 label="Cancel"
-                variant="outline"
+                colorStyle="outline"
+                colorFamily="slate"
                 disabled={pending}
                 onPress={onClose}
                 style={footerButton}
                 textStyle={footerText}
             />
             <ActionButton
+                colorStyle="primary"
+                colorFamily={retryColorFamily}
                 size="standard"
                 label="Retry previous submission"
                 busy={pending}
                 onPress={onRetry}
-                style={{
-                    ...footerButton,
-                    borderColor: pending
-                        ? colors.border.control
-                        : colors.action.primaryPressed,
-                }}
+                style={footerButton}
                 textStyle={footerText}
             />
         </View>
@@ -103,31 +104,22 @@ export default function TicketActionModal({
             <ActionButton
                 size="form"
                 label="Cancel"
-                variant="outline"
+                colorStyle="outline"
+                colorFamily="slate"
                 disabled={busy}
                 onPress={onClose}
-                style={{
-                    ...footerButton,
-                    flex: stacked ? undefined : 1,
-                }}
+                style={{ ...footerButton, flex: stacked ? undefined : 1 }}
                 textStyle={footerText}
             />
             <ActionButton
                 size="form"
                 label={label}
-                variant={destructive ? 'destructive' : 'primary'}
+                colorStyle="primary"
+                colorFamily={confirmationFamily}
                 disabled={busy}
                 busy={pending}
                 onPress={onSubmit}
-                style={{
-                    ...footerButton,
-                    flex: stacked ? undefined : 1.4,
-                    borderColor: busy
-                        ? colors.border.control
-                        : destructive
-                          ? colors.action.destructivePressed
-                          : colors.action.primaryPressed,
-                }}
+                style={{ ...footerButton, flex: stacked ? undefined : 1.4 }}
                 textStyle={footerText}
                 icon={(color) => (
                     <Ionicons
@@ -153,6 +145,7 @@ export default function TicketActionModal({
             title={title}
             onClose={onClose}
             busy={pending}
+            closeColorFamily="slate"
             titleStyle={{ ...DormlyTypography.body, fontWeight: '700' }}
             headerStyle={{ marginBottom: 8 }}
             headerLeading={
@@ -161,9 +154,7 @@ export default function TicketActionModal({
                         width: 32,
                         height: 32,
                         borderRadius: 12,
-                        backgroundColor: destructive
-                            ? colors.status.danger
-                            : colors.selection.background,
+                        backgroundColor: accent.background,
                         alignItems: 'center',
                         justifyContent: 'center',
                     }}
@@ -171,11 +162,7 @@ export default function TicketActionModal({
                     <Ionicons
                         name={icon}
                         size={20}
-                        color={
-                            destructive
-                                ? colors.status.onDanger
-                                : colors.action.primary
-                        }
+                        color={accent.iconColor}
                         accessible={false}
                     />
                 </View>
@@ -603,7 +590,8 @@ export function TicketStaffPicker({
             <ActionButton
                 size="compact"
                 label="Clear staff selection"
-                variant="ghost"
+                colorStyle="ghost"
+                colorFamily="slate"
                 onPress={() => onChange([])}
                 disabled={disabled}
                 textStyle={DormlyTypography.supporting}

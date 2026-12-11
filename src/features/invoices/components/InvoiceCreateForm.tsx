@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { formatVnd, serviceLabel } from '@/features/account/student-services.utils';
 import { invoiceDate } from '@/features/invoices/invoice-management.utils';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/forms/KeyboardAwareScrollView';
@@ -174,14 +174,22 @@ export default function InvoiceCreateForm({
                     />
                 </View>
             </View>
-            <LabeledButton size="form" layoutClassName="mt-4"
+            <LabeledButton
+                colorStyle="primary"
+                colorFamily="blue"
+                size="form"
+                layoutClassName="mt-4"
                 disabled={pending || !selectedAssignment}
                 onPress={onSubmit}
-                className="bg-blue-600 items-center"
+                className="items-center"
             >
-                <ButtonLabel className="text-white">
-                    {pending ? 'Generating...' : 'Create invoice'}
-                </ButtonLabel>
+                {({ label: renderLabel }) => (
+                    <>
+                        {renderLabel({
+                            children: pending ? 'Generating...' : 'Create invoice',
+                        })}
+                    </>
+                )}
             </LabeledButton>
         </View>
     );

@@ -1,5 +1,5 @@
 import { accountKeys } from '@/features/account/account.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -150,19 +150,21 @@ export default function ProfileScreen() {
                             </Text>
                         </View>
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="blue"
                             size="compact"
-                            className="flex-row items-center justify-center gap-2 border-blue-500"
+                            className="flex-row items-center justify-center gap-2"
                             onPress={handleOpenEdit}
                             disabled={userProfile.isLoading}
                         >
-                            <FontAwesome6
-                                name="pencil"
-                                size={16}
-                                color="#3b82f6"
-                            />
-                            <ButtonLabel className="text-blue-500">
-                                Edit
-                            </ButtonLabel>
+                            {({ label: renderLabel, icon: renderIcon }) => (
+                                <>
+                                    {renderIcon((color) => (
+                                        <FontAwesome6 name="pencil" size={16} color={color} />
+                                    ))}
+                                    {renderLabel({ children: <>Edit</> })}
+                                </>
+                            )}
                         </LabeledButton>
                     </View>
 
@@ -402,25 +404,35 @@ export default function ProfileScreen() {
                             </ActionRow>
                             <LabeledButton
                                 size="standard"
-                                activeOpacity={0.7}
+                                colorStyle="saturated"
+                                colorFamily="red"
                                 className="flex-row items-center"
                                 onPress={() => void signOut()}
                             >
-                                <View className="w-8 items-start justify-center">
-                                    <MaterialCommunityIcons
-                                        name="logout"
-                                        size={20}
-                                        color="red"
-                                    />
-                                </View>
-                                <ButtonLabel className="flex-1 text-red-500">
-                                    Log out
-                                </ButtonLabel>
-                                <Entypo
-                                    name="chevron-right"
-                                    size={20}
-                                    color="#EF4444"
-                                />
+                                {({ label: renderLabel, icon: renderIcon }) => (
+                                    <>
+                                        <View className="w-8 items-start justify-center">
+                                            {renderIcon((color) => (
+                                                <MaterialCommunityIcons
+                                                    name="logout"
+                                                    size={20}
+                                                    color={color}
+                                                />
+                                            ))}
+                                        </View>
+                                        {renderLabel({
+                                            className: 'flex-1',
+                                            children: <>Log out</>,
+                                        })}
+                                        {renderIcon((color) => (
+                                            <Entypo
+                                                name="chevron-right"
+                                                size={20}
+                                                color={color}
+                                            />
+                                        ))}
+                                    </>
+                                )}
                             </LabeledButton>
                         </View>
                     </SectionCard>

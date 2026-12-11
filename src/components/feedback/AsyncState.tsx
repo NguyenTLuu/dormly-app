@@ -106,10 +106,9 @@ function StateMessage({
                     size="standard"
                     label={action.label}
                     onPress={action.onPress}
-                    accessibilityLabel={
-                        action.accessibilityLabel ?? action.label
-                    }
-                    variant="outline"
+                    accessibilityLabel={action.accessibilityLabel ?? action.label}
+                    colorStyle="outline"
+                    colorFamily="blue"
                     disabled={action.disabled}
                     busy={action.busy}
                     style={{ alignSelf: 'flex-start', maxWidth: '100%' }}

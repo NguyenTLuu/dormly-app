@@ -3,14 +3,15 @@ import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope'
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 
 import { useAuth } from '@/providers/AuthProvider';
-import { ManagerHeader, SectionTitle } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
+import SectionTitle from '@/components/data-display/SectionTitle';
 import AdminNotificationComposer from '@/features/notifications/components/AdminNotificationComposer';
 import NotificationHistory from '@/features/notifications/components/NotificationHistory';
 import SectionCard from '@/components/ui/SectionCard';
 import ScrollHeaderFilters from '@/components/layout/header/ScrollHeaderFilters';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ManagementListTabs } from '@/components/manager-management/ManagementListControls';
+import { ManagementListTabs } from '@/components/forms/ManagementListControls';
 import {
     Keyboard,
     StatusBar,

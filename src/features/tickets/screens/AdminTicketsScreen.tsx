@@ -1,7 +1,7 @@
 import { ticketKeys } from '@/features/tickets/tickets.keys';
 import { queryScope } from '@/providers/queryScope';
 import { useAuth } from '@/providers/AuthProvider';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { FilterChip } from '@/components/forms/SelectionControls';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { HeaderLayout } from '@/components/layout/header/HeaderMotion';
@@ -11,7 +11,7 @@ import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import SlaReportButton from '@/features/tickets/components/ticket-metrics/SlaReportButton';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/forms/KeyboardAwareScrollView';
 import { getAdminTickets } from '@/features/tickets/operator-ticket.api';
-import { AdminHeader } from '@/components/admin';
+import AdminHeader from '@/components/layout/header/AdminHeader';
 import type {
     AdminTicket,
     AdminTicketPriority,
@@ -165,18 +165,24 @@ export default function AdminTicketsScreen() {
                             All tickets
                         </Text>
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="slate"
                             size="standard"
                             onPress={() => setFilterVisible(true)}
-                            className="flex-row items-center border-blue-200 bg-white "
+                            className="flex-row items-center"
                         >
-                            <Ionicons
-                                name="options-outline"
-                                size={17}
-                                color="#2563EB"
-                            />
-                            <ButtonLabel className="text-blue-600 ml-1">
-                                Filter
-                            </ButtonLabel>
+                            {({ label: renderLabel, icon: renderIcon }) => (
+                                <>
+                                    {renderIcon((color) => (
+                                        <Ionicons
+                                            name="options-outline"
+                                            size={17}
+                                            color={color}
+                                        />
+                                    ))}
+                                    {renderLabel({ className: 'ml-1', children: <>Filter</> })}
+                                </>
+                            )}
                         </LabeledButton>
                     </View>
                     <ScrollHeaderFilters>
@@ -299,14 +305,22 @@ function TicketCard({
             <Text className="text-amber-800 text-xs mt-3">
                 Priority: {ticket.priority}
             </Text>
-            <LabeledButton size="compact" layoutClassName="mt-3"
+            <LabeledButton
+                colorStyle="outline"
+                colorFamily="blue"
+                size="compact"
+                layoutClassName="mt-3"
                 onPress={onOpen}
-                className="border-slate-100 flex-row items-center justify-end"
+                className="flex-row items-center justify-end"
             >
-                <ButtonLabel className="text-blue-600">
-                    View details
-                </ButtonLabel>
-                <Ionicons name="chevron-forward" size={16} color="#2563EB" />
+                {({ label: renderLabel, icon: renderIcon }) => (
+                    <>
+                        {renderLabel({ children: <>View details</> })}
+                        {renderIcon((color) => (
+                            <Ionicons name="chevron-forward" size={16} color={color} />
+                        ))}
+                    </>
+                )}
             </LabeledButton>
         </View>
     );
@@ -414,13 +428,17 @@ function FilterModal({
                         selected={category}
                         onSelect={onCategoryChange}
                     />
-                    <LabeledButton size="form" layoutClassName="mt-5"
+                    <LabeledButton
+                        colorStyle="primary"
+                        colorFamily="blue"
+                        size="form"
+                        layoutClassName="mt-5"
                         onPress={onClose}
-                        className="bg-blue-600 items-center"
+                        className="items-center"
                     >
-                        <ButtonLabel className="text-white">
-                            Apply Filters
-                        </ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>{renderLabel({ children: <>Apply Filters</> })}</>
+                        )}
                     </LabeledButton>
                 </View>
             </View>

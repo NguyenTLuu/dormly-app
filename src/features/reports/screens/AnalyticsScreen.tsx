@@ -5,7 +5,7 @@ import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import { getOperationalInsights } from '@/features/reports/operational-insights.api';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import ReportSummaryContent from '@/features/reports/components/ReportSummaryContent';
 import RoomStatisticsContent from '@/features/reports/components/RoomStatisticsContent';
 import TicketStatisticsContent from '@/features/tickets/components/ticket-metrics/TicketStatisticsContent';
@@ -16,7 +16,7 @@ import { RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 
 type ViewMode = 'report' | 'rooms' | 'operations';
 
-export default function LiveAnalyticsScreen({ mode }: { mode: ViewMode }) {
+export default function AnalyticsScreen({ mode }: { mode: ViewMode }) {
     const scope = queryScope(useAuth().session);
     const router = useRouter();
     const query = useQuery({

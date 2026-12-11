@@ -1,5 +1,5 @@
 import { invoiceKeys } from '@/features/invoices/invoices.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import InvoicePaymentEvidence from '@/features/invoices/components/InvoicePaymentEvidence';
 import { invoicePaidTime } from '@/features/invoices/invoice-payment.utils';
 import { getMyInvoice } from '@/features/invoices/student-invoice.api';
@@ -113,20 +113,21 @@ export default function StudentInvoiceDetailScreen() {
                     </View>
                     {['UNPAID', 'OVERDUE'].includes(invoiceStatus(item)) && (
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="blue"
                             size="compact"
                             accessibilityRole="button"
                             onPress={() =>
                                 router.push({
-                                    pathname:
-                                        '/student/services/invoices/payment/[id]',
+                                    pathname: '/student/services/invoices/payment/[id]',
                                     params: { id: item.id },
                                 })
                             }
-                            className="bg-blue-50 items-center"
+                            className="items-center"
                         >
-                            <ButtonLabel className="text-blue-700">
-                                View payment demo
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>View payment demo</> })}</>
+                            )}
                         </LabeledButton>
                     )}
                     <InvoicePaymentEvidence invoice={item} />

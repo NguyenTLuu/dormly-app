@@ -53,6 +53,19 @@ export const incidentActionLabels = {
     LINK_TICKETS: 'Link tickets',
 } as const;
 
+export function incidentActionFamily(action?: keyof typeof incidentActionLabels) {
+    switch (action) {
+        case 'RESTORE':
+            return 'green';
+        case 'CANCEL':
+            return 'red';
+        case 'REOPEN':
+            return 'amber';
+        default:
+            return 'blue';
+    }
+}
+
 export function incidentStatusForAction(
     action: keyof typeof incidentActionLabels
 ) {

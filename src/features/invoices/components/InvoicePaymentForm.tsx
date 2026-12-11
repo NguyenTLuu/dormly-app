@@ -1,10 +1,10 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { recordInvoicePayment } from '@/features/invoices/invoice.api';
 import { useAuth } from '@/providers/AuthProvider';
 import {
     ManagementSheet,
     ManagementInput,
-} from '@/components/manager-management/ManagementFormControls';
+} from '@/components/forms/ManagementFormControls';
 import type { AdminInvoice, PaymentConfirmation } from '@/features/invoices/invoice.types';
 import { paymentInput } from '@/features/invoices/invoice-payment.utils';
 import { useMutation } from '@tanstack/react-query';
@@ -145,25 +145,33 @@ export default function InvoicePaymentForm({
                 </Text>
             )}
             <LabeledButton
+                colorStyle="primary"
+                colorFamily="green"
                 size="form"
                 accessibilityRole="button"
                 disabled={payment.isPending}
                 onPress={submit}
-                className="bg-blue-600 items-center"
+                className="items-center"
             >
-                <ButtonLabel className="text-white">
-                    {payment.isPending
-                        ? 'Recording…'
-                        : 'Confirm money received'}
-                </ButtonLabel>
+                {({ label: renderLabel }) => (
+                    <>
+                        {renderLabel({
+                            children: payment.isPending
+                                ? 'Recording…'
+                                : 'Confirm money received',
+                        })}
+                    </>
+                )}
             </LabeledButton>
             <LabeledButton
+                colorStyle="outline"
+                colorFamily="slate"
                 size="form"
                 disabled={payment.isPending}
                 onPress={onClose}
                 className="items-center"
             >
-                <ButtonLabel className="text-slate-600">Cancel</ButtonLabel>
+                {({ label: renderLabel }) => <>{renderLabel({ children: <>Cancel</> })}</>}
             </LabeledButton>
         </ManagementSheet>
     );

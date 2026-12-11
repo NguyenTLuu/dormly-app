@@ -71,7 +71,7 @@ function harness() {
         '@/components/ui/SemanticBadge': 'Badge',
         '@/features/notifications/components/NotificationPriorityBadge': 'Priority',
         '@/components/ui/SectionCard': 'Card',
-        '@/components/manager-management/ListRefreshButton': 'Refresh',
+        '@/components/layout/header/ListRefreshButton': 'Refresh',
         '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'ScrollView',
         },
@@ -81,10 +81,8 @@ function harness() {
             HeaderScrollView: 'HeaderScrollView',
         },
         '@/components/layout/header/ScrollHeaderFilters': 'ScrollHeaderFilters',
-        '@/components/manager-dashboard': {
-            ManagerHeader: 'Header',
-            SectionTitle: 'SectionTitle',
-        },
+        '@/components/layout/header/ManagerHeader': { __esModule: true, default: 'Header' },
+        '@/components/data-display/SectionTitle': { __esModule: true, default: 'SectionTitle' },
         '@/features/notifications/components/AdminNotificationComposer': 'Composer',
         '@/providers/AuthProvider': { useAuth: () => ({ hasRole: () => true }) },
         'expo-router': {
@@ -122,8 +120,8 @@ function harness() {
     const files = {
         './NotificationHistoryCard':
             'src/features/notifications/components/NotificationHistoryCard.tsx',
-        '@/components/manager-management/ManagementListControls':
-            'src/components/manager-management/ManagementListControls.tsx',
+        '@/components/forms/ManagementListControls':
+            'src/components/forms/ManagementListControls.tsx',
         '@/features/notifications/components/NotificationHistory':
             'src/features/notifications/components/NotificationHistory.tsx',
     };
@@ -241,7 +239,7 @@ test('Residents filter groups retain selections through collapse in compact and 
     for (const compact of [false, true]) {
         const h = harness(),
             { ManagementFilterPanel } = h.load(
-                'src/components/manager-management/ManagementListControls.tsx'
+                'src/components/forms/ManagementListControls.tsx'
             );
         const group = {
             id: 'channel',

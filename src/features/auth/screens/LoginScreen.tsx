@@ -1,5 +1,5 @@
 import { DormlyInput, DormlySpacing } from '@/theme/theme';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import AuthKeyboardLayout from '@/features/auth/components/AuthKeyboardLayout';
 import LogoImage from '@/components/ui/LogoImage';
 import { useLogin } from '@/features/auth/hooks/useLogin';
@@ -161,18 +161,21 @@ export default function Login() {
                     {/* Login button */}
                     <LabeledButton
                         size="form"
-                        activeOpacity={0.6}
+                        colorStyle="primary"
+                        colorFamily="blue"
                         onPress={handleLogin}
                         disabled={loginMutation.isPending}
-                        className={` items-center justify-center bg-[#1D63E0] ${
-                            loginMutation.isPending ? 'opacity-60' : ''
-                        }`}
+                        className="items-center justify-center"
                     >
-                        <ButtonLabel style={{ color: '#FFFFFF' }}>
-                            {loginMutation.isPending
-                                ? 'Signing in...'
-                                : 'Login'}
-                        </ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>
+                                {renderLabel({
+                                    children: loginMutation.isPending
+                                        ? 'Signing in...'
+                                        : 'Login',
+                                })}
+                            </>
+                        )}
                     </LabeledButton>
 
                     <View className="items-center mt-4">

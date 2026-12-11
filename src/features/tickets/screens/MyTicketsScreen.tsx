@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import OperationalSearchField from '@/components/OperationalSearchField';
 import { FilterChip } from '@/components/forms/SelectionControls';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
@@ -77,19 +77,21 @@ export default function MyTicketsScreen() {
                     ListHeaderComponent={
                         <View className="gap-3 mb-1">
                             <LabeledButton
+                                colorStyle="primary"
+                                colorFamily="blue"
                                 size="form"
                                 accessibilityRole="button"
-                                onPress={() =>
-                                    router.push(
-                                        '/student/requests/issue'
-                                    )
-                                }
-                                className="bg-blue-600 flex-row items-center justify-center gap-2"
+                                onPress={() => router.push('/student/requests/issue')}
+                                className="flex-row items-center justify-center gap-2"
                             >
-                                <Ionicons name="add" color="white" size={22} />
-                                <ButtonLabel className="text-white">
-                                    Create ticket
-                                </ButtonLabel>
+                                {({ label: renderLabel, icon: renderIcon }) => (
+                                    <>
+                                        {renderIcon((color) => (
+                                            <Ionicons name="add" color={color} size={22} />
+                                        ))}
+                                        {renderLabel({ children: <>Create ticket</> })}
+                                    </>
+                                )}
                             </LabeledButton>
                             <FeatureInfo>
                                 Open a ticket to read replies, send a message or

@@ -128,10 +128,8 @@ function harness({
         '@/providers/AuthProvider': {
             useAuth: () => ({ session: { userId: 'account-A' } }),
         },
-        '@/components/admin': {
-            AdminHeader: ({ rightAction }) =>
-                React.createElement('header', null, rightAction),
-        },
+        '@/components/layout/header/AdminHeader': { __esModule: true, default: ({ rightAction }) =>
+                React.createElement('header', null, rightAction) },
         '@/components/forms/FormSheet': {
             __esModule: true,
             default: (props) => {
@@ -164,7 +162,7 @@ function harness({
         'sonner-native': { toast: {} },
         '@/features/incidents/incident.api': {},
         '@/features/room-assignments/student-stay.api': {},
-        '@/components/manager-management/ManagementFormControls': {
+        '@/components/forms/ManagementFormControls': {
             ManagementChoice: control('div', 'label'),
         },
         '@/features/tickets/ticket-insights.api': { getMetricRecords: (...args) => args },

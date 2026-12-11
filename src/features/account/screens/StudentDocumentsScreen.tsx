@@ -1,5 +1,5 @@
 import { accountKeys } from '@/features/account/account.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -289,40 +289,54 @@ function DocumentUploadCard({
                         Last updated:{' '}
                         {serviceTime(document.updatedAt || document.createdAt)}
                     </Text>
-                    <LabeledButton size="compact" layoutClassName="mt-3"
+                    <LabeledButton
+                        colorStyle="outline"
+                        colorFamily="blue"
+                        size="compact"
+                        layoutClassName="mt-3"
                         accessibilityRole="button"
                         onPress={onView}
-                        className="bg-blue-50 items-center"
+                        className="items-center"
                     >
-                        <ButtonLabel className="text-blue-700">
-                            View submitted document
-                        </ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>{renderLabel({ children: <>View submitted document</> })}</>
+                        )}
                     </LabeledButton>
                 </>
             ) : null}
 
-            <LabeledButton size="form" layoutClassName="mt-4"
-                activeOpacity={0.75}
+            <LabeledButton
+                size="form"
+                layoutClassName="mt-4"
+                colorStyle="primary"
+                colorFamily="blue"
                 disabled={busy}
                 onPress={onUpload}
-                className={` items-center flex-row justify-center ${busy ? 'bg-blue-300' : 'bg-blue-600'}`}
+                className="items-center flex-row justify-center"
             >
-                {busy ? (
-                    <ActivityIndicator color="white" size="small" />
-                ) : (
-                    <Ionicons
-                        name="cloud-upload-outline"
-                        size={18}
-                        color="white"
-                    />
+                {({ label: renderLabel, icon: renderIcon }) => (
+                    <>
+                        {busy
+                            ? renderIcon((color) => (
+                                  <ActivityIndicator color={color} size="small" />
+                              ))
+                            : renderIcon((color) => (
+                                  <Ionicons
+                                      name="cloud-upload-outline"
+                                      size={18}
+                                      color={color}
+                                  />
+                              ))}
+                        {renderLabel({
+                            className: 'ml-2',
+                            children: busy
+                                ? 'Uploading...'
+                                : document
+                                  ? 'Replace document'
+                                  : 'Upload document',
+                        })}
+                    </>
                 )}
-                <ButtonLabel className="text-white ml-2">
-                    {busy
-                        ? 'Uploading...'
-                        : document
-                          ? 'Replace document'
-                          : 'Upload document'}
-                </ButtonLabel>
             </LabeledButton>
         </View>
     );

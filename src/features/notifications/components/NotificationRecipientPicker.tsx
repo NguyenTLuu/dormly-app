@@ -244,7 +244,8 @@ export default function NotificationRecipientPicker({
                 <ActionButton
                     size="standard"
                     label="Could not load recipients. Tap to retry."
-                    variant="ghost"
+                    colorStyle="outline"
+                    colorFamily="blue"
                     onPress={audience.refresh}
                     disabled={disabled}
                     textStyle={type.supporting}

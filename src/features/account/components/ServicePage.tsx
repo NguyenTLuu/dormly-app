@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { FilterChip } from '@/components/forms/SelectionControls';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import ScrollHeaderFilters from '@/components/layout/header/ScrollHeaderFilters';
@@ -98,12 +98,17 @@ export function ServiceState({
                 <Text className="text-slate-600 leading-5">{message}</Text>
             ) : null}
             {retry ? (
-                <LabeledButton size="standard" layoutClassName="self-start"
+                <LabeledButton
+                    colorStyle="outline"
+                    colorFamily="blue"
+                    size="standard"
+                    layoutClassName="self-start"
                     accessibilityRole="button"
                     onPress={retry}
-                    className="bg-blue-600"
                 >
-                    <ButtonLabel className="text-white">Try again</ButtonLabel>
+                    {({ label: renderLabel }) => (
+                        <>{renderLabel({ children: <>Try again</> })}</>
+                    )}
                 </LabeledButton>
             ) : null}
         </View>

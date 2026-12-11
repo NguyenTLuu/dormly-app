@@ -1,5 +1,5 @@
-import LiveAnalyticsScreen from '@/features/reports/screens/AnalyticsScreen';
+import AnalyticsScreen from '@/features/reports/screens/AnalyticsScreen';
 
 export default function TicketStatisticsScreen() {
-    return <LiveAnalyticsScreen mode="operations" />;
+    return <AnalyticsScreen mode="operations" />;
 }

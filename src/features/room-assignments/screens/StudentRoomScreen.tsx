@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -81,18 +81,21 @@ export default function RoomScreen() {
                                         Block {roomOverview?.block ?? '-'}
                                     </Text>
                                 </View>
-                                <LabeledButton size="standard" layoutClassName="self-center"
-                                    activeOpacity={0.75}
-                                    onPress={() =>
-                                        router.push(
-                                            '/student/requests/contract'
-                                        )
-                                    }
-                                    className="justify-center items-center flex-row border-blue-500 "
+                                <LabeledButton
+                                    size="standard"
+                                    layoutClassName="self-center"
+                                    colorStyle="outline"
+                                    colorFamily="blue"
+                                    onPress={() => router.push('/student/requests/contract')}
+                                    className="justify-center items-center flex-row"
                                 >
-                                    <ButtonLabel className="text-blue-600">
-                                        Stay &amp; contract
-                                    </ButtonLabel>
+                                    {({ label: renderLabel }) => (
+                                        <>
+                                            {renderLabel({
+                                                children: <>Stay &amp; contract</>,
+                                            })}
+                                        </>
+                                    )}
                                 </LabeledButton>
                             </View>
                         </View>
@@ -137,18 +140,17 @@ export default function RoomScreen() {
                                         Billing
                                     </Text>
                                     <LabeledButton
+                                        colorStyle="outline"
+                                        colorFamily="blue"
                                         size="standard"
                                         accessibilityRole="button"
                                         onPress={() =>
-                                            router.push(
-                                                '/student/services/invoices'
-                                            )
+                                            router.push('/student/services/invoices')
                                         }
-                                        className=""
                                     >
-                                        <ButtonLabel className="text-blue-700">
-                                            My invoices
-                                        </ButtonLabel>
+                                        {({ label: renderLabel }) => (
+                                            <>{renderLabel({ children: <>My invoices</> })}</>
+                                        )}
                                     </LabeledButton>
                                 </View>
                             </View>
@@ -174,22 +176,27 @@ export default function RoomScreen() {
                                 </Text>
                             </View>
                         </View>
-                        <LabeledButton size="standard" layoutClassName="mt-4"
-                            activeOpacity={0.75}
-                            onPress={() =>
-                                router.push('/student/requests/issue')
-                            }
-                            className=" bg-orange-50 border-orange-100 flex-row items-center justify-center"
+                        <LabeledButton
+                            size="standard"
+                            layoutClassName="mt-4"
+                            colorStyle="outline"
+                            colorFamily="amber"
+                            onPress={() => router.push('/student/requests/issue')}
+                            className="flex-row items-center justify-center"
                         >
-                            <ButtonLabel className="text-orange-700">
-                                Choose ticket category
-                            </ButtonLabel>
-                            <Ionicons
-                                name="arrow-forward"
-                                size={17}
-                                color="#C2410C"
-                                style={{ marginLeft: 8 }}
-                            />
+                            {({ label: renderLabel, icon: renderIcon }) => (
+                                <>
+                                    {renderLabel({ children: <>Choose ticket category</> })}
+                                    {renderIcon((color) => (
+                                        <Ionicons
+                                            name="arrow-forward"
+                                            size={17}
+                                            color={color}
+                                            style={{ marginLeft: 8 }}
+                                        />
+                                    ))}
+                                </>
+                            )}
                         </LabeledButton>
                     </SectionCard>
 

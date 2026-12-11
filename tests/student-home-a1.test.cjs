@@ -71,6 +71,7 @@ function home({
         },
         '@/theme/theme': {
             ...tokens,
+            resolveButtonColors: require('../src/theme/button-colors.ts').resolveButtonColors,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
         'react-native': {
@@ -245,7 +246,7 @@ test('A1 preserves all six ordered shortcuts and their actual destinations inclu
         '/student/services/announcements',
         '/student/account/academic',
     ]);
-    const { dormitoryHotline } = state.load('src/data/student-requests.ts');
+    const { dormitoryHotline } = state.load('src/features/dashboard/dormitory-hotline.ts');
     assert.equal(state.calls[5], `tel:${dormitoryHotline.replace(/\s/g, '')}`);
 });
 

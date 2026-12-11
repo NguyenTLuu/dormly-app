@@ -14,7 +14,7 @@ import {
     View,
     useWindowDimensions,
 } from 'react-native';
-import { FactDivider, RoomDetailFact } from '@/features/rooms/components/RoomDetailContent';
+import { FactDivider, DetailFact } from '@/components/data-display/DetailFacts';
 import LocationDeleteButton from '@/features/buildings/components/LocationDeleteButton';
 
 const body = { fontSize: 13, lineHeight: 18 } as const;
@@ -188,13 +188,13 @@ export default function LocationDetailContent({
                 <View
                     style={{ flexDirection: stack ? 'column' : 'row', gap: 12 }}
                 >
-                    <RoomDetailFact
+                    <DetailFact
                         icon={locationIcon(kind)}
                         label="Location type"
                         value={type?.name || 'Unknown'}
                     />
                     <FactDivider stacked={stack} />
-                    <RoomDetailFact
+                    <DetailFact
                         icon="male-female-outline"
                         label="Gender policy"
                         value={genderLabel}
@@ -233,7 +233,8 @@ export default function LocationDetailContent({
                         <ActionButton
                             size={useFormActions ? 'form' : 'compact'}
                             label="Edit location"
-                            variant="secondary"
+                            colorStyle="outline"
+                            colorFamily="blue"
                             onPress={onEdit}
                             textStyle={body}
                             style={{ flex: 1 }}
@@ -257,7 +258,8 @@ export default function LocationDetailContent({
                             <ActionButton
                                 size="compact"
                                 label="Delete location"
-                                variant="destructive"
+                                colorStyle="saturated"
+                                colorFamily="red"
                                 disabled={!canDelete}
                                 onPress={onDelete}
                                 textStyle={body}

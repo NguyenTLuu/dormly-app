@@ -10,8 +10,8 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import ActionButton from '@/components/ui/ActionButton';
 import FormField from '@/components/forms/FormField';
-import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
-import { ManagementFilterPanel } from '@/components/manager-management/ManagementListControls';
+import ListRefreshButton from '@/components/layout/header/ListRefreshButton';
+import { ManagementFilterPanel } from '@/components/forms/ManagementListControls';
 import {
     DormlyColors as colors,
     DormlyTypography as type,
@@ -74,6 +74,8 @@ export default function NotificationHistory({
                         ]}
                     />
                     <ActionButton
+                        colorStyle="primary"
+                        colorFamily="blue"
                         size="form"
                         label="Apply"
                         onPress={() => setRecipient(recipientInput.trim())}
@@ -178,7 +180,8 @@ export default function NotificationHistory({
                                 ? 'Could not refresh history. Showing previous records. Retry'
                                 : 'Could not load history. Retry'
                         }
-                        variant="ghost"
+                        colorStyle="outline"
+                        colorFamily="blue"
                         onPress={() => void logs.refetch()}
                         textStyle={historyTypography.caption}
                     />

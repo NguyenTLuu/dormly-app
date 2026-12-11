@@ -1,15 +1,9 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { DormlyShadow } from '@/theme/theme';
 import type { ResidentDocumentItem, ResidentUser } from '@/features/residents/manager-resident.types';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 import { normalizeRole, formatLabel, formatDate } from '@/features/residents/resident-directory.utils';
-
-const actionColors = {
-    danger: { backgroundColor: '#FEF2F2', borderColor: '#FECACA', color: '#B91C1C' },
-    success: { backgroundColor: '#DCFCE7', borderColor: '#86EFAC', color: '#166534' },
-    info: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', color: '#1D4ED8' },
-} as const;
 
 export function AccountCard({
     user,
@@ -28,10 +22,6 @@ export function AccountCard({
     const status = user.isActive
         ? accountPalette('ACTIVE')
         : accountPalette('INACTIVE');
-    const { color: toggleColor, ...toggleSurface } = user.isActive
-        ? actionColors.danger
-        : actionColors.success;
-    const { color: infoColor, ...infoSurface } = actionColors.info;
     const showProfile = user.roles.map(normalizeRole).includes('USER');
     return (
         <View
@@ -83,14 +73,19 @@ export function AccountCard({
                 </Text>
                 {onToggle ? (
                     <LabeledButton
+                        colorStyle="saturated"
+                        colorFamily={user.isActive ? 'red' : 'green'}
                         size="standard"
                         disabled={busy}
                         onPress={onToggle}
-                        style={[toggleSurface, busy && { opacity: 0.5 }]}
                     >
-                        <ButtonLabel style={{ color: toggleColor }}>
-                            {user.isActive ? 'Deactivate' : 'Activate'}
-                        </ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>
+                                {renderLabel({
+                                    children: user.isActive ? 'Deactivate' : 'Activate',
+                                })}
+                            </>
+                        )}
                     </LabeledButton>
                 ) : null}
             </View>
@@ -100,34 +95,42 @@ export function AccountCard({
                         <LabeledButton
                             size="standard"
                             accessibilityLabel={`Edit roles for ${user.fullName || user.email}`}
-                            activeOpacity={0.7}
+                            colorStyle="outline"
+                            colorFamily="blue"
                             onPress={onEditRoles}
                             style={{
                                 flex: 1,
                                 flexDirection: 'row',
                                 justifyContent: 'center',
                                 gap: 6,
-                                borderColor: infoSurface.borderColor,
                             }}
                         >
-                            <Ionicons
-                                name="shield-checkmark-outline"
-                                size={18}
-                                color={infoColor}
-                                accessible={false}
-                            />
-                            <ButtonLabel style={{ color: infoColor }}>Edit roles</ButtonLabel>
+                            {({ label: renderLabel, icon: renderIcon }) => (
+                                <>
+                                    {renderIcon((color) => (
+                                        <Ionicons
+                                            name="shield-checkmark-outline"
+                                            size={18}
+                                            color={color}
+                                            accessible={false}
+                                        />
+                                    ))}
+                                    {renderLabel({ children: <>Edit roles</> })}
+                                </>
+                            )}
                         </LabeledButton>
                     ) : null}
                     {showProfile ? (
                         <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="blue"
                             size="standard"
                             onPress={onOpen}
-                            style={{ ...infoSurface, flex: 1 }}
+                            style={{ flex: 1 }}
                         >
-                            <ButtonLabel style={{ color: infoColor }}>
-                                View resident profile
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>View resident profile</> })}</>
+                            )}
                         </LabeledButton>
                     ) : null}
                 </View>
@@ -152,9 +155,6 @@ export function DocumentCard({
     onReject: () => void;
 }) {
     const status = documentStatusPalette(document.status);
-    const { color: infoColor, ...infoSurface } = actionColors.info;
-    const { color: rejectColor, ...rejectSurface } = actionColors.danger;
-    const { color: approveColor, ...approveSurface } = actionColors.success;
     const reviewDisabled = busy || !reviewed;
     return (
         <View
@@ -183,13 +183,30 @@ export function DocumentCard({
                 <View className="ml-2 max-w-[48%] items-end gap-1">
                     <Badge label={formatLabel(document.status)} palette={status} />
                     <LabeledButton
+                        colorStyle="outline"
+                        colorFamily="blue"
                         size="compact"
                         onPress={onView}
                         accessibilityLabel={`View ${formatLabel(document.documentType)} for ${document.residentName}`}
-                        style={{ ...infoSurface, alignSelf: 'flex-end', flexDirection: 'row', gap: 6 }}
+                        style={{
+                            alignSelf: 'flex-end',
+                            flexDirection: 'row',
+                            gap: 6,
+                        }}
                     >
-                        <Ionicons name="eye-outline" size={18} color={infoColor} accessible={false} />
-                        <ButtonLabel style={{ color: infoColor }}>View file</ButtonLabel>
+                        {({ label: renderLabel, icon: renderIcon }) => (
+                            <>
+                                {renderIcon((color) => (
+                                    <Ionicons
+                                        name="eye-outline"
+                                        size={18}
+                                        color={color}
+                                        accessible={false}
+                                    />
+                                ))}
+                                {renderLabel({ children: <>View file</> })}
+                            </>
+                        )}
                     </LabeledButton>
                 </View>
             </View>
@@ -212,24 +229,26 @@ export function DocumentCard({
                 {document.status === 'PENDING' ? (
                     <View className="flex-row gap-2">
                         <LabeledButton
+                            colorStyle="saturated"
+                            colorFamily="red"
                             size="standard"
                             disabled={reviewDisabled}
                             onPress={onReject}
-                            style={[rejectSurface, reviewDisabled && { opacity: 0.5 }]}
                         >
-                            <ButtonLabel style={{ color: rejectColor }}>
-                                Reject
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>Reject</> })}</>
+                            )}
                         </LabeledButton>
                         <LabeledButton
+                            colorStyle="saturated"
+                            colorFamily="green"
                             size="standard"
                             disabled={reviewDisabled}
                             onPress={onApprove}
-                            style={[approveSurface, reviewDisabled && { opacity: 0.5 }]}
                         >
-                            <ButtonLabel style={{ color: approveColor }}>
-                                Approve
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>Approve</> })}</>
+                            )}
                         </LabeledButton>
                     </View>
                 ) : null}

@@ -25,7 +25,7 @@ import {
     ManagementChoice,
     ManagementInput,
     ManagementSheet,
-} from '@/components/manager-management/ManagementFormControls';
+} from '@/components/forms/ManagementFormControls';
 import { roomAssignmentFailure } from '@/features/rooms/components/managementError';
 import {
     editorBody,
@@ -366,6 +366,7 @@ export default function RoomAssignmentEditor({
                     residentDetail ? 'Assign / change room' : 'Assign resident'
                 }
                 icon="person-add-outline"
+                useButtonPalette={!residentDetail}
                 onClose={onClose}
                 busy={mutation.isPending}
                 action={{
@@ -455,6 +456,7 @@ export default function RoomAssignmentEditor({
             {feedback}
             {optionalFields}
             <ManagementButton
+                colorFamily="blue"
                 label={
                     mutation.isPending
                         ? 'Assigning...'

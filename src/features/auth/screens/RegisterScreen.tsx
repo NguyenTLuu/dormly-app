@@ -1,5 +1,5 @@
 import { DormlyInput } from '@/theme/theme';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { registerStudentApi, requestRegistrationCode } from '@/features/auth/auth.api';
 import AuthKeyboardLayout from '@/features/auth/components/AuthKeyboardLayout';
 import LogoImage from '@/components/ui/LogoImage';
@@ -222,17 +222,29 @@ export default function RegisterStudentAccount() {
                         />
                         <LabeledButton
                             size="standard"
-                            activeOpacity={0.75}
+                            colorStyle="primary"
+                            colorFamily="blue"
                             onPress={handleRequestCode}
                             disabled={isBusy}
-                            className={` items-center flex-row justify-center ${
-                                isBusy ? 'bg-blue-300' : 'bg-blue-600'
-                            }`}
+                            className="items-center flex-row justify-center"
                         >
-                            <Ionicons name="paper-plane-outline" size={17} color="white" />
-                            <ButtonLabel className="text-white ml-2">
-                                {isSendingCode ? 'Sending code...' : 'Send verification code'}
-                            </ButtonLabel>
+                            {({ label: renderLabel, icon: renderIcon }) => (
+                                <>
+                                    {renderIcon((color) => (
+                                        <Ionicons
+                                            name="paper-plane-outline"
+                                            size={17}
+                                            color={color}
+                                        />
+                                    ))}
+                                    {renderLabel({
+                                        className: 'ml-2',
+                                        children: isSendingCode
+                                            ? 'Sending code...'
+                                            : 'Send verification code',
+                                    })}
+                                </>
+                            )}
                         </LabeledButton>
                         <Field
                             inputRef={codeInputRef}
@@ -301,17 +313,24 @@ export default function RegisterStudentAccount() {
                         />
                     </FormSection>
 
-                    <LabeledButton size="form" layoutClassName="mt-1"
-                        activeOpacity={0.7}
+                    <LabeledButton
+                        size="form"
+                        layoutClassName="mt-1"
+                        colorStyle="primary"
+                        colorFamily="blue"
                         onPress={handleSubmit}
                         disabled={isBusy}
-                        className={` justify-center items-center ${
-                            isBusy ? 'bg-blue-300' : 'bg-[#1D63E0]'
-                        }`}
+                        className="justify-center items-center"
                     >
-                        <ButtonLabel className="text-white">
-                            {isSubmitting ? 'Submitting application...' : 'Submit registration'}
-                        </ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>
+                                {renderLabel({
+                                    children: isSubmitting
+                                        ? 'Submitting application...'
+                                        : 'Submit registration',
+                                })}
+                            </>
+                        )}
                     </LabeledButton>
 
                     <Link href="/login" asChild>

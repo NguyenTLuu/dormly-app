@@ -13,7 +13,7 @@ function load(file, mocks = {}) {
         vm.runInNewContext(source, { module, exports: module.exports, FormData, Blob, fetch: async () => ({ok: true, blob: async () => new Blob(['evidence'], {type: 'image/png'})}), require(name) {
             if (name in mocks) return mocks[name];
             if (name === '@/components/forms/FormSheet') return {__esModule: true, default: ({title, children, footer}) => React.createElement('section', {'data-modal': title}, children, footer)};
-            if (name === '@/components/ui/ActionButton') return {__esModule: true, LabeledButton: function LabeledButton({onPress, children, disabled}) { return React.createElement('button', {onClick: onPress, disabled}, children); }, ButtonLabel: ({children}) => children, default: ({label, onPress, disabled}) => React.createElement('button', {onClick: onPress, disabled}, label)};
+            if (name === '@/components/ui/ActionButton') return {__esModule: true, LabeledButton: function LabeledButton({onPress, children, disabled}) { return React.createElement('button', {onClick: onPress, disabled}, require('./helpers/labeled-button-mock.cjs').labeledChildren(children, React.Fragment)); }, ButtonLabel: ({children}) => children, default: ({label, onPress, disabled}) => React.createElement('button', {onClick: onPress, disabled}, label)};
             if (name === '@/components/forms/FormField') return {__esModule: true, default: ({label, value}) => React.createElement('label', null, label, React.createElement('textarea', {value, readOnly: true}))};
 
             if (name === '@expo/vector-icons') return {Ionicons: () => null};
@@ -178,7 +178,7 @@ test('invoice 409 refreshes evidence and closes the form; mutation has no automa
     let mutation, refreshed = 0, closed = 0;
     const {default: Form} = load('src/features/invoices/components/InvoicePaymentForm.tsx', {
         '@/features/invoices/invoice.api': {}, '@/providers/AuthProvider': {useAuth: () => ({hasRole: () => true})},
-        '@/components/manager-management/ManagementFormControls': {ManagementSheet: Box, ManagementInput: () => null},
+        '@/components/forms/ManagementFormControls': {ManagementSheet: Box, ManagementInput: () => null},
         '@tanstack/react-query': {useMutation: options => {mutation = options; return {isPending: false};}},
         'react-native': native, 'sonner-native': {toast: {error() {}, success() {}}},
     });
@@ -205,7 +205,7 @@ test('actual timeout recovery replays the original command even after a backgrou
     });
     let value = {...ticket('CONFIRM'), status: 'RESOLVED'};
     function render() {cursor = 0; return Panel({ticket: value, reporter: true, onChanged: async () => {changed++;}});}
-    function text(element) { if (typeof element === 'string') return element; if (!element?.props) return ''; return [element.props.children].flat(Infinity).map(text).join(''); }
+    function text(element) { if (typeof element === 'string') return element; if (!element?.props) return ''; return [require('./helpers/labeled-button-mock.cjs').labeledChildren(element.props.children)].flat(Infinity).map(text).join(''); }
     function button(element, label) {
         if (!element?.props) return undefined;
         if ((element.type === 'Button' || element.type?.name === 'LabeledButton') && text(element) === label) return element;
@@ -273,7 +273,7 @@ test('manager actions open a modal, submit through the same command path, and ke
     const nodes = node => {
         if (!React.isValidElement(node)) return [];
         if (node.type?.name === 'TicketWorkflowFields') return nodes(node.type(node.props));
-        return [node, ...React.Children.toArray(node.props.children).flatMap(nodes)];
+        return [node, ...React.Children.toArray(require('./helpers/labeled-button-mock.cjs').labeledChildren(node.props.children)).flatMap(nodes)];
     };
     assert.ok(!nodes(render()).some(n => n.type?.name === 'TicketActionModal'));
     nodes(render()).find(n => n.type === 'Button' && n.props.accessibilityRole === 'button').props.onPress();

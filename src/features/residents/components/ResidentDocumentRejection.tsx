@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/forms/KeyboardAwareScrollView';
 import type { ResidentDocumentItem } from '@/features/residents/manager-resident.types';
 import { useState } from 'react';
@@ -45,26 +45,36 @@ export function RejectDocumentModal({
                         textAlignVertical="top"
                     />
                     <View className="flex-row gap-3 mt-4">
-                        <LabeledButton size="form" layoutClassName="flex-1"
+                        <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="slate"
+                            size="form"
+                            layoutClassName="flex-1"
                             onPress={() => {
                                 setReason('');
                                 onClose();
                             }}
-                            className=" border-slate-200 items-center"
+                            className="items-center"
                         >
-                            <ButtonLabel className="text-slate-600">
-                                Cancel
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>Cancel</> })}</>
+                            )}
                         </LabeledButton>
-                        <LabeledButton size="standard" layoutClassName="flex-1"
+                        <LabeledButton
+                            colorStyle="primary"
+                            colorFamily="red"
+                            size="standard"
+                            layoutClassName="flex-1"
                             disabled={busy || !reason.trim()}
                             onPress={() => {
                                 onConfirm(reason.trim());
                                 setReason('');
                             }}
-                            className=" bg-red-600 items-center"
+                            className="items-center"
                         >
-                            <ButtonLabel className="text-white">Reject</ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>Reject</> })}</>
+                            )}
                         </LabeledButton>
                     </View>
                 </ScrollView>

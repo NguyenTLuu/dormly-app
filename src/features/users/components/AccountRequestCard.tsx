@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import type { InactiveResidentAccount } from '@/features/users/account-activation.api';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
@@ -59,25 +59,32 @@ export default function AccountRequestCard({
                 </View>
             </View>
 
-            <LabeledButton size="compact" layoutClassName="mt-3"
+            <LabeledButton
+                colorStyle="outline"
+                colorFamily="blue"
+                size="compact"
+                layoutClassName="mt-3"
                 onPress={onOpenProfile}
                 accessibilityRole="button"
-                className="bg-blue-50 items-center"
+                className="items-center"
             >
-                <ButtonLabel className="text-blue-700">
-                    View profile and documents
-                </ButtonLabel>
+                {({ label: renderLabel }) => (
+                    <>{renderLabel({ children: <>View profile and documents</> })}</>
+                )}
             </LabeledButton>
 
-            <LabeledButton size="form" layoutClassName="mt-3"
-                activeOpacity={0.8}
+            <LabeledButton
+                size="form"
+                layoutClassName="mt-3"
+                colorStyle="saturated"
+                colorFamily="green"
                 disabled={busy}
                 onPress={() => onActivate(request)}
-                className={`bg-[#DCFCE7] items-center ${busy ? 'opacity-50' : ''}`}
+                className="items-center"
             >
-                <ButtonLabel className="text-[#16A34A]">
-                    Activate account
-                </ButtonLabel>
+                {({ label: renderLabel }) => (
+                    <>{renderLabel({ children: <>Activate account</> })}</>
+                )}
             </LabeledButton>
         </View>
     );

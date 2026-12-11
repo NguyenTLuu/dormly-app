@@ -14,7 +14,7 @@ import {
     getAdminInvoices,
     getInvoiceAssignmentOptions,
 } from '@/features/invoices/invoice.api';
-import { AdminHeader } from '@/components/admin';
+import AdminHeader from '@/components/layout/header/AdminHeader';
 import InvoiceCreateForm from '@/features/invoices/components/InvoiceCreateForm';
 import {
     InvoiceFilters,

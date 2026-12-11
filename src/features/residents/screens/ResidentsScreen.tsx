@@ -12,7 +12,7 @@ import { HeaderLayout } from '@/components/layout/header/HeaderMotion';
 import ScrollHeaderControls from '@/components/layout/header/ScrollHeaderControls';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
-import { ManagementFilterPanel } from '@/components/manager-management/ManagementListControls';
+import { ManagementFilterPanel } from '@/components/forms/ManagementListControls';
 import { useAuth } from '@/providers/AuthProvider';
 import { accessError } from '@/features/rooms/components/managementError';
 import ResidentAccountEditor from '@/features/residents/components/ResidentAccountEditor';
@@ -24,7 +24,7 @@ import {
     toggleResidentAccount,
     updateResidentDocumentStatus,
 } from '@/features/residents/manager-resident.api';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import ResidentDocumentPreview from '@/features/residents/components/ResidentDocumentPreview';
 import type {
     ResidentDocumentItem,

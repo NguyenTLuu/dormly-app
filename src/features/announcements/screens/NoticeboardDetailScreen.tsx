@@ -1,6 +1,6 @@
 import { matchesStudentService } from '@/features/account/account.keys';
 import { announcementKeys } from '@/features/announcements/announcements.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -8,7 +8,7 @@ import { deleteAdminAnnouncement } from '@/features/announcements/announcement.a
 import { getPublicAnnouncement } from '@/features/announcements/student-announcement.api';
 import { useAuth } from '@/providers/AuthProvider';
 import FeatureInfo from '@/components/feedback/FeatureInfo';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import NotificationPriorityBadge from '@/features/notifications/components/NotificationPriorityBadge';
 import { ServiceState } from '@/features/account/components/ServicePage';
 import { useRefreshNoticeboard } from '@/features/announcements/hooks/useNoticeboard';
@@ -176,15 +176,21 @@ export default function NoticeboardDetailScreen() {
                                         unaffected.
                                     </FeatureInfo>
                                     <LabeledButton
-                                        size="compact"
+                                        colorStyle="saturated"
+                                        colorFamily="red"
+                                        size="form"
                                         accessibilityRole="button"
                                         disabled={remove.isPending}
                                         onPress={() => setConfirmDelete(true)}
-                                        className="bg-red-50 border-red-200 items-center"
+                                        className="items-center"
                                     >
-                                        <ButtonLabel className="text-red-700">
-                                            Delete announcement
-                                        </ButtonLabel>
+                                        {({ label: renderLabel }) => (
+                                            <>
+                                                {renderLabel({
+                                                    children: <>Delete announcement</>,
+                                                })}
+                                            </>
+                                        )}
                                     </LabeledButton>
                                 </>
                             ) : (
@@ -215,33 +221,42 @@ export default function NoticeboardDetailScreen() {
                                 noticeboard for everyone. This cannot be undone.
                             </Text>
                             <View className="flex-row gap-3">
-                                <LabeledButton size="form" layoutClassName="flex-1"
+                                <LabeledButton
+                                    colorStyle="outline"
+                                    colorFamily="slate"
+                                    size="form"
+                                    layoutClassName="flex-1"
                                     accessibilityRole="button"
                                     disabled={remove.isPending}
                                     onPress={() => setConfirmDelete(false)}
-                                    className=" border-slate-200 items-center"
+                                    className="items-center"
                                 >
-                                    <ButtonLabel className="text-slate-700">
-                                        Cancel
-                                    </ButtonLabel>
+                                    {({ label: renderLabel }) => (
+                                        <>{renderLabel({ children: <>Cancel</> })}</>
+                                    )}
                                 </LabeledButton>
-                                <LabeledButton size="compact" layoutClassName="flex-1"
+                                <LabeledButton
+                                    colorStyle="primary"
+                                    colorFamily="red"
+                                    size="form"
+                                    layoutClassName="flex-1"
                                     accessibilityRole="button"
                                     disabled={remove.isPending}
                                     onPress={() => {
-                                        if (
-                                            hasRole('ADMIN') &&
-                                            !remove.isPending
-                                        )
+                                        if (hasRole('ADMIN') && !remove.isPending)
                                             remove.mutate();
                                     }}
-                                    className=" bg-red-600 items-center"
+                                    className="items-center"
                                 >
-                                    <ButtonLabel className="text-white">
-                                        {remove.isPending
-                                            ? 'Deleting...'
-                                            : 'Delete'}
-                                    </ButtonLabel>
+                                    {({ label: renderLabel }) => (
+                                        <>
+                                            {renderLabel({
+                                                children: remove.isPending
+                                                    ? 'Deleting...'
+                                                    : 'Delete',
+                                            })}
+                                        </>
+                                    )}
                                 </LabeledButton>
                             </View>
                         </View>

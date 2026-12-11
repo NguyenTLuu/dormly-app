@@ -1,6 +1,6 @@
 import { ticketKeys } from '@/features/tickets/tickets.keys';
 import { queryScope } from '@/providers/queryScope';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { getAdminUsers } from '@/features/users/admin-user.api';
 import {
     executeTicketCommand,
@@ -24,7 +24,25 @@ import { toast } from 'sonner-native';
 import { Ionicons } from '@expo/vector-icons';
 import TicketActionModal from './TicketActionModal';
 import { TicketWorkflowFields } from './TicketWorkflowFields';
-import { DormlyShadow, DormlyColors as colors, DormlyTypography } from '@/theme/theme';
+import { DormlyShadow, DormlyColors as colors, DormlyTypography, type ButtonColorFamily } from '@/theme/theme';
+
+function ticketConfirmationFamily(action: TicketAction | null, decision: 'APPROVE' | 'REJECT'): ButtonColorFamily {
+    switch (action) {
+        case 'RESOLVE':
+        case 'CONFIRM':
+            return 'green';
+        case 'REJECT':
+        case 'ADMIN_CLOSE':
+            return 'red';
+        case 'REQUEST_REWORK':
+        case 'REQUEST_REOPEN':
+            return 'amber';
+        case 'REVIEW_REOPEN':
+            return decision === 'APPROVE' ? 'green' : 'red';
+        default:
+            return 'blue';
+    }
+}
 
 const labels: Partial<Record<TicketAction, string>> = {
     CLAIM: 'Claim ticket',
@@ -90,6 +108,8 @@ export default function TicketWorkflowPanel({
     const [files, setFiles] = useState<TicketAttachment[]>([]);
     const [formError, setFormError] = useState('');
     const previous = useRef<TicketCommand | null>(null);
+    const [previousColor, setPreviousColor] = useState<ButtonColorFamily>('blue');
+    const confirmationFamily = ticketConfirmationFamily(action, decision);
     const sending = useRef(false);
     const actorActions: TicketAction[] = reporter
         ? ['CONFIRM', 'REQUEST_REWORK', 'REQUEST_REOPEN']
@@ -238,6 +258,7 @@ export default function TicketWorkflowPanel({
             });
             const command = prepareTicketCommand(draft, previous.current);
             previous.current = command;
+            setPreviousColor(confirmationFamily);
             sending.current = true;
             mutation.mutate(command);
         } catch (error) {
@@ -261,16 +282,21 @@ export default function TicketWorkflowPanel({
             </Text>
             {presentation !== 'manager' || !action ? (
                 <LabeledButton
+                    colorStyle="primary"
+                    colorFamily={previousColor}
                     size="standard"
                     disabled={mutation.isPending}
                     onPress={retryPrevious}
-                    className="bg-blue-600"
                 >
-                    <ButtonLabel className="text-white">
-                        {mutation.isPending
-                            ? 'Checking�'
-                            : 'Retry previous submission'}
-                    </ButtonLabel>
+                    {({ label: renderLabel }) => (
+                        <>
+                            {renderLabel({
+                                children: mutation.isPending
+                                    ? 'Checking�'
+                                    : 'Retry previous submission',
+                            })}
+                        </>
+                    )}
                 </LabeledButton>
             ) : null}
         </View>
@@ -547,28 +573,38 @@ export default function TicketWorkflowPanel({
                     </Text>
                     {formFields}
                     <LabeledButton
+                        colorStyle="primary"
+                        colorFamily={confirmationFamily}
                         size="form"
                         accessibilityRole="button"
                         disabled={busy}
                         onPress={submit}
-                        className="bg-blue-600 items-center"
+                        className="items-center"
                     >
-                        <ButtonLabel className="text-white">
-                            {busy
-                                ? 'Submitting…'
-                                : 'Submit ' + labels[action]?.toLowerCase()}
-                        </ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>
+                                {renderLabel({
+                                    children: busy
+                                        ? 'Submitting…'
+                                        : 'Submit ' + labels[action]?.toLowerCase(),
+                                })}
+                            </>
+                        )}
                     </LabeledButton>
                     <LabeledButton
+                        colorStyle="outline"
+                        colorFamily="slate"
                         size="form"
                         disabled={busy}
                         onPress={() => {
                             setAction(null);
                             previous.current = null;
                         }}
-                        className=" items-center"
+                        className="items-center"
                     >
-                        <ButtonLabel className="text-slate-600">Cancel</ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>{renderLabel({ children: <>Cancel</> })}</>
+                        )}
                     </LabeledButton>
                 </View>
             )}
@@ -577,6 +613,8 @@ export default function TicketWorkflowPanel({
             (permitted(action) || uncertain) ? (
                 <TicketActionModal
                     action={action}
+                    confirmationFamily={confirmationFamily}
+                    retryColorFamily={previousColor}
                     title={labels[action] || 'Ticket action'}
                     icon={actionIcons[action] || 'settings-outline'}
                     busy={busy}

@@ -6,7 +6,7 @@ import {
     ManagementConfirm,
     ManagementInput,
     ManagementSheet,
-} from '@/components/manager-management/ManagementFormControls';
+} from '@/components/forms/ManagementFormControls';
 import {
     DormlyLayout,
     DormlySpacing,

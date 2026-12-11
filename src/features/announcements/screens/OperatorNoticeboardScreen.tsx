@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import OperationalSearchField from '@/components/OperationalSearchField';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
@@ -6,7 +6,7 @@ import { HeaderFlatList } from '@/components/layout/header/HeaderScrollView';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/forms/KeyboardAwareScrollView';
 import { useAuth } from '@/providers/AuthProvider';
 import FeatureInfo from '@/components/feedback/FeatureInfo';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import NotificationPriorityBadge from '@/features/notifications/components/NotificationPriorityBadge';
 import {
     ServiceFilters,
@@ -91,23 +91,25 @@ export default function NoticeboardScreen() {
                             </FeatureInfo>
                             {admin ? (
                                 <LabeledButton
+                                    colorStyle="primary"
+                                    colorFamily="blue"
                                     size="form"
                                     accessibilityRole="button"
                                     onPress={() =>
-                                        router.push(
-                                            '/operations/dashboard/noticeboard/create'
-                                        )
+                                        router.push('/operations/dashboard/noticeboard/create')
                                     }
-                                    className="bg-blue-600 flex-row gap-2 items-center justify-center"
+                                    className="flex-row gap-2 items-center justify-center"
                                 >
-                                    <Ionicons
-                                        name="add"
-                                        size={22}
-                                        color="white"
-                                    />
-                                    <ButtonLabel className="text-white">
-                                        Create announcement
-                                    </ButtonLabel>
+                                    {({ label: renderLabel, icon: renderIcon }) => (
+                                        <>
+                                            {renderIcon((color) => (
+                                                <Ionicons name="add" size={22} color={color} />
+                                            ))}
+                                            {renderLabel({
+                                                children: <>Create announcement</>,
+                                            })}
+                                        </>
+                                    )}
                                 </LabeledButton>
                             ) : null}
                             <OperationalSearchField

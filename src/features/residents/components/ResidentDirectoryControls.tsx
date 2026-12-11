@@ -1,6 +1,6 @@
 import { DormlyColors } from '@/theme/theme';
-import ListRefreshButton from '@/components/manager-management/ListRefreshButton';
-import { ManagementListTabs } from '@/components/manager-management/ManagementListControls';
+import ListRefreshButton from '@/components/layout/header/ListRefreshButton';
+import { ManagementListTabs } from '@/components/forms/ManagementListControls';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Text, View } from 'react-native';
 

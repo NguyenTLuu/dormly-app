@@ -5,6 +5,7 @@ const fs = require('node:fs'),
     ts = require('typescript');
 const React = require('react');
 const tokens = require('../src/theme/dormly-tokens');
+const { resolveButtonColors } = require('../src/theme/button-colors.ts');
 
 function harness(
     file = 'src/features/tickets/components/TicketActionModal.tsx'
@@ -37,6 +38,7 @@ function harness(
         '@/features/tickets/student-tickets.utils': { ticketTime: (value) => value },
         '@/theme/theme': {
             ...tokens,
+            resolveButtonColors,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
         '@expo/vector-icons': { Ionicons: 'Icon' },
@@ -213,6 +215,7 @@ test('modal footer uses action-specific submit labels/colors and keeps recovery 
     const props = {
         title: 'Reject ticket',
         action: 'REJECT',
+        confirmationFamily: 'red',
         icon: 'close-outline',
         busy: false,
         pending: false,
@@ -226,6 +229,8 @@ test('modal footer uses action-specific submit labels/colors and keeps recovery 
     assert.equal(sheet.type, 'Sheet');
     assert.equal(sheet.props.fixedHeight, '72%');
     assert.equal(sheet.props.avoidKeyboard, true);
+    assert.equal(sheet.props.closeColorFamily, 'slate');
+    assert.equal(sheet.props.headerLeading.props.style.backgroundColor, resolveButtonColors('borderless', 'red').background);
     const sla = h.render(h.default, {
         ...props,
         action: 'UPDATE_DEADLINES',
@@ -252,7 +257,8 @@ test('modal footer uses action-specific submit labels/colors and keeps recovery 
     const reject = nodes(sheet.props.footer).find(
         (n) => n.props.label === 'Reject ticket'
     );
-    assert.equal(reject.props.variant, 'destructive');
+    assert.equal(reject.props.colorStyle, 'primary');
+    assert.equal(reject.props.colorFamily, 'red');
     reject.props.onPress();
     assert.equal(submits, 1);
     sheet = h.render(h.default, {

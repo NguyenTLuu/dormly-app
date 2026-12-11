@@ -22,7 +22,7 @@ function editor(platform, visible = true, pending = false) {
         if (name === 'react/jsx-runtime') return jsx;
         if (name === 'react-native') return native;
         if (name === '@/theme/theme') return require('../src/theme/dormly-tokens.js');
-        if (name === '@/components/ui/ActionButton') return { LabeledButton: native.TouchableOpacity, ButtonLabel: native.Text };
+        if (name === '@/components/ui/ActionButton') return { LabeledButton: require('./helpers/labeled-button-mock.cjs').labeledButtonMock(native.TouchableOpacity, native.Text), ButtonLabel: native.Text };
         if (name === '@/components/forms/KeyboardAwareScrollView') return { KeyboardAwareScrollView: 'ScrollView' };
         if (name === '@expo/vector-icons') return { Ionicons: 'Icon' };
         if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 24, top: 24 }) };

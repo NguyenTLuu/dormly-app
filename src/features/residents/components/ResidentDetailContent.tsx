@@ -22,7 +22,7 @@ import {
     type ViewStyle,
 } from 'react-native';
 
-import { FactDivider, RoomDetailFact } from '@/features/rooms/components/RoomDetailContent';
+import { FactDivider, DetailFact } from '@/components/data-display/DetailFacts';
 
 export const residentDetailType = {
     body: { ...type.supporting, fontSize: 13, lineHeight: 18 },
@@ -312,21 +312,21 @@ export function ResidentSummary({
                 <View
                     style={{ flexDirection: stack ? 'column' : 'row', gap: 8 }}
                 >
-                    <RoomDetailFact
+                    <DetailFact
                         icon="call-outline"
                         label="Phone"
                         value={user.phoneNumber || 'Not provided'}
                         selectable
                     />
                     <FactDivider stacked={stack} />
-                    <RoomDetailFact
+                    <DetailFact
                         icon="male-female-outline"
                         label="Gender"
                         value={user.gender || 'Not provided'}
                         selectable
                     />
                     <FactDivider stacked={stack} />
-                    <RoomDetailFact
+                    <DetailFact
                         icon="calendar-outline"
                         label="Birth date"
                         value={user.dateOfBirth?.slice(0, 10) || 'Not provided'}
@@ -347,7 +347,8 @@ export function ResidentSummary({
                     <ActionButton
                         size="form"
                         label="Edit contact"
-                        variant="secondary"
+                        colorStyle="outline"
+                        colorFamily="blue"
                         onPress={onEdit}
                         textStyle={[body, { fontWeight: '600' }]}
                         style={{ flex: 1 }}
@@ -362,6 +363,8 @@ export function ResidentSummary({
                     />
                 ) : null}
                 <ActionButton
+                    colorStyle="outline"
+                    colorFamily="blue"
                     size="compact"
                     label={'Assign\nChange room'}
                     accessibilityLabel="Assign / change room"
@@ -448,17 +451,13 @@ export function ResidentDocumentRow({
                 size="compact"
                 label="View file"
                 accessibilityLabel={`View ${document.documentType.replace(/_/g, ' ')} file`}
-                variant="secondary"
+                colorStyle="outline"
+                colorFamily="blue"
                 onPress={onView}
                 textStyle={body}
                 style={{ minHeight: 48, paddingVertical: 8 }}
                 icon={(color) => (
-                    <Ionicons
-                        name="eye-outline"
-                        size={18}
-                        color={color}
-                        accessible={false}
-                    />
+                    <Ionicons name="eye-outline" size={18} color={color} accessible={false} />
                 )}
             />
         </View>

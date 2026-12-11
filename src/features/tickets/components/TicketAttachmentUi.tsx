@@ -1,4 +1,4 @@
-import ActionButton from '@/components/ui/ActionButton';
+import ActionButton, { IconButton } from '@/components/ui/ActionButton';
 import FormSheet from '@/components/forms/FormSheet';
 import { DormlyColors as colors, DormlyTypography } from '@/theme/theme';
 import type { AdminTicketAttachment } from '@/features/tickets/operator-ticket.types';
@@ -98,7 +98,9 @@ export function AttachmentRow({
                 </Text>
             </View>
             <View className="flex-row">
-                <TouchableOpacity
+                <IconButton
+                    colorStyle="ghost"
+                    colorFamily="blue"
                     disabled={busy}
                     onPress={onOpen}
                     accessibilityRole="button"
@@ -108,17 +110,15 @@ export function AttachmentRow({
                         minHeight: 48,
                         alignItems: 'center',
                         justifyContent: 'center',
+                        paddingHorizontal: 0,
+                        paddingVertical: 0,
                     }}
-                >
-                    <Ionicons
-                        name="eye-outline"
-                        size={20}
-                        color={colors.action.primary}
-                        accessible={false}
-                    />
-                </TouchableOpacity>
+                    icon={(color) => <Ionicons name="eye-outline" size={20} color={color} accessible={false} />}
+                />
                 {canDelete ? (
-                    <TouchableOpacity
+                    <IconButton
+                        colorStyle="ghost"
+                        colorFamily="red"
                         disabled={busy}
                         onPress={onDelete}
                         accessibilityRole="button"
@@ -128,15 +128,11 @@ export function AttachmentRow({
                             minHeight: 48,
                             alignItems: 'center',
                             justifyContent: 'center',
+                            paddingHorizontal: 0,
+                            paddingVertical: 0,
                         }}
-                    >
-                        <Ionicons
-                            name="trash-outline"
-                            size={18}
-                            color={colors.action.destructive}
-                            accessible={false}
-                        />
-                    </TouchableOpacity>
+                        icon={(color) => <Ionicons name="trash-outline" size={18} color={color} accessible={false} />}
+                    />
                 ) : null}
             </View>
         </View>
@@ -352,6 +348,8 @@ export function AttachmentViewer({
                                     : 'Open or download this file to view it in a compatible app.'}
                             </Text>
                             <ActionButton
+                                colorStyle="primary"
+                                colorFamily="blue"
                                 size="compact"
                                 label="Open / download"
                                 onPress={onDownload}
@@ -371,7 +369,8 @@ export function AttachmentViewer({
                                 <ActionButton
                                     size="standard"
                                     label="Retry image preview"
-                                    variant="secondary"
+                                    colorStyle="outline"
+                                    colorFamily="blue"
                                     onPress={() => {
                                         setFailed(false);
                                         setLoading(true);
@@ -430,7 +429,8 @@ export function AttachmentDeleteDialog({
                     <ActionButton
                         size="form"
                         label="Cancel"
-                        variant="secondary"
+                        colorStyle="outline"
+                        colorFamily="slate"
                         onPress={onCancel}
                         disabled={busy}
                         style={{ flex: 1, minHeight: 48, paddingVertical: 8 }}
@@ -439,7 +439,8 @@ export function AttachmentDeleteDialog({
                     <ActionButton
                         size="compact"
                         label="Delete"
-                        variant="destructive"
+                        colorStyle="primary"
+                        colorFamily="red"
                         onPress={onConfirm}
                         busy={busy}
                         style={{ flex: 1, minHeight: 48, paddingVertical: 8 }}

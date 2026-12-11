@@ -63,7 +63,7 @@ test('rendered stay screen keeps history and its contract when there is no curre
         '@/features/account/components/ServicePage': { ...wrap(Box), ServiceState: ({ title }) => React.createElement('span', null, title) },
         '@/features/account/hooks/useStudentServiceQuery': { useStudentServiceQuery: ([key]) => ({ data: key === 'stay-current' ? null : key === 'stay-history' ? [record] : [{ id: 'r', name: 'Room 101' }], refetch() {} }) },
         '@/features/room-assignments/student-stay.utils': { contractLink, stayStatus, stayLocation }, '@/features/account/student-services.utils': require('../src/features/account/student-services.utils.ts'),
-        '@/components/ui/ActionButton': { LabeledButton: ({ children }) => React.createElement('button', null, children), ButtonLabel: Box },
+        '@/components/ui/ActionButton': { LabeledButton: require('./helpers/labeled-button-mock.cjs').labeledButtonMock('button', Box), ButtonLabel: Box },
         'react-native': { View: Box, Text: Box, TouchableOpacity: ({ children }) => React.createElement('button', null, children), Linking: {} }, 'sonner-native': { toast: {} },
     }).default;
     const html = renderToStaticMarkup(React.createElement(Screen));

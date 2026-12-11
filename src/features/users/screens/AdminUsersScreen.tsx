@@ -4,7 +4,7 @@ import { userKeys } from '@/features/users/users.keys';
 import AccountStatusConfirmation from '@/features/users/components/AccountStatusConfirmation';
 import { queryScope } from '@/providers/queryScope';
 import { useAuth } from '@/providers/AuthProvider';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { IconButton, LabeledButton } from '@/components/ui/ActionButton';
 import { FilterChip } from '@/components/forms/SelectionControls';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import ScrollHeaderFilters from '@/components/layout/header/ScrollHeaderFilters';
@@ -16,7 +16,7 @@ import {
     getAdminUsers,
     toggleAdminUserStatus,
 } from '@/features/users/admin-user.api';
-import { AdminHeader } from '@/components/admin';
+import AdminHeader from '@/components/layout/header/AdminHeader';
 import type { AdminUser } from '@/features/users/admin-user.types';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -27,7 +27,6 @@ import {
     RefreshControl,
     Text,
     TextInput,
-    TouchableOpacity,
     View,
 } from 'react-native';
 import { toast } from 'sonner-native';
@@ -121,15 +120,20 @@ export default function AdminUsersScreen() {
                 >
                     <ScrollHeaderFilters>
                         <View className="bg-white rounded-2xl border border-slate-100 p-3 mb-4">
-                            <LabeledButton size="standard" layoutClassName="mb-3"
-                                onPress={() =>
-                                    router.push('/admin/system')
-                                }
-                                className="bg-blue-50 "
+                            <LabeledButton
+                                colorStyle="outline"
+                                colorFamily="blue"
+                                size="standard"
+                                layoutClassName="mb-3"
+                                onPress={() => router.push('/admin/system')}
                             >
-                                <ButtonLabel className="text-blue-700">
-                                    Configure roles and permissions
-                                </ButtonLabel>
+                                {({ label: renderLabel }) => (
+                                    <>
+                                        {renderLabel({
+                                            children: <>Configure roles and permissions</>,
+                                        })}
+                                    </>
+                                )}
                             </LabeledButton>
                             <View className="flex-row items-center border border-slate-200 dormly-input-frame dormly-input-icon-row">
                                 <Ionicons
@@ -310,29 +314,38 @@ function UserCard({
                 </Text>
                 <View className="flex-row gap-[8px]">
                     <LabeledButton
+                        colorStyle="saturated"
+                        colorFamily={user.isActive ? 'red' : 'green'}
                         size="standard"
                         disabled={busy}
                         onPress={onToggle}
-                        className="border-blue-600"
                     >
-                        <ButtonLabel className="text-blue-600">
-                            {user.isActive ? 'Deactivate' : 'Activate'}
-                        </ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>
+                                {renderLabel({
+                                    children: user.isActive ? 'Deactivate' : 'Activate',
+                                })}
+                            </>
+                        )}
                     </LabeledButton>
                     {canDelete ? (
-                        <TouchableOpacity
+                        <IconButton
+                            colorStyle="saturated"
+                            colorFamily="red"
                             accessibilityRole="button"
                             accessibilityLabel={`Delete ${user.fullName || user.email}`}
                             disabled={busy}
                             onPress={onDelete}
-                            className="rounded-xl border border-red-200 bg-red-50 px-3 py-2"
-                        >
-                            <Ionicons
-                                name="trash-outline"
-                                size={17}
-                                color="#DC2626"
-                            />
-                        </TouchableOpacity>
+                            style={{
+                                minWidth: 0,
+                                minHeight: 0,
+                                paddingHorizontal: 12,
+                                paddingVertical: 8,
+                            }}
+                            icon={(color) => (
+                                <Ionicons name="trash-outline" size={17} color={color} />
+                            )}
+                        />
                     ) : null}
                 </View>
             </View>
@@ -380,21 +393,31 @@ function DeleteUserModal({
                         removed.
                     </Text>
                     <View className="flex-row gap-3 w-full mt-6">
-                        <LabeledButton size="form" layoutClassName="flex-1"
+                        <LabeledButton
+                            colorStyle="outline"
+                            colorFamily="slate"
+                            size="form"
+                            layoutClassName="flex-1"
                             disabled={busy}
                             onPress={onCancel}
-                            className="border-slate-200 items-center"
+                            className="items-center"
                         >
-                            <ButtonLabel className="text-slate-700">
-                                Cancel
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>Cancel</> })}</>
+                            )}
                         </LabeledButton>
-                        <LabeledButton size="compact" layoutClassName="flex-1"
+                        <LabeledButton
+                            colorStyle="primary"
+                            colorFamily="red"
+                            size="compact"
+                            layoutClassName="flex-1"
                             disabled={busy}
                             onPress={onConfirm}
-                            className="bg-red-600 items-center"
+                            className="items-center"
                         >
-                            <ButtonLabel className="text-white">Delete</ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>Delete</> })}</>
+                            )}
                         </LabeledButton>
                     </View>
                 </View>

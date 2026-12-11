@@ -38,7 +38,7 @@ module.exports = function headerShellMocks(mocks = {}) {
                 Text: native.Text ?? 'Text',
             },
         },
-        '@/components/manager-management/ListRefreshButton': {
+        '@/components/layout/header/ListRefreshButton': {
             __esModule: true,
             default: ({ onPress, busy }) =>
                 React.createElement(

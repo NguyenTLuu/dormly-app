@@ -6,7 +6,7 @@ import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope'
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import MetricTile from '@/features/reports/components/MetricTile';
 import { getAdminDashboard } from '@/features/dashboard/admin-dashboard.api';
-import { AdminHeader } from '@/components/admin';
+import AdminHeader from '@/components/layout/header/AdminHeader';
 import SectionCard from '@/components/ui/SectionCard';
 import AsyncState from '@/components/feedback/AsyncState';
 import {

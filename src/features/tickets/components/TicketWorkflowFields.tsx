@@ -196,13 +196,15 @@ export function TicketWorkflowFields({
                             approval)
                         </Text>
                         <LabeledButton
+                            colorStyle="ghost"
+                            colorFamily="slate"
                             size="compact"
                             disabled={busy}
                             onPress={() => setAssigneeIds([])}
                         >
-                            <ButtonLabel className="text-blue-700">
-                                Clear staff selection
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>{renderLabel({ children: <>Clear staff selection</> })}</>
+                            )}
                         </LabeledButton>
                         {staff.isPending && <Text>Loading staff…</Text>}
                         {staff.isError && (

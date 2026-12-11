@@ -7,7 +7,7 @@ import ActionButton from '@/components/ui/ActionButton';
 import FormField from '@/components/forms/FormField';
 import FormSheet from '@/components/forms/FormSheet';
 import { FilterChip, filterChipGap } from '@/components/forms/SelectionControls';
-import { ManagementChoice } from '@/components/manager-management/ManagementFormControls';
+import { ManagementChoice } from '@/components/forms/ManagementFormControls';
 import {
     DormlyColors as colors,
     DormlyPrimitives,
@@ -173,12 +173,15 @@ export default function MetricFilters({
                         <ActionButton
                             size="compact"
                             label="Reset filters"
-                            variant="outline"
+                            colorStyle="borderless"
+                            colorFamily="slate"
                             textStyle={labelStyle}
                             style={[buttonStyle, !stack && { flex: 1 }]}
                             onPress={() => onApply({})}
                         />
                         <ActionButton
+                            colorStyle="primary"
+                            colorFamily="blue"
                             size="form"
                             label="Apply filters"
                             textStyle={labelStyle}
@@ -287,7 +290,8 @@ export default function MetricFilters({
                     <ActionButton
                         size="standard"
                         label="Retry loading filter options"
-                        variant="outline"
+                        colorStyle="outline"
+                        colorFamily="blue"
                         textStyle={labelStyle}
                         style={buttonStyle}
                         onPress={() => {

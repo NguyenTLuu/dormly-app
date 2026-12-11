@@ -26,7 +26,7 @@ import {
 import {
     ManagementChoice,
     ManagementInput,
-} from '@/components/manager-management/ManagementFormControls';
+} from '@/components/forms/ManagementFormControls';
 import {
     incidentMetrics,
     incidentTypes,
@@ -196,11 +196,10 @@ export default function IncidentMetricsScreen({
                         </Text>
                     ) : null}
                     <ActionButton
+                        colorStyle="primary"
+                        colorFamily="blue"
                         size="form"
-                        style={[
-                            incidentOutlineStyle,
-                            { borderColor: '#1D4ED8' },
-                        ]}
+                        style={incidentOutlineStyle}
                         textStyle={incidentControlText}
                         label="Apply filters"
                         onPress={() => {
@@ -216,9 +215,7 @@ export default function IncidentMetricsScreen({
                                 setError('');
                                 setFilter({
                                     ...range,
-                                    ...(type
-                                        ? { type: type as IncidentType }
-                                        : {}),
+                                    ...(type ? { type: type as IncidentType } : {}),
                                     ...(area ? { areaNodeId: area } : {}),
                                 });
                             } catch (issue) {
@@ -243,13 +240,10 @@ export default function IncidentMetricsScreen({
                     <IncidentMetricSection title="Metric records">
                         <ActionButton
                             size="form"
-                            label={
-                                showRows
-                                    ? 'Hide metric records'
-                                    : 'Show metric records'
-                            }
+                            label={showRows ? 'Hide metric records' : 'Show metric records'}
                             accessibilityState={{ expanded: showRows }}
-                            variant="secondary"
+                            colorStyle="saturated"
+                            colorFamily="blue"
                             onPress={() => setShowRows(!showRows)}
                         />
                         {showRows ? (

@@ -1,21 +1,28 @@
 import ActionButton, {
     IconButton,
+    LabeledButton,
     type ButtonVariant,
 } from '@/components/ui/ActionButton';
 import ActionRow from '@/components/data-display/ActionRow';
 import DataRow from '@/components/data-display/DataRow';
 import InfoRow from '@/components/data-display/InfoRow';
 import SectionCard from '@/components/ui/SectionCard';
-import { ManagementButton } from '@/components/manager-management/ManagementFormControls';
+import { ManagementButton } from '@/components/forms/ManagementFormControls';
 import {
     DormlyColors,
     DormlyLayout,
     DormlySpacing,
     DormlyTypography,
+    DormlyButtonColorRecipes,
+    type ButtonColorFamily,
+    type ButtonColorStyle,
 } from '@/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
+
+const recipeStyles = Object.keys(DormlyButtonColorRecipes) as ButtonColorStyle[];
+const recipeFamilies = Object.keys(DormlyButtonColorRecipes.primary) as ButtonColorFamily[];
 
 // Isolated native preview only. Deliberately not registered as an Expo Router route.
 export default function SharedPrimitivesShowcase() {
@@ -33,6 +40,47 @@ export default function SharedPrimitivesShowcase() {
                 I04 preview — local interactions only
             </Text>
             <Text style={DormlyTypography.body}>Presses: {presses}</Text>
+            {recipeStyles.map((colorStyle) => (
+                <SectionCard key={colorStyle} variant="section">
+                    <Text accessibilityRole="header" style={DormlyTypography.section}>
+                        {colorStyle}
+                    </Text>
+                    {recipeFamilies.map((colorFamily) => (
+                        <ActionButton
+                            key={colorFamily}
+                            colorStyle={colorStyle}
+                            colorFamily={colorFamily}
+                            size="compact"
+                            label={colorFamily}
+                            onPress={recordPress}
+                        />
+                    ))}
+                </SectionCard>
+            ))}
+            <SectionCard variant="section">
+                <LabeledButton
+                    colorStyle="ghost"
+                    colorFamily="blue"
+                    size="standard"
+                    style={{ flexDirection: 'row', gap: DormlySpacing[8] }}
+                    onPress={recordPress}
+                >
+                    {({ icon, label }) => (
+                        <>
+                            {icon((color) => <Ionicons name="eye-outline" size={18} color={color} />)}
+                            {label({ children: 'View history' })}
+                        </>
+                    )}
+                </LabeledButton>
+                <ActionButton colorStyle="borderless" colorFamily="slate" size="standard" label="Disabled" disabled />
+                <IconButton
+                    colorStyle="ghost"
+                    colorFamily="green"
+                    accessibilityLabel="Loading preview"
+                    icon={(color) => <Ionicons name="checkmark" size={18} color={color} />}
+                    busy
+                />
+            </SectionCard>
             <SectionCard variant="section">
                 {(
                     [

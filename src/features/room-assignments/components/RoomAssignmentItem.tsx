@@ -1,11 +1,11 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { DormlyColors as colors } from '@/theme/theme';
 import type { ManagedAssignment } from '@/features/rooms/room-management.types';
 import { assignmentWasCancelled } from '@/features/rooms/room-management.utils';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { body, caption, card } from '@/features/rooms/components/room-detail.styles';
-import { RoomDetailFact, FactDivider } from '@/features/rooms/components/RoomDetailFacts';
+import { DetailFact, FactDivider } from '@/components/data-display/DetailFacts';
 
 const assignmentDate = new Intl.DateTimeFormat('en-GB', {
     day: '2-digit',
@@ -310,7 +310,7 @@ export function RoomAssignmentItem({
                         gap: 12,
                     }}
                 >
-                    <RoomDetailFact
+                    <DetailFact
                         icon="calendar-outline"
                         label="Assigned time"
                         value={dates}
@@ -318,7 +318,7 @@ export function RoomAssignmentItem({
                     {assignment.assignedBy ? (
                         <>
                             <FactDivider stacked={stack} />
-                            <RoomDetailFact
+                            <DetailFact
                                 icon="person-outline"
                                 label="Assigned by"
                                 value={assignment.assignedBy}
@@ -363,7 +363,8 @@ export function RoomAssignmentItem({
                     {onContract ? (
                         <LabeledButton
                             size="compact"
-                            borderless
+                            colorStyle="ghost"
+                            colorFamily="blue"
                             accessibilityRole="button"
                             onPress={onContract}
                             style={{
@@ -372,17 +373,18 @@ export function RoomAssignmentItem({
                                 justifyContent: 'center',
                             }}
                         >
-                            <ButtonLabel
-                                style={[body, { color: colors.action.primary }]}
-                            >
-                                Open contract
-                            </ButtonLabel>
+                            {({ label: renderLabel }) => (
+                                <>
+                                    {renderLabel({ style: body, children: <>Open contract</> })}
+                                </>
+                            )}
                         </LabeledButton>
                     ) : null}
                     {active && onMoveOut ? (
                         <LabeledButton
                             size="compact"
-                            borderless
+                            colorStyle="ghost"
+                            colorFamily="red"
                             accessibilityRole="button"
                             onPress={onMoveOut}
                             style={{
@@ -394,27 +396,27 @@ export function RoomAssignmentItem({
                                 gap: 8,
                             }}
                         >
-                            {highlighted ? (
-                                <Ionicons
-                                    name="log-out-outline"
-                                    size={18}
-                                    color={colors.action.destructive}
-                                    accessible={false}
-                                />
-                            ) : null}
-                            <ButtonLabel
-                                style={[
-                                    body,
-                                    {
-                                        color: colors.action.destructive,
-                                        fontWeight: highlighted
-                                            ? '600'
-                                            : undefined,
-                                    },
-                                ]}
-                            >
-                                Move out resident
-                            </ButtonLabel>
+                            {({ label: renderLabel, icon: renderIcon }) => (
+                                <>
+                                    {highlighted
+                                        ? renderIcon((color) => (
+                                              <Ionicons
+                                                  name="log-out-outline"
+                                                  size={18}
+                                                  color={color}
+                                                  accessible={false}
+                                              />
+                                          ))
+                                        : null}
+                                    {renderLabel({
+                                        style: [
+                                            body,
+                                            { fontWeight: highlighted ? '600' : undefined },
+                                        ],
+                                        children: <>Move out resident</>,
+                                    })}
+                                </>
+                            )}
                         </LabeledButton>
                     ) : null}
                 </View>

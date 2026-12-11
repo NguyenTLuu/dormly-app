@@ -72,7 +72,6 @@ test('ticket detail mounts and pauses polling with the Expo Router focus context
             '@/features/tickets/components/TicketWorkflowPanel': component,
             '@/features/tickets/components/TicketHistory': component,
             '@/components/feedback/FeatureInfo': component,
-            '@/components/student-requests': { StudentRequestHeader: Empty },
             '@/components/layout/header/StudentRequestHeader': { __esModule: true, default: Empty },
             '@/features/tickets/hooks/useMyTickets': { useRefreshTicketQueries: () => () => {} },
             '@/hooks/useKeyboardBottomPadding': { useKeyboardBottomPadding: () => 40 },

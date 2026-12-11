@@ -1,9 +1,11 @@
-import { DormlyColors as colors } from '@/theme/theme';
+import { DormlyColors as colors, DormlyTypography as type } from '@/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
-import { body, caption } from '@/features/rooms/components/room-detail.styles';
 
-export function RoomDetailFact({
+const body = { ...type.supporting, fontSize: 13, lineHeight: 18 } as const;
+const caption = { ...type.caption, fontSize: 12, lineHeight: 16 } as const;
+
+export function DetailFact({
     icon,
     label,
     value,

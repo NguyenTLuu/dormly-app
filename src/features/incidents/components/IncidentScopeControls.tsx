@@ -137,13 +137,10 @@ export function IncidentScopeOptions({
             {matches.length > limit ? (
                 <ActionButton
                     label="Show more"
-                    variant="ghost"
+                    colorStyle="ghost"
+                    colorFamily="blue"
                     textStyle={{ ...incidentControlText, fontWeight: '700' }}
-                    style={{
-                        alignSelf: 'center',
-                        minHeight: 48,
-                        paddingVertical: 6,
-                    }}
+                    style={{ alignSelf: 'center', minHeight: 48, paddingVertical: 6 }}
                     onPress={() => setLimit(limit + 5)}
                 />
             ) : null}

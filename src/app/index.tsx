@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { entryRoute, routeAccess } from '@/permissions/routePolicy';
 import { useAuth } from '@/providers/AuthProvider';
 import { Redirect } from 'expo-router';
@@ -24,11 +24,14 @@ export default function IndexScreen() {
                 This account does not have a supported role. Contact an
                 administrator to assign USER, STAFF, or ADMIN.
             </Text>
-            <LabeledButton size="standard" layoutClassName="mt-5"
+            <LabeledButton
+                size="standard"
+                layoutClassName="mt-5"
+                colorStyle="saturated"
+                colorFamily="red"
                 onPress={() => void signOut()}
-                className=" bg-blue-600 "
             >
-                <ButtonLabel className="text-white">Log out</ButtonLabel>
+                {({ label }) => label({ children: 'Log out' })}
             </LabeledButton>
         </View>
     );

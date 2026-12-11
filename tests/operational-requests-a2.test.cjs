@@ -178,10 +178,8 @@ function harness({
         '@/providers/AuthProvider': {
             useAuth: () => ({ session: { userId: 'operator', roles: ['STAFF'] } }),
         },
-        '@/components/manager-dashboard': {
-            ManagerHeader: ({ rightAction, ...props }) =>
-                React.createElement('Header', props, rightAction),
-        },
+        '@/components/layout/header/ManagerHeader': { __esModule: true, default: ({ rightAction, ...props }) =>
+                React.createElement('Header', props, rightAction) },
         '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'KeyboardScroll',
         },

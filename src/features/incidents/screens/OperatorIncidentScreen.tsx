@@ -5,7 +5,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import ActionButton from '@/components/ui/ActionButton';
 import SectionCard from '@/components/ui/SectionCard';
 import { type IncidentAction } from '@/features/incidents/incident.types';
-import { incidentActionLabels } from '@/features/incidents/incidents.utils';
+import { incidentActionFamily, incidentActionLabels } from '@/features/incidents/incidents.utils';
 import { ticketLabel, ticketTime } from '@/features/tickets/student-tickets.utils';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -115,7 +115,8 @@ export function OperatorIncidentScreen() {
                                     <ActionButton
                                         size="standard"
                                         key={action}
-                                        variant="secondary"
+                                        colorStyle="saturated"
+                                        colorFamily={incidentActionFamily(action)}
                                         label={incidentActionLabels[action]}
                                         onPress={() => setEditor(action)}
                                     />

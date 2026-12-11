@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import AsyncState from '@/components/feedback/AsyncState';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Text, View } from 'react-native';
@@ -42,17 +42,21 @@ export default function HomeQueryFeedback({
                 </Text>
             </View>
             {error && (
-                <LabeledButton size="standard" layoutClassName="self-start"
+                <LabeledButton
+                    colorStyle="outline"
+                    colorFamily="blue"
+                    size="standard"
+                    layoutClassName="self-start"
                     accessibilityRole="button"
                     accessibilityLabel={`Retry ${label}`}
                     onPress={() => {
                         void retry();
                     }}
-                    className=" justify-center bg-blue-50 "
+                    className="justify-center"
                 >
-                    <ButtonLabel className="text-blue-700">
-                        Try again
-                    </ButtonLabel>
+                    {({ label: renderLabel }) => (
+                        <>{renderLabel({ children: <>Try again</> })}</>
+                    )}
                 </LabeledButton>
             )}
         </View>

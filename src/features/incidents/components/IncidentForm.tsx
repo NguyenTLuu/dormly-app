@@ -5,7 +5,7 @@ import SectionCard from '@/components/ui/SectionCard';
 import {
     ManagementChoice,
     ManagementInput,
-} from '@/components/manager-management/ManagementFormControls';
+} from '@/components/forms/ManagementFormControls';
 import { useIncidentCommand } from '@/features/incidents/hooks/useIncidentCommand';
 import {
     incidentSeverities,
@@ -18,6 +18,7 @@ import {
 } from '@/features/incidents/incident.types';
 import {
     incidentActionLabels,
+    incidentActionFamily,
     incidentDetectedAt,
     incidentDetailPatch,
     incidentSchedule,
@@ -283,12 +284,11 @@ export default function IncidentForm({
                         />
                         <ActionButton
                             size="standard"
-                            variant="secondary"
+                            colorStyle="outline"
+                            colorFamily="blue"
                             label="Preview recipients"
                             style={creating ? incidentButtonStyle : undefined}
-                            textStyle={
-                                creating ? incidentControlText : undefined
-                            }
+                            textStyle={creating ? incidentControlText : undefined}
                             disabled={locked || !areaNodeIds.length}
                             busy={preview.isPending}
                             onPress={() => preview.mutate(areaNodeIds)}
@@ -383,22 +383,22 @@ export default function IncidentForm({
                     />
                 ) : null}
                 <ActionButton
+                    colorStyle="primary"
+                    colorFamily={incidentActionFamily(action)}
                     size="form"
                     label={actionLabel}
                     style={creating ? incidentButtonStyle : undefined}
                     textStyle={creating ? incidentControlText : undefined}
                     disabled={
-                        locked ||
-                        Boolean(
-                            action && !detail?.allowedActions.includes(action)
-                        )
+                        locked || Boolean(action && !detail?.allowedActions.includes(action))
                     }
                     busy={write.pending}
                     onPress={submit}
                 />
                 {onClose ? (
                     <ActionButton
-                        variant="outline"
+                        colorStyle="outline"
+                        colorFamily="slate"
                         size="form"
                         label="Close form"
                         disabled={busy || write.uncertain}

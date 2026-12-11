@@ -76,16 +76,15 @@ function harness({
         },
         '@/theme/theme': {
             ...tokens,
+            resolveButtonColors: require('../src/theme/button-colors.ts').resolveButtonColors,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
         '@/features/dashboard/admin-dashboard.api': { getAdminDashboard },
         '@/providers/AuthProvider': {
             useAuth: () => ({ session: { userId: 'overview-admin', roles: ['ADMIN'] } }),
         },
-        '@/components/admin': {
-            AdminHeader: ({ rightAction, ...props }) =>
-                React.createElement('Header', props, rightAction),
-        },
+        '@/components/layout/header/AdminHeader': { __esModule: true, default: ({ rightAction, ...props }) =>
+                React.createElement('Header', props, rightAction) },
         '@expo/vector-icons': { Ionicons: 'Icon' },
         'expo-router': {
             useRouter: () => ({ push: (route) => calls.push(route) }),

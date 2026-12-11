@@ -22,7 +22,7 @@ import {
     ManagementChoice,
     ManagementInput,
     ManagementSheet,
-} from '@/components/manager-management/ManagementFormControls';
+} from '@/components/forms/ManagementFormControls';
 import { managementError } from '@/features/rooms/components/managementError';
 import {
     editorBody,
@@ -341,6 +341,7 @@ export default function BuildingNodeEditor({
                           : 'Add location'
                 }
                 icon={node ? 'create-outline' : 'add-outline'}
+                useButtonPalette={!roomDetail}
                 onClose={onClose}
                 busy={mutation.isPending}
                 action={{
@@ -406,6 +407,7 @@ export default function BuildingNodeEditor({
                 </Text>
             ) : null}
             <ManagementButton
+                colorFamily="blue"
                 label={mutation.isPending ? 'Saving...' : 'Save location'}
                 onPress={submit}
                 disabled={mutation.isPending || !data.nodeTypes.length}

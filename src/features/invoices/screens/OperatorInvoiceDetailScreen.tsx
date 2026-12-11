@@ -2,13 +2,13 @@ import { accountKeys } from '@/features/account/account.keys';
 import { dashboardKeys } from '@/features/dashboard/dashboard.keys';
 import { invoiceKeys } from '@/features/invoices/invoices.keys';
 import { queryScope } from '@/providers/queryScope';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import { getInvoiceDetail } from '@/features/invoices/invoice.api';
 import { useAuth } from '@/providers/AuthProvider';
-import { AdminHeader } from '@/components/admin';
+import AdminHeader from '@/components/layout/header/AdminHeader';
 import InvoicePaymentForm from '@/features/invoices/components/InvoicePaymentForm';
 import InvoiceDetailContent from '@/features/invoices/components/invoices/InvoiceDetailContent';
 import { InvoiceState } from '@/features/invoices/components/invoices/InvoiceUi';
@@ -133,22 +133,28 @@ export default function InvoiceDetailScreen() {
                                     {formatVnd(Number(item.amount))}
                                 </Text>
                             </View>
-                            <LabeledButton size="form" layoutClassName="flex-1"
+                            <LabeledButton
+                                colorStyle="primary"
+                                colorFamily="green"
+                                size="form"
+                                layoutClassName="flex-1"
                                 accessibilityRole="button"
-                                disabled={
-                                    invoice.isError || invoice.isRefetching
-                                }
+                                disabled={invoice.isError || invoice.isRefetching}
                                 onPress={() => setConfirmPayment(true)}
-                                className={`flex-row items-center justify-center gap-2 ${invoice.isError || invoice.isRefetching ? 'bg-slate-300' : 'bg-blue-600'}`}
+                                className="flex-row items-center justify-center gap-2"
                             >
-                                <Ionicons
-                                    name="checkmark-circle-outline"
-                                    size={20}
-                                    color="white"
-                                />
-                                <ButtonLabel className="text-white">
-                                    Record payment
-                                </ButtonLabel>
+                                {({ label: renderLabel, icon: renderIcon }) => (
+                                    <>
+                                        {renderIcon((color) => (
+                                            <Ionicons
+                                                name="checkmark-circle-outline"
+                                                size={20}
+                                                color={color}
+                                            />
+                                        ))}
+                                        {renderLabel({ children: <>Record payment</> })}
+                                    </>
+                                )}
                             </LabeledButton>
                         </View>
                     </View>

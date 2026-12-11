@@ -19,7 +19,7 @@ import TicketCommentThread from '@/features/tickets/components/TicketCommentThre
 import { addAdminTicketComment, getAdminTicketDetail } from '@/features/tickets/operator-ticket.api';
 import TicketFiles from '@/features/tickets/components/TicketFiles';
 import * as DocumentPicker from 'expo-document-picker';
-import { AdminHeader } from '@/components/admin';
+import AdminHeader from '@/components/layout/header/AdminHeader';
 import TicketWorkEditor from '@/features/tickets/components/TicketWorkEditor';
 import type { AdminTicketDetail, AdminTicketStatus } from '@/features/tickets/operator-ticket.types';
 import { Ionicons } from '@expo/vector-icons';

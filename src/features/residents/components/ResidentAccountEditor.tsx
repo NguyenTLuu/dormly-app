@@ -489,7 +489,8 @@ export default function ResidentAccountEditor({
                 <ActionButton
                     size="form"
                     label="Cancel"
-                    variant="outline"
+                    colorStyle="outline"
+                    colorFamily="slate"
                     disabled={mutation.isPending}
                     onPress={close}
                     style={{
@@ -502,12 +503,12 @@ export default function ResidentAccountEditor({
                     textStyle={{ fontSize: 14, lineHeight: 20 }}
                 />
                 <ActionButton
+                    colorStyle="primary"
+                    colorFamily="blue"
                     size="form"
                     label={user ? 'Save roles' : 'Create account'}
                     busy={mutation.isPending}
-                    disabled={
-                        roles.isLoading || roles.isError || !options.length
-                    }
+                    disabled={roles.isLoading || roles.isError || !options.length}
                     onPress={save}
                     style={{
                         flexGrow: 2,

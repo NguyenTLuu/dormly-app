@@ -17,7 +17,6 @@ export function PriorityFilterRow({
         <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="mt-[4px]"
         >
             <View className="flex-row gap-[8px]">
                 <FilterChip
@@ -66,7 +65,6 @@ export function FilterRow({
         <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="mt-[4px]"
         >
             <View className="flex-row gap-[8px]">
                 {options.map((option) => (
@@ -102,7 +100,6 @@ export function StatusRow({
         <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            className="mt-[4px]"
         >
             <View className="flex-row gap-[8px]">
                 {options.map((option) => {

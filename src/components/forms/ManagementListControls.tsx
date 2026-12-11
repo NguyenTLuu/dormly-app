@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import { FilterChip } from '@/components/forms/SelectionControls';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/forms/KeyboardAwareScrollView';
 import {
@@ -218,12 +218,13 @@ export function ManagementFilterPanel({
             {onClear ? (
                 <LabeledButton
                     size="compact"
+                    colorStyle="borderless"
+                    colorFamily="slate"
                     accessibilityRole="button"
                     accessibilityLabel="Clear all location filters"
                     accessibilityState={{ disabled: !canClear }}
                     disabled={!canClear}
                     onPress={onClear}
-                    activeOpacity={0.7}
                     style={{
                         alignSelf: 'flex-end',
                         minHeight: 48,
@@ -232,19 +233,12 @@ export function ManagementFilterPanel({
                         paddingHorizontal: DormlySpacing[8],
                     }}
                 >
-                    <ButtonLabel
-                        style={[
-                            DormlyTypography.supporting,
-                            {
-                                color: canClear
-                                    ? palettes[tone].ink
-                                    : DormlyColors.text.muted,
-                                fontWeight: '600',
-                            },
-                        ]}
-                    >
-                        Clear all
-                    </ButtonLabel>
+                    {({ label }) =>
+                        label({
+                            children: 'Clear all',
+                            style: [DormlyTypography.supporting, { fontWeight: '600' }],
+                        })
+                    }
                 </LabeledButton>
             ) : null}
         </View>

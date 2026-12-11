@@ -77,14 +77,11 @@ export function OperatorIncidentsScreen() {
         >
             <ActionButton
                 size="form"
-                variant="primary"
+                colorStyle="primary"
+                colorFamily="blue"
                 label="New incident"
-                icon={(color) => (
-                    <Ionicons name="add" color={color} size={18} />
-                )}
-                onPress={() =>
-                    router.push('/operations/dashboard/incidents/create')
-                }
+                icon={(color) => <Ionicons name="add" color={color} size={18} />}
+                onPress={() => router.push('/operations/dashboard/incidents/create')}
             />
             <View className="flex-row items-center gap-[8px]">
                 <SearchField

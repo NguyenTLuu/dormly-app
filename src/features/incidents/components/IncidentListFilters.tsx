@@ -159,18 +159,18 @@ export default function IncidentListFilters({
                     <ActionButton
                         size="form"
                         label="Clear filters"
-                        variant="neutral"
+                        colorStyle="borderless"
+                        colorFamily="slate"
                         style={{ flex: 1 }}
                         onPress={() => onChange({})}
                     />
                     <ActionButton
+                        colorStyle="primary"
+                        colorFamily="blue"
                         size="form"
                         label="Done"
                         textStyle={incidentControlText}
-                        style={[
-                            incidentOutlineStyle,
-                            { flex: 1, borderColor: '#1D4ED8' },
-                        ]}
+                        style={[incidentOutlineStyle, { flex: 1 }]}
                         onPress={onClose}
                     />
                 </View>

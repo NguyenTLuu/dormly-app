@@ -353,16 +353,12 @@ export default function ReportSummaryContent({
             <ActionButton
                 size="form"
                 label="View ticket SLA report"
-                variant="primary"
+                colorStyle="primary"
+                colorFamily="blue"
                 onPress={onOpenSla}
                 textStyle={type.supporting}
                 icon={(color) => (
-                    <Ionicons
-                        name="time-outline"
-                        size={18}
-                        color={color}
-                        accessible={false}
-                    />
+                    <Ionicons name="time-outline" size={18} color={color} accessible={false} />
                 )}
             />
             <Text

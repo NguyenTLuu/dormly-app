@@ -5,6 +5,7 @@ const { test } = require('node:test');
 const ts = require('typescript');
 const React = require('react');
 const tokens = require('../src/theme/dormly-tokens');
+const { resolveButtonColors } = require('../src/theme/button-colors.ts');
 
 test('SectionCard opt-in classes compile to approved native dimensions', async () => {
     const postcss = require('postcss');
@@ -50,6 +51,7 @@ function harness(platform = 'default', fontScale = 1) {
     const cache = new Map();
     const theme = {
         ...tokens,
+        resolveButtonColors,
         DormlyTypography: tokens.DormlyTypographyPlatforms[platform],
     };
     const react = {
@@ -342,7 +344,7 @@ test('icon button requires a persistent name and minimum48 target including busy
 test('ManagementButton legacy contract and explicit Everyday adapter remain compatible', () => {
     const h = harness();
     const { ManagementButton } = h.load(
-        root + 'manager-management/ManagementFormControls.tsx'
+        root + 'forms/ManagementFormControls.tsx'
     );
     let calls = 0;
     const onPress = () => calls++;
@@ -465,6 +467,132 @@ test('a borderless ghost action retains its message background and touch target'
     assert.equal(style(button.props.style).borderWidth, 0);
     assert.equal(style(button.props.style).backgroundColor, backgroundColor);
     assert.equal(button.props.onPress, onPress);
+});
+
+test('recipe colors own the surface and label at every density', () => {
+    const h = harness();
+    const Button = h.load(root + 'ui/ActionButton.tsx').default;
+    for (const [size, geometry] of Object.entries(tokens.DormlyButton.sizes)) {
+        for (const [colorStyle, background, borderWidth] of [
+            ['outline', '#FFFFFF', 1], ['borderless', '#E8F0FE', 0], ['ghost', 'transparent', 0],
+        ]) {
+            const tree = h.render(Button, {
+                label: 'Edit', size, colorStyle, colorFamily: 'blue',
+                className: 'flex-1 bg-red-500 active:bg-red-900 shadow-xl border-red-500',
+                style: () => ({
+                    flex: 1, marginTop: 8, backgroundColor: 'red', borderColor: 'red',
+                    borderTopColor: 'red', borderWidth: 3, borderTopWidth: 4,
+                    boxShadow: '0px 2px 8px red', opacity: 0.2,
+                }),
+                textStyle: { color: 'red', opacity: 0.2, backgroundColor: 'red' },
+                icon: (color) => React.createElement('Artwork', { color }),
+                android_ripple: { color: 'red' },
+                variant: 'destructive', borderless: true, // recipe wins even for untyped callers
+            });
+            const surface = nodes(tree).find((node) => node.type === 'Pressable');
+            const appearance = style(surface.props.style);
+            assert.equal(tree.props.className, 'flex-1');
+            assert.equal(style(tree.props.style).minHeight, 48);
+            assert.equal(style(tree.props.style).marginTop, 8);
+            assert.equal(style(tree.props.style).flex, 1);
+            for (const [key, value] of Object.entries(geometry)) assert.equal(appearance[key], value, key);
+            assert.equal(appearance.backgroundColor, background);
+            assert.equal(appearance.borderWidth, borderWidth);
+            assert.equal(appearance.borderColor, borderWidth ? '#93C5FD' : 'transparent');
+            assert.equal(appearance.borderTopWidth, undefined);
+            assert.equal(appearance.borderTopColor, undefined);
+            assert.equal(appearance.boxShadow, undefined);
+            assert.equal(appearance.opacity, undefined);
+            assert.equal(surface.props.android_ripple, undefined);
+            assert.equal(style(textNodes(tree)[0].props.style).color, '#1D4ED8');
+            assert.equal(style(textNodes(tree)[0].props.style).backgroundColor, undefined);
+            assert.equal(style(textNodes(tree)[0].props.style).opacity, 1);
+            assert.equal(nodes(tree).find((node) => node.type === 'Artwork').props.color, '#1D4ED8');
+        }
+    }
+});
+
+test('Ghost recipes preserve a transparent surface, focus ring and content-only feedback', () => {
+    const h = harness();
+    const Button = h.load(root + 'ui/ActionButton.tsx').default;
+    const onPress = () => {};
+    const props = {
+        label: 'View History', colorStyle: 'ghost', colorFamily: 'green', size: 'compact', onPress,
+        icon: (color) => React.createElement('Artwork', { color }),
+    };
+    const render = (overrides) => {
+        const tree = h.render(Button, { ...props, ...overrides });
+        const surface = nodes(tree).find((node) => node.type === 'Pressable');
+        const appearance = style(surface.props.style);
+        assert.equal(appearance.backgroundColor, 'transparent');
+        assert.equal(appearance.borderColor, 'transparent');
+        assert.equal(appearance.borderWidth, 0);
+        assert.equal(appearance.opacity, undefined);
+        const artwork = nodes(tree).find((node) => node.type === 'Artwork');
+        const content = nodes(tree).find((node) => node.props.accessibilityElementsHidden && node.type === 'View');
+        assert.equal(artwork.props.color, '#15803D');
+        return { tree, surface, appearance, content, label: textNodes(tree)[0] };
+    };
+    let state = render();
+    state.surface.props.onHoverIn();
+    state.surface.props.onFocus();
+    state.surface.props.onPressIn();
+    state = render();
+    assert.equal(state.appearance.outlineWidth, 2);
+    assert.equal(style(state.content.props.style).opacity, 0.6);
+    assert.equal(style(state.label.props.style).opacity, 0.6);
+    state.surface.props.onPressOut();
+    assert.equal(style(render().label.props.style).opacity, 1);
+    render().surface.props.onPressIn();
+    state = render({ disabled: true });
+    assert.equal(state.surface.props.disabled, true);
+    assert.equal(state.surface.props.onPress, undefined);
+    assert.equal(style(state.label.props.style).opacity, 0.4);
+    assert.equal(style(render().label.props.style).opacity, 1);
+    state = render({ busy: true });
+    assert.equal(state.surface.props.accessibilityState.busy, true);
+    assert.equal(state.surface.props.onPress, undefined);
+    assert.equal(nodes(state.tree).find((node) => node.type === 'ActivityIndicator').props.color, '#15803D');
+});
+
+test('IconButton and custom LabeledButton share the recipe, touch targets and locked state', () => {
+    const h = harness();
+    const { IconButton, LabeledButton } = h.load(root + 'ui/ActionButton.tsx');
+    const recipe = { colorStyle: 'ghost', colorFamily: 'red' };
+    const artwork = (color) => React.createElement('Artwork', { color });
+    let tree = h.render(IconButton, { ...recipe, accessibilityLabel: 'Remove', icon: artwork, busy: true });
+    assert.equal(style(tree.props.style).minHeight, 48);
+    assert.equal(style(tree.props.style).backgroundColor, 'transparent');
+    assert.equal(tree.props.accessibilityLabel, 'Remove');
+    assert.equal(nodes(tree).find((node) => node.type === 'ActivityIndicator').props.color, '#B91C1C');
+
+    const props = {
+        ...recipe, size: 'standard', accessibilityLabel: 'Move out',
+        layoutClassName: 'mt-3 shadow-xl', className: 'flex-row gap-2 bg-red-500',
+        children: ({ icon, label }) => [icon(artwork), label({ children: 'Move out', style: { color: 'blue' } })],
+    };
+    const render = (extra) => {
+        tree = h.render(LabeledButton, { ...props, ...extra });
+        return nodes(tree).find((node) => node.type === 'Pressable');
+    };
+    let surface = render();
+    assert.equal(tree.props.className, 'mt-3');
+    assert.equal(surface.props.className, 'flex-row gap-2');
+    assert.equal(style(surface.props.style).flexDirection, 'row');
+    assert.equal(style(render({ className: 'flex-col' }).props.style).flexDirection, 'column');
+    assert.equal(style(render({ style: { flexDirection: 'row-reverse' } }).props.style).flexDirection, 'row-reverse');
+    assert.equal(style(tree.props.style).minHeight, 48);
+    surface.props.onPressIn();
+    surface = render();
+    assert.equal(style(surface.props.style).borderWidth, 0);
+    assert.equal(style(textNodes(tree)[0].props.style).color, '#B91C1C');
+    assert.equal(style(textNodes(tree)[0].props.style).opacity, 0.6);
+    assert.equal(style(nodes(tree).find((node) => node.props.accessibilityElementsHidden).props.style).opacity, 0.6);
+    surface = render({ busy: true });
+    assert.equal(surface.props.disabled, true);
+    assert.equal(style(surface.props.style).minWidth, 88);
+    assert.equal(textNodes(tree)[0].props.children, 'Move out');
+    assert.equal(nodes(tree).find((node) => node.type === 'ActivityIndicator').props.color, '#B91C1C');
 });
 
 test('SectionCard preserves legacy classes/children/View props and opt-in style precedence', () => {

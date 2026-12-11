@@ -271,12 +271,10 @@ function harness({
             __esModule: true,
             default: 'Action',
             ButtonLabel: 'Text',
-            LabeledButton: 'TouchableOpacity',
+            LabeledButton: require('./helpers/labeled-button-mock.cjs').labeledButtonMock('TouchableOpacity'),
         },
-        '@/components/manager-dashboard': {
-            ManagerHeader: ({ rightAction, ...props }) =>
-                React.createElement('Header', props, rightAction),
-        },
+        '@/components/layout/header/ManagerHeader': { __esModule: true, default: ({ rightAction, ...props }) =>
+                React.createElement('Header', props, rightAction) },
         '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'ScrollView',
         },
@@ -370,8 +368,8 @@ function harness({
             : screen === 'resident'
               ? 'src/features/residents/screens/ResidentsScreen.tsx'
               : 'src/features/users/screens/SystemAdministrationScreen.tsx';
-    mocks['@/components/manager-management/ManagementListControls'] = load(
-        'src/components/manager-management/ManagementListControls.tsx',
+    mocks['@/components/forms/ManagementListControls'] = load(
+        'src/components/forms/ManagementListControls.tsx',
         mocks
     );
     for (const component of [
@@ -388,7 +386,7 @@ function harness({
         'src/features/users/components/SystemAdministrationChoices.tsx',
         mocks
     );
-    mocks['@/components/manager-management/ManagementFormControls'] = {
+    mocks['@/components/forms/ManagementFormControls'] = {
         ManagementConfirm: 'Confirm',
     };
     mocks['@/features/users/components/AccountStatusConfirmation'] = load(
@@ -570,7 +568,7 @@ test('Resident actions use standard density and preserve role selection semantic
     assert.equal(create.props.icon, 'person-add-outline');
     const edit = resident.find('TouchableOpacity', 'Edit roles for student');
     assert.equal(edit.props.style.justifyContent, 'center');
-    const label = edit.props.children.find((n) => n.type === 'Text');
+    const label = resident.nodes.find((n) => n.type === 'Text' && readText(n) === 'Edit roles');
     const profile = resident.nodes.find(
         (n) => n.type === 'Text' && readText(n) === 'View resident profile'
     );
@@ -592,8 +590,8 @@ test('Resident actions use standard density and preserve role selection semantic
     const deactivate = resident.nodes.find(
         (n) => n.type === 'TouchableOpacity' && readText(n) === 'Deactivate'
     );
-    assert.equal(deactivate.props.style[0].backgroundColor, '#FEF2F2');
-    assert.equal(deactivate.props.style[0].borderColor, '#FECACA');
+    assert.equal(deactivate.props.colorStyle, 'saturated');
+    assert.equal(deactivate.props.colorFamily, 'red');
     assert.ok(label);
     assert.ok(profile);
     const editor = harness({
@@ -626,7 +624,7 @@ test('document preview sits under its status and pending decisions still require
     });
     const readText = (node) =>
         React.isValidElement(node)
-            ? React.Children.toArray(node.props.children).map(readText).join('')
+            ? React.Children.toArray(require('./helpers/labeled-button-mock.cjs').labeledChildren(node.props.children)).map(readText).join('')
             : String(node ?? '');
     h.pressText('Documents');
     h.press('Review status: ALL');

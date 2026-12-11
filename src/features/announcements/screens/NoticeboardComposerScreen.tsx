@@ -1,5 +1,5 @@
 import { announcementKeys } from '@/features/announcements/announcements.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -7,7 +7,7 @@ import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import { createAdminAnnouncement } from '@/features/announcements/announcement.api';
 import { useAuth } from '@/providers/AuthProvider';
 import FeatureInfo from '@/components/feedback/FeatureInfo';
-import { ManagerHeader } from '@/components/manager-dashboard';
+import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import { ServiceState } from '@/features/account/components/ServicePage';
 import { useRefreshNoticeboard } from '@/features/announcements/hooks/useNoticeboard';
 import {
@@ -195,24 +195,26 @@ export default function NoticeboardComposerScreen() {
                         </Text>
                     ) : null}
                     <LabeledButton
+                        colorStyle="primary"
+                        colorFamily="blue"
                         size="form"
                         accessibilityRole="button"
-                        disabled={
-                            create.isPending || !title.trim() || !content.trim()
-                        }
+                        disabled={create.isPending || !title.trim() || !content.trim()}
                         onPress={() => {
                             setError('');
                             create.mutate();
                         }}
-                        className={` items-center ${create.isPending || !title.trim() || !content.trim() ? 'bg-slate-200' : 'bg-blue-600'}`}
+                        className="items-center"
                     >
-                        <ButtonLabel
-                            className={` ${create.isPending || !title.trim() || !content.trim() ? 'text-slate-600' : 'text-white'}`}
-                        >
-                            {create.isPending
-                                ? 'Publishing...'
-                                : 'Publish announcement'}
-                        </ButtonLabel>
+                        {({ label: renderLabel }) => (
+                            <>
+                                {renderLabel({
+                                    children: create.isPending
+                                        ? 'Publishing...'
+                                        : 'Publish announcement',
+                                })}
+                            </>
+                        )}
                     </LabeledButton>
                 </HeaderScrollView>
             </View>

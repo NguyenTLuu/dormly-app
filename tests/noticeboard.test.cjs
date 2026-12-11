@@ -33,7 +33,7 @@ function harness(role) {
         '@/components/forms/KeyboardAwareScrollView': { KeyboardAwareScrollView: Box },
         '@/components/feedback/FeatureInfo': wrap(Box),
         '@/components/OperationalSearchField': wrap(native.TextInput),
-        '@/components/manager-dashboard': { ManagerHeader: ({ title }) => React.createElement('h1', null, title) },
+        '@/components/layout/header/ManagerHeader': { __esModule: true, default: ({ title }) => React.createElement('h1', null, title) },
         '@/features/notifications/components/NotificationPriorityBadge': wrap(({ priority }) => React.createElement('span', null, priority)),
         '@/features/account/components/ServicePage': { ServiceState: ({ title }) => React.createElement('p', null, title), ServiceFilters: () => null },
         '@/features/announcements/hooks/useNoticeboard': { useNoticeboard: () => ({ data: [notice], refetch() {} }), useRefreshNoticeboard: () => () => {} },
@@ -42,7 +42,7 @@ function harness(role) {
         '@expo/vector-icons': { Ionicons: () => null },
         '@tanstack/react-query': { useQuery: () => ({ data: notice, refetch() {} }), useMutation: options => { mutations.push(options); return { isPending: false, mutate() {} }; }, useQueryClient: () => ({}) },
         'expo-router': { useRouter: () => ({}), useLocalSearchParams: () => ({ id: 'one' }), useIsFocused: () => true, useFocusEffect: () => {} },
-        '@/components/ui/ActionButton': { LabeledButton: native.TouchableOpacity, ButtonLabel: native.Text },
+        '@/components/ui/ActionButton': { LabeledButton: require('./helpers/labeled-button-mock.cjs').labeledButtonMock(native.TouchableOpacity, native.Text), ButtonLabel: native.Text },
         axios: { isAxiosError: () => false }, 'react-native': native, 'sonner-native': { toast: {} },
     } };
 }

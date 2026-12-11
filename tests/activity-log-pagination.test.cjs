@@ -46,11 +46,11 @@ test('Activity Log replaces rows by API page and resets pagination when a filter
         '@/components/feedback/AsyncState': 'AsyncState',
         '@/components/forms/FormSheet': 'FormSheet',
         '@/components/layout/header/HeaderChrome': 'Chrome',
-        '@/components/manager-management/ListRefreshButton': 'RefreshButton',
+        '@/components/layout/header/ListRefreshButton': 'RefreshButton',
         '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
         '@/components/layout/header/HeaderScrollView': { HeaderScrollView: 'Scroll' },
-        '@/components/manager-dashboard': { ManagerHeader: 'Header' },
-        '@/components/manager-management/ManagementFormControls': {
+        '@/components/layout/header/ManagerHeader': { __esModule: true, default: 'Header' },
+        '@/components/forms/ManagementFormControls': {
             ManagementChoice: 'Choice',
         },
         '@/theme/theme': {
@@ -149,12 +149,20 @@ test('Activity Log replaces rows by API page and resets pagination when a filter
     assert.match(text(), /Showing 21–25 of 25/);
     assert.equal(byLabel('Next page').props.disabled, true);
     assert.equal(scrollCalls.length, 2);
-    byLabel('Entity type: All entity types').props.onPress();
-    render();
-    assert.equal(
-        nodes.find((node) => node.type === 'FormSheet').props.fixedHeight,
-        '82%'
-    );
+    for (const [label, title] of [
+        ['Action code: All actions', 'Select action code'],
+        ['Entity type: All entity types', 'Select entity type'],
+    ]) {
+        byLabel(label).props.onPress();
+        render();
+        const sheet = nodes.find((node) => node.type === 'FormSheet');
+        assert.equal(sheet.props.title, title);
+        assert.equal(sheet.props.fixedHeight, undefined);
+        if (title === 'Select action code') {
+            sheet.props.onClose();
+            render();
+        }
+    }
     nodes.find((node) => node.type === 'Choice').props.onChange('ROOM');
     render();
     assert.deepEqual(calls.at(-1), [0, '', 'ROOM', 10]);

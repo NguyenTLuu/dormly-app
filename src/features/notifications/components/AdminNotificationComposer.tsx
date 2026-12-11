@@ -1,5 +1,5 @@
 import { notificationKeys } from '@/features/notifications/notifications.keys';
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { LabeledButton } from '@/components/ui/ActionButton';
 import {
     publishNotification,
     type PublishNotificationInput,
@@ -162,15 +162,23 @@ export default function AdminNotificationComposer() {
             />
             <LabeledButton
                 size="form"
-                activeOpacity={0.8}
+                colorStyle="primary"
+                colorFamily="blue"
                 disabled={!canSend}
                 onPress={handlePublish}
-                className={` flex-row items-center justify-center ${canSend ? 'bg-blue-600' : 'bg-blue-300'}`}
+                className="flex-row items-center justify-center"
             >
-                <Ionicons name="send-outline" size={19} color="white" />
-                <ButtonLabel className="text-white ml-2">
-                    {pending ? 'Submitting…' : 'Send notification'}
-                </ButtonLabel>
+                {({ label: renderLabel, icon: renderIcon }) => (
+                    <>
+                        {renderIcon((color) => (
+                            <Ionicons name="send-outline" size={19} color={color} />
+                        ))}
+                        {renderLabel({
+                            className: 'ml-2',
+                            children: pending ? 'Submitting…' : 'Send notification',
+                        })}
+                    </>
+                )}
             </LabeledButton>
         </View>
     );
