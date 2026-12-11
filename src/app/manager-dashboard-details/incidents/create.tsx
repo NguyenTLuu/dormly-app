@@ -1,1 +1,1 @@
-export { CreateIncidentScreen as default } from '@/components/incidents/OperatorIncidents';
+export { CreateIncidentScreen as default } from '@/features/incidents/screens/CreateIncidentScreen';

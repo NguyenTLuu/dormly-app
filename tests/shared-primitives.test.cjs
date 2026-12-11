@@ -4,7 +4,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 test('SectionCard opt-in classes compile to approved native dimensions', async () => {
     const postcss = require('postcss');
@@ -19,7 +19,7 @@ test('SectionCard opt-in classes compile to approved native dimensions', async (
             content: [
                 {
                     raw: fs.readFileSync(
-                        'src/components/SectionCard.tsx',
+                        'src/components/ui/SectionCard.tsx',
                         'utf8'
                     ),
                     extension: 'tsx',
@@ -85,7 +85,7 @@ function harness(platform = 'default', fontScale = 1) {
             useWindowDimensions: () => ({ width: 390, fontScale }),
         },
         '@expo/vector-icons': { Ionicons: 'Icon', Entypo: 'Icon' },
-        '@/constants/theme': theme,
+        '@/theme/theme': theme,
         'react-native-safe-area-context': {
             useSafeAreaInsets: () => ({
                 top: 24,
@@ -94,9 +94,10 @@ function harness(platform = 'default', fontScale = 1) {
                 right: 0,
             }),
         },
-        '@/components/KeyboardAwareScrollView': {
+        '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'KeyboardScrollView',
         },
+        'react-native-keyboard-controller': { KeyboardAvoidingView: 'KeyboardAvoidingView' },
     };
     function load(file) {
         const absolute = path.resolve(file);
@@ -162,7 +163,7 @@ const root = 'src/components/';
 test('Header actions preserve their appearance and touch target and grow for accessibility text', () => {
     for (const fontScale of [1, 1.5]) {
         const h = harness('ios', fontScale);
-        const HeaderActionButton = h.load(root + 'HeaderActionButton.tsx').default;
+        const HeaderActionButton = h.load(root + 'layout/header/HeaderActionButton.tsx').default;
         const onPress = () => {};
         const tree = h.render(HeaderActionButton, { label: 'Metrics', icon: 'stats-chart-outline', onPress });
         const button = nodes(tree).find((node) => node.type === 'TouchableOpacity');
@@ -182,7 +183,7 @@ test('Header actions preserve their appearance and touch target and grow for acc
 for (const platform of ['default', 'ios']) {
     test(`${platform}: button variants retain labels, callbacks, states and native typography`, () => {
         const h = harness(platform);
-        const Button = h.load(root + 'ActionButton.tsx').default;
+        const Button = h.load(root + 'ui/ActionButton.tsx').default;
         let presses = 0;
         for (const [variant, fill, pressedFill] of [
             ['primary', 'primary', 'primaryPressed'],
@@ -269,7 +270,7 @@ for (const platform of ['default', 'ios']) {
 
 test('button focus, style functions, native props and ref are preserved', () => {
     const h = harness();
-    const Button = h.load(root + 'ActionButton.tsx').default;
+    const Button = h.load(root + 'ui/ActionButton.tsx').default;
     const events = [];
     const ref = { current: null };
     const props = {
@@ -323,7 +324,7 @@ test('button focus, style functions, native props and ref are preserved', () => 
 
 test('icon button requires a persistent name and minimum48 target including busy state', () => {
     const h = harness();
-    const { IconButton } = h.load(root + 'ActionButton.tsx');
+    const { IconButton } = h.load(root + 'ui/ActionButton.tsx');
     for (const busy of [false, true]) {
         const button = h.render(IconButton, {
             accessibilityLabel: 'Open notifications',
@@ -401,7 +402,7 @@ test('ManagementButton legacy contract and explicit Everyday adapter remain comp
 
 test('button density presets keep an independent touch target and scalable system label', () => {
     const h = harness('ios');
-    const { default: ActionButton } = h.load(root + 'ActionButton.tsx');
+    const { default: ActionButton } = h.load(root + 'ui/ActionButton.tsx');
     for (const [size, dimensions] of Object.entries(tokens.DormlyButton.sizes)) {
         const tree = h.render(ActionButton, {
             size,
@@ -426,9 +427,49 @@ test('button density presets keep an independent touch target and scalable syste
     }
 });
 
+test('borderless labeled buttons preserve the compact target and press behavior', () => {
+    const h = harness();
+    const { LabeledButton } = h.load(root + 'ui/ActionButton.tsx');
+    let presses = 0;
+    for (const borderless of [false, true]) {
+        const tree = h.render(LabeledButton, {
+            size: 'compact',
+            borderless,
+            accessibilityLabel: 'View assignment history',
+            onPress: () => { presses += 1; },
+        });
+        const button = nodes(tree).find((node) => node.type === 'TouchableOpacity');
+        assert.equal(style(tree.props.style).minHeight, 48);
+        assert.equal(style(button.props.style).borderWidth, borderless ? 0 : 1);
+        assert.equal(button.props.accessibilityLabel, 'View assignment history');
+        button.props.onPress();
+    }
+    assert.equal(presses, 2);
+});
+
+test('a borderless ghost action retains its message background and touch target', () => {
+    const h = harness();
+    const ActionButton = h.load(root + 'ui/ActionButton.tsx').default;
+    const onPress = () => {};
+    const backgroundColor = tokens.DormlyColors.status.danger;
+    const tree = h.render(ActionButton, {
+        size: 'standard',
+        variant: 'ghost',
+        borderless: true,
+        label: 'Tap to retry',
+        onPress,
+        style: { backgroundColor },
+    });
+    const button = nodes(tree).find((node) => node.type === 'Pressable');
+    assert.equal(style(tree.props.style).minHeight, 48);
+    assert.equal(style(button.props.style).borderWidth, 0);
+    assert.equal(style(button.props.style).backgroundColor, backgroundColor);
+    assert.equal(button.props.onPress, onPress);
+});
+
 test('SectionCard preserves legacy classes/children/View props and opt-in style precedence', () => {
     const h = harness();
-    const Card = h.load(root + 'SectionCard.tsx').default;
+    const Card = h.load(root + 'ui/SectionCard.tsx').default;
     const onLayout = () => {};
     const custom = { marginTop: 24, padding: 32 };
     for (const variant of [undefined, 'section', 'grouped', 'elevated']) {
@@ -464,7 +505,7 @@ test('SectionCard preserves legacy classes/children/View props and opt-in style 
 
 test('readonly/metadata/history rows wrap complete strings and retain numeric fontVariant', () => {
     const h = harness();
-    const Row = h.load(root + 'DataRow.tsx').default;
+    const Row = h.load(root + 'data-display/DataRow.tsx').default;
     for (const variant of ['information', 'metadata', 'history']) {
         const row = h.render(Row, {
             variant,
@@ -497,7 +538,7 @@ test('readonly/metadata/history rows wrap complete strings and retain numeric fo
 
 test('navigation action and trailing control are sibling targets, with separate callbacks', () => {
     const h = harness();
-    const Row = h.load(root + 'DataRow.tsx').default;
+    const Row = h.load(root + 'data-display/DataRow.tsx').default;
     let main = 0;
     let trailing = 0;
     const trailingAction = React.createElement('Pressable', {
@@ -537,8 +578,8 @@ test('navigation action and trailing control are sibling targets, with separate 
 
 test('InfoRow and ActionRow keep legacy defaults and map opt-in slots without inventing navigation', () => {
     const h = harness();
-    const Info = h.load(root + 'InfoRow.tsx').default;
-    const Action = h.load(root + 'ActionRow.tsx').default;
+    const Info = h.load(root + 'data-display/InfoRow.tsx').default;
+    const Action = h.load(root + 'data-display/ActionRow.tsx').default;
     const info = h.render(Info, {
         label: 'Reference',
         value: 'long-reference',

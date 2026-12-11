@@ -1,5 +1,6 @@
-import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
-import { useAuth } from '@/auth/AuthContext';
+import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import { entryRoute, routeAccess } from '@/permissions/routePolicy';
+import { useAuth } from '@/providers/AuthProvider';
 import { Redirect } from 'expo-router';
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -14,18 +15,8 @@ export default function IndexScreen() {
         );
     }
 
-    if (!isAuthenticated) {
-        return <Redirect href="/(auth)/login" />;
-    }
-
-    // Staff and Admin share the operational Admin dashboard.
-    if (hasRole('ADMIN', 'STAFF')) {
-        return <Redirect href="/(admin)/dashboard" />;
-    }
-
-    if (hasRole('USER')) {
-        return <Redirect href="/(user)/home" />;
-    }
+    const destination = entryRoute(routeAccess(isAuthenticated, hasRole));
+    if (destination) return <Redirect href={destination} />;
 
     return (
         <View className="flex-1 items-center justify-center bg-white px-6">

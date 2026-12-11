@@ -1,10 +1,11 @@
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function harness() {
     const cache = new Map();
@@ -17,6 +18,9 @@ function harness() {
         calls,
     };
     const mocks = {
+        '@/providers/AuthProvider': {
+            useAuth: () => ({ session: { userId: 'report-operator', roles: ['STAFF'] } }),
+        },
         react: {
             ...React,
             useState(initial) {
@@ -54,16 +58,16 @@ function harness() {
             Rect: 'Rect',
             Path: 'Path',
         },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
-        '@/components/SectionCard': { default: 'Card' },
-        '@/components/ActionButton': { default: 'Button' },
-        '@/components/SelectionControls': { FilterChip: 'Chip', filterChipGap: 8 },
-        '@/components/HeaderChrome': { default: 'HeaderChrome' },
-        '@/components/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
-        '@/components/HeaderScrollView': {
+        '@/components/ui/SectionCard': { default: 'Card' },
+        '@/components/ui/ActionButton': { default: 'Button' },
+        '@/components/forms/SelectionControls': { FilterChip: 'Chip', filterChipGap: 8 },
+        '@/components/layout/header/HeaderChrome': { default: 'HeaderChrome' },
+        '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
+        '@/components/layout/header/HeaderScrollView': {
             HeaderScrollView: 'HeaderScrollView',
         },
         '@/components/manager-dashboard': {
@@ -71,7 +75,9 @@ function harness() {
             MetricTile: 'Metric',
             SectionTitle: 'SectionTitle',
         },
-        '@/api/operationalInsightsApi': { getOperationalInsights: () => {} },
+        '@/features/reports/operational-insights.api': {
+            getOperationalInsights: () => {},
+        },
         '@tanstack/react-query': {
             useQuery: (options) => {
                 h.options = options;
@@ -84,25 +90,34 @@ function harness() {
                 push: (path) => calls.push(path),
             }),
         },
-        './room-management': require('../src/utils/room-management.ts'),
-        './report-dates': { vietnamTimeInput: () => '2026-12-09T12:00' },
+        '@/features/rooms/room-management.utils': require('../src/features/rooms/room-management.utils.ts'),
+        '@/features/reports/report-dates.utils': {
+            ...require('../src/features/reports/report-dates.utils.ts'),
+            vietnamTimeInput: () => '2026-12-09T12:00',
+        },
     };
     const files = {
-        '@/utils/report-summary': 'src/utils/report-summary.ts',
-        '@/utils/operational-insights': 'src/utils/operational-insights.ts',
-        './ReportCharts': 'src/components/manager-dashboard/ReportCharts.tsx',
-        './ReportSummaryContent':
-            'src/components/manager-dashboard/ReportSummaryContent.tsx',
-        './RoomStatisticsContent':
-            'src/components/manager-dashboard/RoomStatisticsContent.tsx',
+        '@/features/reports/report-summary.utils': 'src/features/reports/report-summary.utils.ts',
+        '@/features/reports/operational-insights.utils': 'src/features/reports/operational-insights.utils.ts',
+        './ReportCharts': 'src/features/reports/components/ReportCharts.tsx',
+        '@/features/reports/components/ReportCharts':
+            'src/features/reports/components/ReportCharts.tsx',
+        '@/features/reports/components/ReportSummaryContent':
+            'src/features/reports/components/ReportSummaryContent.tsx',
+        '@/features/reports/components/RoomStatisticsContent':
+            'src/features/reports/components/RoomStatisticsContent.tsx',
         './StatisticsKpiBanner':
-            'src/components/manager-dashboard/StatisticsKpiBanner.tsx',
+            'src/features/reports/components/StatisticsKpiBanner.tsx',
+        '@/features/reports/components/StatisticsKpiBanner':
+            'src/features/reports/components/StatisticsKpiBanner.tsx',
         './StatisticsMetrics':
-            'src/components/manager-dashboard/StatisticsMetrics.tsx',
-        './TicketStatisticsContent':
-            'src/components/manager-dashboard/TicketStatisticsContent.tsx',
+            'src/features/reports/components/StatisticsMetrics.tsx',
+        '@/features/tickets/components/ticket-metrics/TicketStatisticsContent':
+            'src/features/tickets/components/ticket-metrics/TicketStatisticsContent.tsx',
         './MonthlyTicketActivity':
-            'src/components/manager-dashboard/MonthlyTicketActivity.tsx',
+            'src/features/tickets/components/ticket-metrics/MonthlyTicketActivity.tsx',
+        '@/features/tickets/components/ticket-metrics/MonthlyTicketActivity':
+            'src/features/tickets/components/ticket-metrics/MonthlyTicketActivity.tsx',
     };
     h.load = (file) => {
         if (cache.has(file)) return cache.get(file);
@@ -118,6 +133,8 @@ function harness() {
             module,
             exports: module.exports,
             require(name) {
+                const queryModule = loadQueryKeyModule(name);
+                if (queryModule) return queryModule;
                 if (name === 'react/jsx-runtime') return require(name);
                 if (name in mocks) return mocks[name];
                 if (name in files) return h.load(files[name]);
@@ -175,7 +192,7 @@ function fixture() {
 
 test('report monthly source falls back when operations is missing/empty and distinguishes missing counts from zero', () => {
     const { reportMonthlySeries } = harness().load(
-        'src/utils/report-summary.ts'
+        'src/features/reports/report-summary.utils.ts'
     );
     const data = fixture();
     data.overview = {
@@ -195,7 +212,7 @@ test('report monthly source falls back when operations is missing/empty and dist
 
 test('chart geometry handles zero capacity/overflow and ticket counts retain unknown statuses', () => {
     const { chartRatio, reportTicketStatuses } = harness().load(
-        'src/utils/report-summary.ts'
+        'src/features/reports/report-summary.utils.ts'
     );
     assert.equal(chartRatio(3, 4), 0.75);
     assert.equal(chartRatio(4, 0), 0);
@@ -213,7 +230,7 @@ test('chart geometry handles zero capacity/overflow and ticket counts retain unk
 test('monthly comparison uses a common zero baseline, announces values and distinguishes missing counts', () => {
     const h = harness();
     const { MonthlyTicketChart } = h.load(
-        'src/components/manager-dashboard/ReportCharts.tsx'
+        'src/features/reports/components/ReportCharts.tsx'
     );
     const props = {
         series: [
@@ -256,7 +273,7 @@ test('report content preserves exact overcapacity/counts, labels unavailable cap
     const h = harness();
     h.dimensions = { width: 320, fontScale: 2 };
     const Content = h.load(
-        'src/components/manager-dashboard/ReportSummaryContent.tsx'
+        'src/features/reports/components/ReportSummaryContent.tsx'
     ).default;
     const tree = h.render(Content, {
         data: fixture(),
@@ -301,7 +318,7 @@ test('report content preserves exact overcapacity/counts, labels unavailable cap
 test('report route retains operational query, back, pull refresh, SLA navigation and cached-error disclosure', () => {
     const h = harness();
     const Screen = h.load(
-        'src/components/manager-dashboard/LiveAnalyticsScreen.tsx'
+        'src/features/reports/screens/AnalyticsScreen.tsx'
     ).default;
     h.query = {
         data: fixture(),
@@ -328,7 +345,7 @@ test('report route retains operational query, back, pull refresh, SLA navigation
     assert.deepEqual(h.calls, [
         'back',
         'refresh',
-        '/admin-details/ticket-metrics',
+        '/operations/ticket-metrics',
     ]);
     assert.match(text(tree), /Showing previously loaded figures/);
 });
@@ -336,7 +353,7 @@ test('report route retains operational query, back, pull refresh, SLA navigation
 test('initial report loading/error never fabricate report charts', () => {
     const h = harness();
     const Screen = h.load(
-        'src/components/manager-dashboard/LiveAnalyticsScreen.tsx'
+        'src/features/reports/screens/AnalyticsScreen.tsx'
     ).default;
     h.query = { isLoading: true };
     assert.match(
@@ -402,7 +419,7 @@ function roomSummaryFixture() {
 test('room statistics keeps building/floor counts and independent expand/collapse controls', () => {
     const h = harness();
     const Content = h.load(
-        'src/components/manager-dashboard/RoomStatisticsContent.tsx'
+        'src/features/reports/components/RoomStatisticsContent.tsx'
     ).default;
     const props = { rooms: roomSummaryFixture() };
     let tree = h.render(Content, props);
@@ -439,7 +456,7 @@ test('room statistics distinguishes no capacity/no floors from zero occupancy an
     const h = harness();
     h.dimensions = { width: 320, fontScale: 2 };
     const Content = h.load(
-        'src/components/manager-dashboard/RoomStatisticsContent.tsx'
+        'src/features/reports/components/RoomStatisticsContent.tsx'
     ).default;
     const rooms = roomSummaryFixture();
     rooms.totalBeds = 0;
@@ -489,7 +506,7 @@ test('room statistics distinguishes no capacity/no floors from zero occupancy an
 test('room route retains actual assignment aggregates, query, back and pull refresh', () => {
     const h = harness();
     const Screen = h.load(
-        'src/components/manager-dashboard/LiveAnalyticsScreen.tsx'
+        'src/features/reports/screens/AnalyticsScreen.tsx'
     ).default;
     const data = fixture();
     data.rooms = {
@@ -560,7 +577,7 @@ test('room route retains actual assignment aggregates, query, back and pull refr
 test('room initial loading/error displays retry without invented occupancy', () => {
     const h = harness();
     const Screen = h.load(
-        'src/components/manager-dashboard/LiveAnalyticsScreen.tsx'
+        'src/features/reports/screens/AnalyticsScreen.tsx'
     ).default;
     h.query = { isLoading: true };
     assert.match(
@@ -580,7 +597,7 @@ test('ticket statistics preserves all statuses and compares actual categories in
     const h = harness();
     h.dimensions = { width: 320, fontScale: 2 };
     const Content = h.load(
-        'src/components/manager-dashboard/TicketStatisticsContent.tsx'
+        'src/features/tickets/components/ticket-metrics/TicketStatisticsContent.tsx'
     ).default;
     const tree = h.render(Content, {
         data: fixture(),
@@ -602,7 +619,7 @@ test('ticket statistics preserves all statuses and compares actual categories in
 test('ticket statistics empty data is explicit and does not invent categories or monthly records', () => {
     const h = harness();
     const Content = h.load(
-        'src/components/manager-dashboard/TicketStatisticsContent.tsx'
+        'src/features/tickets/components/ticket-metrics/TicketStatisticsContent.tsx'
     ).default;
     const data = fixture();
     data.tickets = [];
@@ -622,7 +639,7 @@ test('ticket statistics empty data is explicit and does not invent categories or
 test('ticket statistics keeps query/back/refresh/SLA and updates monthly activity together', () => {
     const h = harness();
     const Screen = h.load(
-        'src/components/manager-dashboard/LiveAnalyticsScreen.tsx'
+        'src/features/reports/screens/AnalyticsScreen.tsx'
     ).default;
     const data = fixture();
     data.operations = {
@@ -723,7 +740,7 @@ test('ticket statistics keeps query/back/refresh/SLA and updates monthly activit
     assert.deepEqual(h.calls, [
         'back',
         'refresh',
-        '/admin-details/ticket-metrics',
+        '/operations/ticket-metrics',
     ]);
     h.query = { isError: true, refetch: () => h.calls.push('retry') };
     tree = h.render(Screen, { mode: 'operations' });
@@ -735,7 +752,7 @@ test('ticket statistics keeps query/back/refresh/SLA and updates monthly activit
 });
 
 test('monthly activity filters calendar months across years and preserves missing counts', () => {
-    const { reportMonthlyActivity } = harness().load('src/utils/report-summary.ts');
+    const { reportMonthlyActivity } = harness().load('src/features/reports/report-summary.utils.ts');
     const currentYear = [
         { month: 'Jan', created: 0, resolved: 1 },
         { month: 'Feb', created: 2, resolved: 5 },

@@ -16,17 +16,18 @@ function editor(platform, visible = true, pending = false) {
     const react = { __esModule: true, useState: value => [value, next => stateValues.push(next)], useCallback: fn => fn, useRef: value => ({ current: value }), useEffect: fn => { const cleanup = fn(); if (cleanup) cleanups.push(cleanup); }, forwardRef: fn => props => fn(props, props.ref) };
     react.default = react;
     const module = { exports: {} };
-    const source = ts.transpileModule(fs.readFileSync('src/components/student-profile/StudentProfileEditModal.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
+    const source = ts.transpileModule(fs.readFileSync('src/features/account/components/StudentProfileEditModal.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(source, { module, exports: module.exports, requestAnimationFrame: fn => { const id = ++nextFrame; frames.set(id, fn); return id; }, cancelAnimationFrame: id => frames.delete(id), require: name => {
         if (name === 'react') return react;
         if (name === 'react/jsx-runtime') return jsx;
         if (name === 'react-native') return native;
-        if (name === '@/components/ActionButton') return { LabeledButton: native.TouchableOpacity, ButtonLabel: native.Text };
-        if (name === '@/components/KeyboardAwareScrollView') return { KeyboardAwareScrollView: 'ScrollView' };
+        if (name === '@/theme/theme') return require('../src/theme/dormly-tokens.js');
+        if (name === '@/components/ui/ActionButton') return { LabeledButton: native.TouchableOpacity, ButtonLabel: native.Text };
+        if (name === '@/components/forms/KeyboardAwareScrollView') return { KeyboardAwareScrollView: 'ScrollView' };
         if (name === '@expo/vector-icons') return { Ionicons: 'Icon' };
         if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 24, top: 24 }) };
         if (name === 'sonner-native') return { toast: { error() {} } };
-        if (name === '@/utils/student-contact') return require('../src/utils/student-contact.ts');
+        if (name === '@/features/account/student-contact.utils') return require('../src/features/account/student-contact.utils.ts');
         throw new Error(name);
     } });
     const inputs = {}, elements = [];

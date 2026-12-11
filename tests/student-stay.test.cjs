@@ -1,7 +1,9 @@
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
+const loadApiBoundaryModule = require('./helpers/api-boundary-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { contractLink, stayStatus, stayLocation } = require('../src/utils/student-stay.ts');
-const { studentDocumentUploadError } = require('../src/utils/student-documents.ts');
+const { contractLink, stayStatus, stayLocation } = require('../src/features/room-assignments/student-stay.utils.ts');
+const { studentDocumentUploadError } = require('../src/features/account/student-documents.utils.ts');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 
 test('contract links allow web documents without accepting executable or credential-bearing URLs', () => {
@@ -30,12 +32,16 @@ test('personal document selection matches image-only five MB backend contract', 
 function load(path, mocks) {
     const module = { exports: {} };
     const source = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-    vm.runInNewContext(source, { module, exports: module.exports, URL, require: name => name in mocks ? mocks[name] : require(name) });
+    vm.runInNewContext(source, {
+        module, exports: module.exports, URL,
+        require: name => name in mocks ? mocks[name] : loadQueryKeyModule(name)
+            ?? loadApiBoundaryModule(name, file => load(file, mocks)) ?? require(name),
+    });
     return module.exports;
 }
 test('no-current-stay 404 is empty state while authentication and server errors still fail', async () => {
     let status = 404;
-    const api = load('src/api/studentStayApi.ts', { './axiosClient': { axiosClient: { get: async () => { throw { response: { status } }; } } }, axios: { isAxiosError: () => true } });
+    const api = load('src/features/room-assignments/student-stay.api.ts', { '@/services/api/axiosClient': { axiosClient: { get: async () => { throw { response: { status } }; } } }, axios: { isAxiosError: () => true } });
     assert.equal(await api.getMyCurrentStay(), null);
     status = 401; await assert.rejects(api.getMyCurrentStay());
     status = 500; await assert.rejects(api.getMyCurrentStay());
@@ -43,7 +49,7 @@ test('no-current-stay 404 is empty state while authentication and server errors 
 test('stay history retains dates, notes and contract URLs from the self endpoint', async () => {
     const record = { roomAssignmentId: 'history', roomNodeId: 'r', startDate: '2025-01-01', notes: 'Old stay', contractUrl: 'https://example.com/old.pdf' };
     const calls = [];
-    const api = load('src/api/studentStayApi.ts', { './axiosClient': { axiosClient: { get: async url => { calls.push(url); return { data: { result: [record] } }; } } }, axios: {} });
+    const api = load('src/features/room-assignments/student-stay.api.ts', { '@/services/api/axiosClient': { axiosClient: { get: async url => { calls.push(url); return { data: { result: [record] } }; } } }, axios: {} });
     assert.deepEqual(await api.getMyStayHistory(), [record]);
     assert.deepEqual(calls, ['/api/users/me/room-history']);
 });
@@ -52,12 +58,12 @@ test('rendered stay screen keeps history and its contract when there is no curre
     const Box = ({ children }) => React.createElement('div', null, children);
     const wrap = component => ({ __esModule: true, default: component });
     const record = { roomAssignmentId: 'history', roomNodeId: 'r', startDate: '2025-01-01', endDate: '2025-02-01', notes: 'Past stay note', contractUrl: 'https://example.com/old.pdf' };
-    const Screen = load('src/components/student-profile/StudentStayScreen.tsx', {
-        '@/api/studentStayApi': {}, '@/components/FeatureInfo': wrap(Box),
-        '@/components/student-services/ServicePage': { ...wrap(Box), ServiceState: ({ title }) => React.createElement('span', null, title) },
-        '@/hooks/useStudentServiceQuery': { useStudentServiceQuery: ([key]) => ({ data: key === 'stay-current' ? null : key === 'stay-history' ? [record] : [{ id: 'r', name: 'Room 101' }], refetch() {} }) },
-        '@/utils/student-stay': { contractLink, stayStatus, stayLocation }, '@/utils/student-services': require('../src/utils/student-services.ts'),
-        '@/components/ActionButton': { LabeledButton: ({ children }) => React.createElement('button', null, children), ButtonLabel: Box },
+    const Screen = load('src/features/room-assignments/screens/StudentStayScreen.tsx', {
+        '@/features/room-assignments/student-stay.api': {}, '@/components/feedback/FeatureInfo': wrap(Box),
+        '@/features/account/components/ServicePage': { ...wrap(Box), ServiceState: ({ title }) => React.createElement('span', null, title) },
+        '@/features/account/hooks/useStudentServiceQuery': { useStudentServiceQuery: ([key]) => ({ data: key === 'stay-current' ? null : key === 'stay-history' ? [record] : [{ id: 'r', name: 'Room 101' }], refetch() {} }) },
+        '@/features/room-assignments/student-stay.utils': { contractLink, stayStatus, stayLocation }, '@/features/account/student-services.utils': require('../src/features/account/student-services.utils.ts'),
+        '@/components/ui/ActionButton': { LabeledButton: ({ children }) => React.createElement('button', null, children), ButtonLabel: Box },
         'react-native': { View: Box, Text: Box, TouchableOpacity: ({ children }) => React.createElement('button', null, children), Linking: {} }, 'sonner-native': { toast: {} },
     }).default;
     const html = renderToStaticMarkup(React.createElement(Screen));

@@ -1,3 +1,4 @@
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'),
@@ -5,7 +6,7 @@ const fs = require('node:fs'),
     vm = require('node:vm'),
     ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 const nodes = (node) =>
     React.isValidElement(node)
         ? [node, ...React.Children.toArray(node.props.children).flatMap(nodes)]
@@ -64,7 +65,7 @@ function harness() {
         },
     };
     const mocks = {
-        '@/components/incidents/LinkedIncidentButton': { __esModule: true, default: 'IncidentLink' },
+        '@/features/incidents/components/LinkedIncidentButton': { __esModule: true, default: 'IncidentLink' },
         react: {
             ...React,
             useState(initial) {
@@ -93,42 +94,42 @@ function harness() {
             ].map((name) => [name, name])
         ),
         '@expo/vector-icons': { Ionicons: 'Icon' },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
-        '@/components/ActionButton': { __esModule: true, default: 'Action', LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' },
-        '@/components/FormField': { __esModule: true, default: 'Field' },
-        '@/components/admin/TicketFiles': {
+        '@/components/ui/ActionButton': { __esModule: true, default: 'Action', LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' },
+        '@/components/forms/FormField': { __esModule: true, default: 'Field' },
+        '@/features/tickets/components/TicketFiles': {
             __esModule: true,
             default: 'Files',
         },
-        '@/components/admin/TicketWorkEditor': {
+        '@/features/tickets/components/TicketWorkEditor': {
             __esModule: true,
             default: 'Actions',
         },
-        '@/components/HeaderChrome': { __esModule: true, default: 'Chrome' },
-        '@/components/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
-        '@/components/HeaderScrollView': { HeaderScrollView: 'Body' },
+        '@/components/layout/header/HeaderChrome': { __esModule: true, default: 'Chrome' },
+        '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
+        '@/components/layout/header/HeaderScrollView': { HeaderScrollView: 'Body' },
         '@/components/admin': { AdminHeader: 'Header' },
-        '@/utils/student-tickets': {
+        '@/features/tickets/student-tickets.utils': {
             ticketTime: (value) => value,
             ticketLabel: (value) => value,
         },
-        '@/utils/ticket-workflow': {
+        '@/features/tickets/ticket-workflow.utils': {
             allowsTicket: (ticket, action) =>
                 ticket.allowedActions?.includes(action) === true,
         },
-        '@/auth/AuthContext': {
+        '@/providers/AuthProvider': {
             useAuth: () => ({ session: { userId: 'manager' } }),
         },
-        '@/api/adminApi': {
+        '@/features/tickets/operator-ticket.api': {
             getAdminTicketDetail() {},
             addAdminTicketComment: async (...args) => {
                 h.sent.push(args);
             },
         },
-        '@/api/ticketWorkflowApi': {
+        '@/features/tickets/ticket-workflow.api': {
             getTicketHistory() {},
             getTicketReopens() {},
         },
@@ -193,6 +194,8 @@ function harness() {
             module,
             exports: module.exports,
             require(name) {
+                const queryModule = loadQueryKeyModule(name);
+                if (queryModule) return queryModule;
                 if (name in mocks) return mocks[name];
                 if (name === 'react/jsx-runtime') return require(name);
                 const target = name.startsWith('@/')
@@ -219,7 +222,7 @@ function harness() {
 test('accordion starts collapsed, exposes expanded state and retains draft children when hidden', () => {
     const h = harness(),
         { DetailAccordion } = h.load(
-            'src/components/ticket-workflow/TicketDetailSections.tsx'
+            'src/features/tickets/components/TicketDetailSections.tsx'
         );
     const field = React.createElement('Draft', {
             value: 'A comment being written',
@@ -270,7 +273,7 @@ test('accordion starts collapsed, exposes expanded state and retains draft child
 test('history compact wrapper preserves lazy focus gating, retry, pagination and reporter visibility', () => {
     const h = harness(),
         History = h.load(
-            'src/components/ticket-workflow/TicketHistory.tsx'
+            'src/features/tickets/components/TicketHistory.tsx'
         ).default;
     let tree = h.render(History, { id: 'ticket', presentation: 'compact' });
     assert.equal(h.infiniteOptions.enabled, false);
@@ -334,7 +337,7 @@ test('history compact wrapper preserves lazy focus gating, retry, pagination and
 test('description/reason text blocks keep the complete selectable text and do not clamp long content', () => {
     const h = harness(),
         { DetailTextBlock } = h.load(
-            'src/components/ticket-workflow/TicketDetailSections.tsx'
+            'src/features/tickets/components/TicketDetailSections.tsx'
         );
     const full = 'A detailed resident reason. '.repeat(100);
     const tree = h.render(DetailTextBlock, {
@@ -350,7 +353,7 @@ test('description/reason text blocks keep the complete selectable text and do no
 test('comment composer preserves attachments/visibility/send callbacks, read-only permission and pending draft protection', () => {
     const h = harness(),
         Thread = h.load(
-            'src/components/ticket-workflow/TicketCommentThread.tsx'
+            'src/features/tickets/components/TicketCommentThread.tsx'
         ).default;
     const calls = [],
         attachments = [
@@ -426,7 +429,7 @@ test('comment composer preserves attachments/visibility/send callbacks, read-onl
 
 test('manager route orders description before actions and retains actual comment mutation/file guards and draft state', async () => {
     const h = harness(),
-        Detail = h.load('src/app/admin-details/ticket/[id].tsx').default;
+        Detail = h.load('src/features/tickets/screens/OperatorTicketDetailScreen.tsx').default;
     let tree = h.render(Detail);
     const body = nodes(tree).find((n) => n.type === 'Body');
     const order = React.Children.toArray(body.props.children);

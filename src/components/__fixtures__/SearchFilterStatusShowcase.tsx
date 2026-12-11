@@ -1,15 +1,15 @@
-import DomainStatusBadge from '@/components/DomainStatusBadge';
-import SearchField from '@/components/SearchField';
-import { FilterChip, GroupTabs } from '@/components/SelectionControls';
-import SemanticBadge from '@/components/SemanticBadge';
-import RequestSearchBar from '@/components/manager-requests/RequestSearchBar';
-import ManagementSearchBar from '@/components/manager-management/ManagementSearchBar';
-import { KeyboardAwareScrollView } from '@/components/KeyboardAwareScrollView';
+import DomainStatusBadge from '@/components/data-display/DomainStatusBadge';
+import SearchField from '@/components/forms/SearchField';
+import { FilterChip, GroupTabs } from '@/components/forms/SelectionControls';
+import SemanticBadge from '@/components/ui/SemanticBadge';
+import RequestSearchBar from '@/features/requests/components/RequestSearchBar';
+import ManagementSearchBar from '@/features/rooms/components/ManagementSearchBar';
+import { KeyboardAwareScrollView } from '@/components/forms/KeyboardAwareScrollView';
 import {
     DormlyLayout,
     DormlySpacing,
     DormlyTypography,
-} from '@/constants/theme';
+} from '@/theme/theme';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 

@@ -1,9 +1,10 @@
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 test('Activity Log replaces rows by API page and resets pagination when a filter changes', () => {
     const calls = [];
@@ -11,6 +12,9 @@ test('Activity Log replaces rows by API page and resets pagination when a filter
     const state = [];
     let cursor = 0;
     const mocks = {
+        '@/providers/AuthProvider': {
+            useAuth: () => ({ session: { userId: 'auditor', roles: ['ADMIN'] } }),
+        },
         react: {
             useRef: () => ({
                 current: { scrollTo: (options) => scrollCalls.push(options) },
@@ -38,22 +42,22 @@ test('Activity Log replaces rows by API page and resets pagination when a filter
         },
         'expo-router': { useRouter: () => ({ back() {} }) },
         '@expo/vector-icons': { Ionicons: 'Icon' },
-        '@/components/ActionButton': 'Action',
-        '@/components/AsyncState': 'AsyncState',
-        '@/components/FormSheet': 'FormSheet',
-        '@/components/HeaderChrome': 'Chrome',
+        '@/components/ui/ActionButton': 'Action',
+        '@/components/feedback/AsyncState': 'AsyncState',
+        '@/components/forms/FormSheet': 'FormSheet',
+        '@/components/layout/header/HeaderChrome': 'Chrome',
         '@/components/manager-management/ListRefreshButton': 'RefreshButton',
-        '@/components/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
-        '@/components/HeaderScrollView': { HeaderScrollView: 'Scroll' },
+        '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
+        '@/components/layout/header/HeaderScrollView': { HeaderScrollView: 'Scroll' },
         '@/components/manager-dashboard': { ManagerHeader: 'Header' },
         '@/components/manager-management/ManagementFormControls': {
             ManagementChoice: 'Choice',
         },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
-        '@/api/operationalInsightsApi': {
+        '@/features/users/audit-log.api': {
             getAuditLogFilterOptions: () => ({
                 actions: ['UPDATE'],
                 entityTypes: ['ROOM'],
@@ -85,7 +89,7 @@ test('Activity Log replaces rows by API page and resets pagination when a filter
     const module = { exports: {} };
     const { outputText } = ts.transpileModule(
         fs.readFileSync(
-            'src/app/manager-settings-details/activity-log.tsx',
+            'src/features/users/screens/ActivityLogScreen.tsx',
             'utf8'
         ),
         {
@@ -98,6 +102,8 @@ test('Activity Log replaces rows by API page and resets pagination when a filter
     );
     new Function('require', 'module', 'exports', outputText)(
         (name) => {
+            const queryModule = loadQueryKeyModule(name);
+            if (queryModule) return queryModule;
             assert.ok(name in mocks, name);
             return mocks[name];
         },

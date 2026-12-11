@@ -1,1 +1,1 @@
-export { default } from '@/components/student-transfers/MyTransfersScreen';
+export { default } from '@/features/transfers/screens/MyTransfersScreen';

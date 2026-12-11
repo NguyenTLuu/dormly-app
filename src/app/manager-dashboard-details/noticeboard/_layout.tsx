@@ -1,4 +1,5 @@
-import { useAuth } from '@/auth/AuthContext';
+import { useAuth } from '@/providers/AuthProvider';
+import { canAccessAdmin } from '@/permissions/routePolicy';
 import { Stack } from 'expo-router';
 
 export default function NoticeboardLayout() {
@@ -7,7 +8,7 @@ export default function NoticeboardLayout() {
         <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="[id]" />
-            <Stack.Protected guard={hasRole('ADMIN')}>
+            <Stack.Protected guard={canAccessAdmin(hasRole)}>
                 <Stack.Screen name="create" />
             </Stack.Protected>
         </Stack>

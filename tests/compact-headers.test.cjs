@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function compile(file, mocks = {}) {
     const module = { exports: {} };
@@ -21,13 +21,15 @@ function compile(file, mocks = {}) {
         exports: module.exports,
         require(name) {
             if (name in mocks) return mocks[name];
+            if (name === './useDormlyHeaderMotion')
+                return compile('src/components/layout/header/useDormlyHeaderMotion.ts', mocks);
             if (name === 'react/jsx-runtime') return require(name);
             throw Error(`Unexpected import ${name} in ${file}`);
         },
     });
     return module.exports;
 }
-const policy = compile('src/utils/header-collapse.ts');
+const policy = compile('src/components/layout/header/header-collapse.ts');
 const cell = (initial) => {
     let value = initial;
     return {
@@ -227,16 +229,16 @@ function runtime(
         },
         nativewind: { cssInterop() {} },
         '@expo/vector-icons': { Ionicons: 'Icon' },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
-        '@/utils/header-collapse': policy,
+        '@/components/layout/header/header-collapse': policy,
         './ScrollHeaderScope': {
             useScrollHeader: () => ctx,
             useHeaderPartKey: () => 'filter',
         },
-        './KeyboardAwareScrollView': {
+        '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'KeyboardHost',
         },
         './ScrollHeaderControls': { __esModule: true, default: 'Controls' },
@@ -304,7 +306,7 @@ test('progress clamps negative, empty, nonfinite and arbitrarily long offsets', 
 test('slow, momentum and rapid reversed scrolling change progress immediately without RN updates', () => {
     const r = runtime(),
         component = r.load(
-            'src/components/HeaderScrollView.tsx'
+            'src/components/layout/header/HeaderScrollView.tsx'
         ).HeaderScrollView;
     const scroll = host(r.render(component));
     for (const y of [10, 20, 50, 100, 40, 3, -20]) {
@@ -323,7 +325,7 @@ test('overlay spacer exactly tracks chrome loss while viewport geometry stays fi
     r.ctx.setFixedHeight('tabs', 64);
     r.ctx.setControlsRange(56, 256);
     const tree = r.render(
-        r.load('src/components/HeaderScrollView.tsx').HeaderScrollView,
+        r.load('src/components/layout/header/HeaderScrollView.tsx').HeaderScrollView,
         { children: React.createElement('Record') }
     );
     const scroll = host(tree),
@@ -353,7 +355,7 @@ test('native sticky indices account for one measured spacer and preserve current
     const r = runtime(),
         row = React.createElement('View', { nativeID: 'refresh-row' });
     const tree = r.render(
-        r.load('src/components/HeaderScrollView.tsx').HeaderScrollView,
+        r.load('src/components/layout/header/HeaderScrollView.tsx').HeaderScrollView,
         {
             stickyHeaderIndices: [1],
             children: [React.createElement('View', { key: 'search' }), row],
@@ -377,7 +379,7 @@ test('refresh requires a gesture starting at the expanded top; expansion overscr
     });
     const scroll = host(
         r.render(
-            r.load('src/components/HeaderScrollView.tsx').HeaderScrollView,
+            r.load('src/components/layout/header/HeaderScrollView.tsx').HeaderScrollView,
             { refreshControl: original }
         )
     );
@@ -400,7 +402,7 @@ test('short/empty lists and negative bounce do not force a snap or manufacture p
     const r = runtime(),
         scroll = host(
             r.render(
-                r.load('src/components/HeaderScrollView.tsx').HeaderScrollView
+                r.load('src/components/layout/header/HeaderScrollView.tsx').HeaderScrollView
             )
         );
     scroll.props.onScroll.onScroll(event(0));
@@ -419,7 +421,7 @@ test('FlatList keeps data, renderers, custom scroll host and both existing list 
     const head = React.createElement('ExistingHead'),
         foot = React.createElement('ExistingFoot');
     const tree = r.render(
-        r.load('src/components/HeaderScrollView.tsx').HeaderFlatList,
+        r.load('src/components/layout/header/HeaderScrollView.tsx').HeaderFlatList,
         {
             data,
             renderItem,
@@ -438,7 +440,7 @@ test('FlatList keeps data, renderers, custom scroll host and both existing list 
 
 test('default title, subtitle and SVG wave remain mounted at every intermediate progress', () => {
     const r = runtime(),
-        Header = r.load('src/components/DormlyHeader.tsx').default;
+        Header = r.load('src/components/layout/header/DormlyHeader.tsx').default;
     const tree = r.render(Header, {
         title: 'Residents',
         subtitle: 'Manage accounts',
@@ -477,7 +479,7 @@ test('default title, subtitle and SVG wave remain mounted at every intermediate 
 
 test('multiline/accessibility text measurements update ranges independently of scroll', () => {
     const r = runtime(),
-        Header = r.load('src/components/DormlyHeader.tsx').default;
+        Header = r.load('src/components/layout/header/DormlyHeader.tsx').default;
     let tree = r.render(Header, {
         title: 'Long title',
         subtitle: 'Multiline subtitle',
@@ -507,7 +509,7 @@ test('multiline/accessibility text measurements update ranges independently of s
 
 test('custom and compactContent subtrees keep mounted controls, independent measurement and accessibility gating', () => {
     const r = runtime(),
-        Header = r.load('src/components/DormlyHeader.tsx').default;
+        Header = r.load('src/components/layout/header/DormlyHeader.tsx').default;
     const expanded = React.createElement('ExpandedControls'),
         compact = React.createElement('CompactControls');
     const tree = r.render(Header, {
@@ -525,7 +527,7 @@ test('custom and compactContent subtrees keep mounted controls, independent meas
 
 test('safe area, Back and header actions are preserved while reduced motion removes decorative fading', () => {
     const r = runtime(context(), true),
-        Header = r.load('src/components/DormlyHeader.tsx').default;
+        Header = r.load('src/components/layout/header/DormlyHeader.tsx').default;
     let backs = 0;
     const action = React.createElement('NewAction');
     const tree = r.render(Header, {
@@ -554,7 +556,7 @@ test('safe area, Back and header actions are preserved while reduced motion remo
 
 test('inline filter shrink is continuously compensated so native content extent cannot clamp the offset', () => {
     const r = runtime(),
-        Filter = r.load('src/components/ScrollHeaderFilters.tsx').default;
+        Filter = r.load('src/components/layout/header/ScrollHeaderFilters.tsx').default;
     const child = React.createElement('ControlledFilter', { value: 'ACTIVE' });
     let tree = r.render(Filter, { children: child });
     nodes(tree)
@@ -614,18 +616,42 @@ test('all header consumers explicitly place chrome beside the stable main viewpo
         assert.match(source, /<ScrollHeaderScope>/, file);
         assert.match(source, /<Header(?:ScrollView|FlatList)/, file);
     }
-    assert.equal(count, 37);
+    assert.equal(count, 36, 'the two password routes share one header shell');
     assert.doesNotMatch(
-        fs.readFileSync('src/components/auth/AuthKeyboardLayout.tsx', 'utf8'),
+        fs.readFileSync('src/features/auth/components/AuthKeyboardLayout.tsx', 'utf8'),
         /DormlyHeader|HeaderChrome|ScrollHeaderScope/
     );
 });
 
+test('F01 keeps every account and auth route entry, including both password destinations', () => {
+    const targets = {
+        'src/app/(auth)/login.tsx': '@/features/auth/screens/LoginScreen',
+        'src/app/(auth)/register.tsx': '@/features/auth/screens/RegisterScreen',
+        'src/app/(auth)/forgot-pass.tsx': '@/features/auth/screens/ForgotPasswordScreen',
+        'src/app/student/(tabs)/profile.tsx': '@/features/account/screens/StudentProfileScreen',
+        'src/app/student-profile-details/academic.tsx': '@/features/account/screens/StudentAcademicScreen',
+        'src/app/student-profile-details/documents.tsx': '@/features/account/screens/StudentDocumentsScreen',
+        'src/app/student-profile-details/change-password.tsx': '@/features/account/screens/ChangePasswordScreen',
+        'src/app/manager-settings-details/change-password.tsx': '@/features/account/screens/ChangePasswordScreen',
+        'src/app/operations/(tabs)/settings.tsx': '@/features/settings/screens/OperationsSettingsScreen',
+    };
+    const screens = Object.fromEntries(
+        [...new Set(Object.values(targets))].map((target) => [
+            target,
+            { __esModule: true, default: () => target },
+        ])
+    );
+    for (const [route, target] of Object.entries(targets)) {
+        assert.ok(fs.existsSync(`src/${target.slice(2)}.tsx`), target);
+        assert.equal(compile(route, screens).default, screens[target].default, route);
+    }
+});
+
 test('collapse path has no dynamic title keys, entering/exiting builders, per-event timing or RN scroll updates', () => {
-    const header = fs.readFileSync('src/components/DormlyHeader.tsx', 'utf8');
+    const header = fs.readFileSync('src/components/layout/header/DormlyHeader.tsx', 'utf8');
     assert.doesNotMatch(header, /entering=|exiting=|key=\{compact/);
     const scroll = fs.readFileSync(
-        'src/components/HeaderScrollView.tsx',
+        'src/components/layout/header/HeaderScrollView.tsx',
         'utf8'
     );
     assert.doesNotMatch(
@@ -633,7 +659,7 @@ test('collapse path has no dynamic title keys, entering/exiting builders, per-ev
         /scheduleOnRN|setCompact|withTiming|withSpring/
     );
     assert.doesNotMatch(
-        fs.readFileSync('src/components/HeaderMotion.tsx', 'utf8'),
+        fs.readFileSync('src/components/layout/header/HeaderMotion.tsx', 'utf8'),
         /LinearTransition|FadeIn|FadeOut/
     );
 });
@@ -642,10 +668,10 @@ test('real provider bridges only compatibility boundary crossings and keeps moun
     const first = runtime(),
         second = runtime();
     const a = first.render(
-        first.load('src/components/ScrollHeaderScope.tsx').ScrollHeaderScope
+        first.load('src/components/layout/header/ScrollHeaderScope.tsx').ScrollHeaderScope
     ).props.value;
     const b = second.render(
-        second.load('src/components/ScrollHeaderScope.tsx').ScrollHeaderScope
+        second.load('src/components/layout/header/ScrollHeaderScope.tsx').ScrollHeaderScope
     ).props.value;
     for (const y of [5, 10, 15, 20]) {
         a.scrollY.set(y);
@@ -667,7 +693,7 @@ test('real provider bridges only compatibility boundary crossings and keeps moun
 
 test('measured pinned controls shrink continuously without changing minimum viewport inset', () => {
     const r = runtime(),
-        Controls = r.load('src/components/ScrollHeaderControls.tsx').default;
+        Controls = r.load('src/components/layout/header/ScrollHeaderControls.tsx').default;
     const props = {
         search: React.createElement('Search'),
         filters: React.createElement('SelectedFilter', { value: 'Floor 1' }),
@@ -691,7 +717,7 @@ test('measured pinned controls shrink continuously without changing minimum view
 
 test('semantic custom Home header uses one title throughout collapse and preserves both actions', () => {
     const r = runtime(),
-        Header = r.load('src/components/DormlyHeader.tsx').default;
+        Header = r.load('src/components/layout/header/DormlyHeader.tsx').default;
     const avatar = React.createElement('Avatar'),
         bell = React.createElement('Bell'),
         footer = React.createElement('Metadata');
@@ -730,7 +756,7 @@ test('semantic custom Home header uses one title throughout collapse and preserv
 test('explicit compact filters stay open across midpoint and reset only at fully expanded geometry', () => {
     const r = runtime(),
         Scope = r.load(
-            'src/components/ScrollHeaderScope.tsx'
+            'src/components/layout/header/ScrollHeaderScope.tsx'
         ).ScrollHeaderScope;
     let state = r.render(Scope).props.value;
     state.scrollY.set(state.distance.get());
@@ -749,7 +775,7 @@ test('explicit compact filters stay open across midpoint and reset only at fully
 
 test('default header keeps circular Back artwork and the right action in both scroll states', () => {
     const r = runtime();
-    const Header = r.load('src/components/DormlyHeader.tsx').default;
+    const Header = r.load('src/components/layout/header/DormlyHeader.tsx').default;
     const rightAction = React.createElement('MetricsAction');
     const props = {
         title: 'Incidents',
@@ -784,7 +810,7 @@ test('default header keeps circular Back artwork and the right action in both sc
 
 test('the shadow and border share the collapse progress below the sticky header group', () => {
     const r = runtime();
-    const Chrome = r.load('src/components/HeaderChrome.tsx').default;
+    const Chrome = r.load('src/components/layout/header/HeaderChrome.tsx').default;
     const children = [React.createElement('Header', { key: 'header' }), React.createElement('Tabs', { key: 'tabs' })];
     for (const [progress, opacity] of [[0, 0], [0.5, 0], [0.75, 0.5], [1, 1], [0.75, 0.5], [0, 0]]) {
         r.ctx.scrollY.set(progress * r.ctx.distance.get());
@@ -807,7 +833,7 @@ test('the shadow and border share the collapse progress below the sticky header 
 test('narrow headers can stack wide actions without losing the new Back or title', () => {
     const dimensions = { width: 320, height: 700, fontScale: 1.5 };
     const r = runtime(context(), false, dimensions);
-    const Header = r.load('src/components/DormlyHeader.tsx').default;
+    const Header = r.load('src/components/layout/header/DormlyHeader.tsx').default;
     const rightAction = React.createElement('WideAction');
     const tree = r.render(Header, {
         title: 'Incident details',

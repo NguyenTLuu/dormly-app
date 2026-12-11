@@ -1,6 +1,7 @@
+const loadApiBoundaryModule = require('./helpers/api-boundary-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { birthDateInput, emailRequiresSignIn } = require('../src/utils/student-contact.ts');
+const { birthDateInput, emailRequiresSignIn } = require('../src/features/account/student-contact.utils.ts');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 const today = new Date(2026, 10, 12);
 test('birth date validation rejects nonexistent dates, invalid formats and future birthdays', () => {
@@ -20,19 +21,21 @@ function load(path, mocks) {
     const module = { exports: {} };
     const code = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
     vm.runInNewContext(code, { module, exports: module.exports, require: name => {
+        const boundaryModule = loadApiBoundaryModule(name);
+        if (boundaryModule) return boundaryModule;
         if (!(name in mocks)) throw new Error(`Unexpected import: ${name}`);
         return mocks[name];
     } });
     return module.exports;
 }
 function roomApi({ current, history, nodes, get }) {
-    return load('src/api/roomApi.ts', {
-        './studentStayApi': {
+    return load('src/features/rooms/room.api.ts', {
+        '@/features/room-assignments/student-stay.api': {
             getMyCurrentStay: async () => current,
             getMyStayHistory: async () => history,
             getStayLocations: async () => nodes,
         },
-        './axiosClient': { axiosClient: { get } },
+        '@/services/api/axiosClient': { axiosClient: { get } },
     });
 }
 
@@ -90,7 +93,7 @@ test('Roommates use the authenticated endpoint without identifiers and fail inde
 });
 test('transfer list filters before returning data and detail lookup cannot reveal another user request', async () => {
     const calls = [];
-    const api = load('src/api/transferApi.ts', { './axiosClient': { axiosClient: { get: async url => {
+    const api = load('src/features/transfers/transfer.api.ts', { '@/services/api/axiosClient': { axiosClient: { get: async url => {
         calls.push(url); return { data: { result: [
             { id: 'old', userId: 'resident', createdAt: '2025-01-01' },
             { id: 'secret', userId: 'other', createdAt: '2026-11-12', reason: 'Private' },
@@ -106,9 +109,14 @@ test('transfer list filters before returning data and detail lookup cannot revea
 });
 test('logout bypasses refresh interceptors and clears stored identity even if the old email token fails', async () => {
     let cleared = 0, sent;
-    const api = load('src/api/authApi.ts', {
-        './axiosClient': { publicAxios: { post: async (...args) => { sent = args; throw new Error('Expired old identity'); } } },
-        '../auth/authStorage': { authStorage: { getAccessToken: async () => 'old-jwt', clear: async () => { cleared++; } } },
+    const api = load('src/features/auth/auth.api.ts', {
+        '@/services/api/axiosClient': { publicAxios: { post: async (...args) => { sent = args; throw new Error('Expired old identity'); } } },
+        '@/services/api/authSession': load('src/services/api/authSession.ts', {
+            '@/features/auth/auth-session.utils': require('../src/features/auth/auth-session.utils.ts'),
+            '@/services/storage/authStorage': {
+                authStorage: { getAccessToken: async () => 'old-jwt', clear: async () => { cleared++; } },
+            },
+        }),
     });
     await assert.rejects(api.logoutApi());
     assert.equal(cleared, 1);

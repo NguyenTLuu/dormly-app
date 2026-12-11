@@ -1,56 +1,42 @@
-# Welcome to your Expo app 👋
+# Dormly Mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Dormly is an Expo and React Native app for managing dormitory life and operations. Students can view their room and invoices, submit tickets and transfer requests, and read announcements and notifications. Staff and admins handle operational work such as resident records, room assignments, tickets, incidents, and transfers. Admins also have a separate console for account and system administration.
 
-## Get started
+## Local development
 
-1. Install dependencies
+Use Node.js 22 and npm 11, the versions used for the current validation baseline. Install from the existing lockfile.
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```sh
+npm ci
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Set `EXPO_PUBLIC_API_URL` in `.env.local` to the base URL of the Dormly backend for your environment. The client adds the `/api/...` paths. Use a URL reachable from the runtime running Expo. Expo embeds `EXPO_PUBLIC_*` values in the client bundle, so use this variable for the API URL and keep credentials out of it.
 
-### Other setup steps
+```sh
+npm start
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Use `npm run android`, `npm run ios`, or `npm run web` to open Expo for a specific platform using your local setup.
 
-## Learn more
+## Project layout
 
-To learn more about developing your project with Expo, look at the following resources:
+| Path | Purpose |
+| --- | --- |
+| `src/app` | Expo Router entries, layouts, guards, and screens. `(user)` is Student, `(admin)` is Operations for Staff and Admin, and `(admin-console)` is the Admin Console. |
+| `src/components` | Shared UI and feature components, including headers and screen implementations. |
+| `src/services/api`, `src/services/storage` | Shared Axios transport, API envelope, and secure session storage. |
+| `src/providers` | Authentication, notifications, and shared React Query client. |
+| `src/api`, `src/auth`, `src/hooks`, `src/lib`, `src/types`, `src/utils` | Domain API modules, token utilities, data hooks, notification read storage, types, and helpers. |
+| `src/theme` | Dormly Everyday tokens and theme exports used by NativeWind and React Native components. |
+| `tests` | Automated checks using the Node.js test runner. |
+| `patches` | Compatibility patches applied by npm `postinstall`. |
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Validation
 
-## Join the community
+```sh
+npm run typecheck
+npm run lint -- --no-cache
+npm test
+```
 
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Run one test file with `node --test tests/design-tokens.test.cjs`.

@@ -1,10 +1,12 @@
+const loadApiBoundaryModule = require('./helpers/api-boundary-modules.cjs');
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function load(file, mocks = {}) {
     const module = { exports: {} };
@@ -19,14 +21,30 @@ function load(file, mocks = {}) {
         module,
         exports: module.exports,
         require(name) {
+            const queryModule = loadQueryKeyModule(name);
+            if (queryModule) return queryModule;
             if (Object.hasOwn(mocks, name)) return mocks[name]; const shellMocks = require('./helpers/header-shell-mocks.cjs')(mocks); if (name in shellMocks) return shellMocks[name];
+            const boundaryModule = loadApiBoundaryModule(name, (file) => load(file, mocks));
+            if (boundaryModule) return boundaryModule;
             if (name === 'react/jsx-runtime') return require(name);
             throw new Error(`Unexpected import ${name} in ${file}`);
         },
     });
     return module.exports;
 }
-const helpers = load('src/utils/resident-account-form.ts');
+const helpers = load('src/features/residents/resident-account-form.utils.ts');
+
+test('existing Residents tab route forwards the feature screen as its default export', () => {
+    const screen = () => null;
+    const route = load('src/app/operations/(tabs)/resident.tsx', {
+        '@/features/residents/screens/ResidentsScreen': {
+            __esModule: true,
+            default: screen,
+        },
+    });
+    assert.equal(route.default, screen);
+});
+
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const roles = [
     { id: 'u', name: 'USER' },
@@ -107,8 +125,8 @@ test('API uses existing endpoints and role-only PUT never sends profile/password
             },
         ])
     );
-    const api = load('src/api/managerResidentApi.ts', {
-        './axiosClient': { axiosClient: client },
+    const api = load('src/features/residents/manager-resident.api.ts', {
+        '@/services/api/axiosClient': { axiosClient: client },
     });
     await api.getResidentAccountRoles();
     await api.createResidentAccount(
@@ -197,12 +215,12 @@ function harness({
         isActive: true,
     }));
     const mocks = {
-        '@/components/HeaderActionButton': {
+        '@/components/layout/header/HeaderActionButton': {
             __esModule: true,
             default: ({ label, ...props }) =>
                 React.createElement('TouchableOpacity', props, label),
         },
-        '@/components/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
+        '@/components/forms/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
         react: {
             ...React,
             useState: slot,
@@ -223,17 +241,17 @@ function harness({
             ),
             Keyboard: { dismiss() {} },
         },
-        '@/auth/AuthContext': {
+        '@/providers/AuthProvider': {
             useAuth: () => ({
                 hasRole: (requested) => role === requested,
                 session: { userId: 'actor' },
             }),
         },
-        '@/api/managerResidentApi': api,
-        '@/components/manager-management/managementError': { accessError: () => undefined },
-        '@/api/axiosClient': { axiosClient: client },
-        '@/utils/resident-account-form': helpers,
-        '@/constants/theme': {
+        '@/features/residents/manager-resident.api': api,
+        '@/features/rooms/components/managementError': { accessError: () => undefined },
+        '@/services/api/axiosClient': { axiosClient: client },
+        '@/features/residents/resident-account-form.utils': helpers,
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
@@ -249,7 +267,7 @@ function harness({
             useRouter: () => ({ push: (path) => calls.push(['push', path]) }),
         },
         '@/components/OperationalSearchField': { __esModule: true, default: 'SearchField' },
-        '@/components/ActionButton': {
+        '@/components/ui/ActionButton': {
             __esModule: true,
             default: 'Action',
             ButtonLabel: 'Text',
@@ -259,14 +277,14 @@ function harness({
             ManagerHeader: ({ rightAction, ...props }) =>
                 React.createElement('Header', props, rightAction),
         },
-        '@/components/KeyboardAwareScrollView': {
+        '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'ScrollView',
         },
-        '@/components/manager-management/ResidentAccountEditor': {
+        '@/features/residents/components/ResidentAccountEditor': {
             __esModule: true,
             default: 'Editor',
         },
-        '@/components/manager-management/ResidentDocumentPreview': {
+        '@/features/residents/components/ResidentDocumentPreview': {
             __esModule: true,
             default: 'Preview',
         },
@@ -340,20 +358,41 @@ function harness({
         },
     };
     for (const [name, host] of Object.entries({
-        AsyncState: 'AsyncState',
-        FormField: 'Field',
-        FormSheet: 'Sheet',
-        FeatureInfo: 'Info',
+        'feedback/AsyncState': 'AsyncState',
+        'forms/FormField': 'Field',
+        'forms/FormSheet': 'Sheet',
+        'feedback/FeatureInfo': 'Info',
     }))
         mocks[`@/components/${name}`] = { __esModule: true, default: host };
     const file =
         screen === 'editor'
-            ? 'src/components/manager-management/ResidentAccountEditor.tsx'
+            ? 'src/features/residents/components/ResidentAccountEditor.tsx'
             : screen === 'resident'
-              ? 'src/app/(admin)/resident.tsx'
-              : 'src/components/admin/SystemAdministration.tsx';
+              ? 'src/features/residents/screens/ResidentsScreen.tsx'
+              : 'src/features/users/screens/SystemAdministrationScreen.tsx';
     mocks['@/components/manager-management/ManagementListControls'] = load(
         'src/components/manager-management/ManagementListControls.tsx',
+        mocks
+    );
+    for (const component of [
+        'ResidentDirectoryCards',
+        'ResidentDirectoryControls',
+        'ResidentDocumentRejection',
+    ]) {
+        const alias = '@/features/residents/components/' + component;
+        const utilities = '@/features/residents/resident-directory.utils';
+        mocks[utilities] ??= load('src/features/residents/resident-directory.utils.ts');
+        mocks[alias] = load('src' + alias.slice(1) + '.tsx', mocks);
+    }
+    mocks['@/features/users/components/SystemAdministrationChoices'] = load(
+        'src/features/users/components/SystemAdministrationChoices.tsx',
+        mocks
+    );
+    mocks['@/components/manager-management/ManagementFormControls'] = {
+        ManagementConfirm: 'Confirm',
+    };
+    mocks['@/features/users/components/AccountStatusConfirmation'] = load(
+        'src/features/users/components/AccountStatusConfirmation.tsx',
         mocks
     );
     const Component = load(file, mocks).default;
@@ -705,6 +744,14 @@ test('Resident shows new-account and other-account role actions only for ADMIN, 
         assert.ok(h.calls.some((c) => c[0] === 'push'));
         if (role === 'ADMIN') {
             h.pressText('Deactivate');
+            assert.equal(h.calls.some((c) => c[0] === 'toggle'), false);
+            assert.equal(h.find('Confirm').props.title, 'Deactivate account?');
+            assert.equal(h.find('Confirm').props.destructive, true);
+            h.find('Confirm').props.onCancel();
+            h.render();
+            assert.equal(h.calls.some((c) => c[0] === 'toggle'), false);
+            h.pressText('Deactivate');
+            h.find('Confirm').props.onConfirm();
             await h.flush();
             assert.ok(h.calls.some((c) => c[0] === 'toggle'));
             h.press('Edit roles for student');
@@ -805,8 +852,8 @@ test('System administration loads only roles and permissions and retains role-pe
 test('resident directory and documents work without access to the account registry', async () => {
     const calls = [];
     const resident = { id: 'r1', fullName: 'Resident One', email: 'r1@example.com', isActive: false, studentCode: 'SV1' };
-    const api = load('src/api/managerResidentApi.ts', {
-        './axiosClient': {
+    const api = load('src/features/residents/manager-resident.api.ts', {
+        '@/services/api/axiosClient': {
             axiosClient: {
                 async get(path) {
                     calls.push(path);

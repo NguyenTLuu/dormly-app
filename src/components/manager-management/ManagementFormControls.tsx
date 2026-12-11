@@ -1,5 +1,5 @@
-import AsyncState from '@/components/AsyncState';
-import { KeyboardAwareScrollView as ScrollView } from '@/components/KeyboardAwareScrollView';
+import AsyncState from '@/components/feedback/AsyncState';
+import { KeyboardAwareScrollView as ScrollView } from '@/components/forms/KeyboardAwareScrollView';
 import type { PropsWithChildren } from 'react';
 import {
     ActivityIndicator,
@@ -14,10 +14,10 @@ import {
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import ActionButton, { ButtonLabel, LabeledButton, type ButtonVariant } from '@/components/ActionButton';
-import { DormlyColors, DormlySpacing, DormlyRadius, DormlyTypography } from '@/constants/theme';
-import FormField, { FieldLabel, FieldMessages, type FormFieldProps, type FieldPresentation } from '@/components/FormField';
-import FormSheet, { type FormSheetProps } from '@/components/FormSheet';
+import ActionButton, { ButtonLabel, LabeledButton, type ButtonVariant } from '@/components/ui/ActionButton';
+import { DormlyInput, DormlyColors, DormlySpacing, DormlyRadius, DormlyTypography } from '@/theme/theme';
+import FormField, { FieldLabel, FieldMessages, type FormFieldProps, type FieldPresentation } from '@/components/forms/FormField';
+import FormSheet, { type FormSheetProps } from '@/components/forms/FormSheet';
 
 export function ManagementSheet({
     title,
@@ -189,7 +189,7 @@ function EverydayChoice({
             {searchable ? (
                 <FormField label={`Search ${label}`} value={search} editable={!disabled} onChangeText={onSearch}
                     placeholder="Search options" labelStyle={textStyle} focusAppearance={focusAppearance}
-                    leadingIcon={<Ionicons name="search-outline" size={21} color={DormlyColors.text.secondary} accessible={false} />}
+                    leadingIcon={<Ionicons name="search-outline" size={DormlyInput.iconSize} color={DormlyColors.text.secondary} accessible={false} />}
                     style={textStyle} />
             ) : null}
             {columns ? choices : (
@@ -231,8 +231,8 @@ export function ManagementChoice({
         <View>
             <Text className="text-slate-700 font-semibold mb-2">{label}</Text>
             {options.length > 6 ? (
-                <View className="dormly-input-frame mb-2 flex-row items-center gap-2 border border-slate-200 px-3">
-                    <Ionicons name="search-outline" size={21} color={DormlyColors.text.secondary} accessible={false} />
+                <View className="dormly-input-frame mb-2 flex-row items-center border border-slate-200 dormly-input-icon-row">
+                    <Ionicons name="search-outline" size={DormlyInput.iconSize} color={DormlyColors.text.secondary} accessible={false} />
                     <TextInput
                         value={search}
                         editable={!disabled}

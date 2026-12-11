@@ -1,7 +1,9 @@
+const loadApiBoundaryModule = require('./helpers/api-boundary-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const ts = require('typescript');
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 
 function load(file, mocks) {
     const exports = {};
@@ -9,13 +11,17 @@ function load(file, mocks) {
         compilerOptions: { module: ts.ModuleKind.CommonJS },
     }).outputText;
     new Function('exports', 'require', code)(exports, (name) => {
+        const boundaryModule = loadApiBoundaryModule(name);
+        if (boundaryModule) return boundaryModule;
+        const queryModule = loadQueryKeyModule(name);
+        if (queryModule) return queryModule;
         assert.ok(name in mocks, 'Unexpected import ' + name);
         return mocks[name];
     });
     return exports;
 }
-const dates = require('../src/utils/report-dates.ts');
-const utils = load('src/utils/incidents.ts', { '@/utils/report-dates': dates });
+const dates = require('../src/features/reports/report-dates.utils.ts');
+const utils = load('src/features/incidents/incidents.utils.ts', { '@/features/reports/report-dates.utils': dates });
 
 test('Vietnam full-day windows include the selected through date and validate impossible dates', () => {
     assert.equal(dates.reportDate('2026-12-05'), '2026-12-04T17:00:00.000Z');
@@ -94,8 +100,8 @@ test('incident routes preserve version, scope, pagination and same key across id
             },
         ])
     );
-    const api = load('src/api/incidentApi.ts', {
-        './axiosClient': { axiosClient: client },
+    const api = load('src/features/incidents/incident.api.ts', {
+        '@/services/api/axiosClient': { axiosClient: client },
     });
     const patch = {
         action: 'areas',
@@ -209,10 +215,10 @@ test('incident routes preserve version, scope, pagination and same key across id
 });
 
 test('reopening KPI uses tickets instead of per-closure request counts', () => {
-    const { metricSummary } = load('src/utils/ticket-insights.ts', {
-        './report-dates': dates,
+    const { metricSummary } = load('src/features/tickets/ticket-insights.utils.ts', {
+        '@/features/reports/report-dates.utils': dates,
     });
-    const { metricPlot } = require('../src/utils/ticket-metric-plot.ts');
+    const { metricPlot } = require('../src/features/tickets/ticket-metric-plot.utils.ts');
     const summary = {
         closedReopen: {
             reopenRate: 0.5,
@@ -245,8 +251,8 @@ test('incident command retries the same attempt after connection loss and refres
         { id: 'X', version: 4 },
         { response: { status: 409, data: { errorCode: 'ICD-004' } } },
     ];
-    const { useIncidentCommand } = load('src/hooks/useIncidentCommand.ts', {
-        '@/api/incidentApi': {
+    const { useIncidentCommand } = load('src/features/incidents/hooks/useIncidentCommand.ts', {
+        '@/features/incidents/incident.api': {
             async sendIncidentCommand(command, key) {
                 dispatched.push({ command, key });
                 const result = responses.shift();
@@ -254,7 +260,7 @@ test('incident command retries the same attempt after connection loss and refres
                 return result;
             },
         },
-        '@/auth/AuthContext': {
+        '@/providers/AuthProvider': {
             useAuth: () => ({ session: { userId: 'operator' } }),
         },
         '@tanstack/react-query': {

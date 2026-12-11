@@ -1,10 +1,11 @@
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function harness() {
     const states = [],
@@ -26,7 +27,7 @@ function harness() {
         },
     };
     const mocks = {
-        '@/components/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
+        '@/components/forms/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
         react: {
             ...React,
             useState(initial) {
@@ -61,33 +62,31 @@ function harness() {
             Keyboard: { dismiss() {} },
         },
         '@expo/vector-icons': { Ionicons: 'Icon' },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
-        '@/components/ActionButton': 'Button',
-        '@/components/FormField': 'Field',
-        '@/components/SemanticBadge': 'Badge',
-        '@/components/NotificationPriorityBadge': 'Priority',
-        '@/components/SectionCard': 'Card',
+        '@/components/ui/ActionButton': 'Button',
+        '@/components/forms/FormField': 'Field',
+        '@/components/ui/SemanticBadge': 'Badge',
+        '@/features/notifications/components/NotificationPriorityBadge': 'Priority',
+        '@/components/ui/SectionCard': 'Card',
         '@/components/manager-management/ListRefreshButton': 'Refresh',
-        '@/components/KeyboardAwareScrollView': {
+        '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'ScrollView',
         },
-        '@/components/HeaderChrome': 'HeaderChrome',
-        '@/components/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
-        '@/components/HeaderScrollView': {
+        '@/components/layout/header/HeaderChrome': 'HeaderChrome',
+        '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
+        '@/components/layout/header/HeaderScrollView': {
             HeaderScrollView: 'HeaderScrollView',
         },
-        '@/components/ScrollHeaderFilters': 'ScrollHeaderFilters',
+        '@/components/layout/header/ScrollHeaderFilters': 'ScrollHeaderFilters',
         '@/components/manager-dashboard': {
             ManagerHeader: 'Header',
             SectionTitle: 'SectionTitle',
         },
-        '@/components/manager-dashboard-actions': {
-            AdminNotificationComposer: 'Composer',
-        },
-        '@/auth/AuthContext': { useAuth: () => ({ hasRole: () => true }) },
+        '@/features/notifications/components/AdminNotificationComposer': 'Composer',
+        '@/providers/AuthProvider': { useAuth: () => ({ hasRole: () => true }) },
         'expo-router': {
             useRouter: () => ({
                 back() {
@@ -95,8 +94,8 @@ function harness() {
                 },
             }),
         },
-        '@/utils/app-notifications': require('../src/utils/app-notifications.ts'),
-        '@/api/notificationApi': {
+        '@/features/notifications/app-notifications.utils': require('../src/features/notifications/app-notifications.utils.ts'),
+        '@/features/notifications/notification.api': {
             getNotificationLogs(filters, page) {
                 h.calls.push({ filters, page });
             },
@@ -122,11 +121,11 @@ function harness() {
     };
     const files = {
         './NotificationHistoryCard':
-            'src/components/manager-dashboard-actions/NotificationHistoryCard.tsx',
+            'src/features/notifications/components/NotificationHistoryCard.tsx',
         '@/components/manager-management/ManagementListControls':
             'src/components/manager-management/ManagementListControls.tsx',
-        '@/components/manager-dashboard-actions/NotificationHistory':
-            'src/components/manager-dashboard-actions/NotificationHistory.tsx',
+        '@/features/notifications/components/NotificationHistory':
+            'src/features/notifications/components/NotificationHistory.tsx',
     };
     h.load = (file) => {
         if (cache.has(file)) return cache.get(file);
@@ -142,6 +141,8 @@ function harness() {
             module,
             exports: module.exports,
             require(name) {
+                const queryModule = loadQueryKeyModule(name);
+                if (queryModule) return queryModule;
                 if (name === 'react/jsx-runtime') return require(name);
                 if (name in mocks) return mocks[name];
                 if (name in files) return h.load(files[name]);
@@ -196,7 +197,7 @@ const entry = {
     createdAt: '2026-12-03T10:00:00Z',
 };
 const historyPath =
-    'src/components/manager-dashboard-actions/NotificationHistory.tsx';
+    'src/features/notifications/components/NotificationHistory.tsx';
 
 test('history commits exact recipient filters and keeps server codes/pagination/refresh', () => {
     const h = harness(),
@@ -367,7 +368,7 @@ test('history distinguishes unavailable totals, empty, cached-error and unknown 
 test('notification route mounts send draft and uses a direct sticky history heading below filters', () => {
     const h = harness(),
         Screen = h.load(
-            'src/app/manager-dashboard-details/notifications.tsx'
+            'src/features/notifications/screens/NotificationCenterScreen.tsx'
         ).default;
     let tree = h.render(Screen);
     assert.ok(nodes(tree).some((n) => n.type === 'Composer'));

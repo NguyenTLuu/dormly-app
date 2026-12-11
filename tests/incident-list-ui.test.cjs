@@ -1,3 +1,4 @@
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -14,6 +15,8 @@ function load(file, mocks) {
         },
     }).outputText;
     new Function('exports', 'require', code)(exports, (name) => {
+        const queryModule = loadQueryKeyModule(name);
+        if (queryModule) return queryModule;
         if (name === 'react/jsx-runtime') return require(name);
         assert.ok(name in mocks, `Unexpected import ${name}`);
         const mock = mocks[name];
@@ -21,6 +24,41 @@ function load(file, mocks) {
     });
     return exports;
 }
+
+test('incident routes keep their operator and Student screen exports', () => {
+    const operatorRoot = 'src/app/manager-dashboard-details/incidents';
+    const studentRoot = 'src/app/student-request-details/incidents';
+    const screens = '@/features/incidents/screens';
+    const routes = [
+        [operatorRoot, 'index', 'OperatorIncidents', 'OperatorIncidentsScreen'],
+        [operatorRoot, '[id]', 'OperatorIncidentScreen', 'OperatorIncidentScreen'],
+        [operatorRoot, 'create', 'CreateIncidentScreen', 'CreateIncidentScreen'],
+        [operatorRoot, 'metrics', 'IncidentMetricsScreen', 'default'],
+        [studentRoot, 'index', 'StudentIncidents', 'StudentIncidentsScreen'],
+        [studentRoot, '[id]', 'StudentIncidents', 'StudentIncidentScreen'],
+    ];
+    for (const [root, entry, module, name] of routes) {
+        const Screen = () => null;
+        const route = `${root}/${entry}.tsx`;
+        assert.equal(load(route, { [`${screens}/${module}`]: { [name]: Screen } }).default, Screen, route);
+    }
+});
+
+test('linked ticket opens the incident detail for the current audience', () => {
+    const destinations = [];
+    const LinkedIncidentButton = load('src/features/incidents/components/LinkedIncidentButton.tsx', {
+        '@/components/ui/ActionButton': { default: () => null },
+        '@/features/tickets/student-tickets.utils': { ticketLabel: (status) => status },
+        'expo-router': { useRouter: () => ({ push: (target) => destinations.push(target) }) },
+    }).default;
+    const item = { id: 'incident-1', code: 'INC-001', title: 'Water supply', status: 'IN_PROGRESS' };
+    LinkedIncidentButton({ item }).props.onPress();
+    LinkedIncidentButton({ item, operator: true }).props.onPress();
+    assert.deepEqual(destinations, [
+        { pathname: '/student/requests/incidents/[id]', params: { id: item.id } },
+        { pathname: '/operations/dashboard/incidents/[id]', params: { id: item.id } },
+    ]);
+});
 
 const make = React.createElement;
 const view =
@@ -61,13 +99,13 @@ const controls = {
     incidentOptions: (values) =>
         values.map((value) => ({ value, label: copy(value) })),
 };
-const Card = load('src/components/incidents/IncidentListCard.tsx', {
-    '@/components/SemanticBadge': {
+const Card = load('src/features/incidents/components/IncidentListCard.tsx', {
+    '@/components/ui/SemanticBadge': {
         default: ({ label, tone }) =>
             make('span', { 'data-tone': tone }, label),
     },
-    '@/constants/theme': { DormlyColors: { action: {}, text: {} } },
-    '@/utils/student-tickets': time,
+    '@/theme/theme': { DormlyColors: { action: {}, text: {} } },
+    '@/features/tickets/student-tickets.utils': time,
     '@expo/vector-icons': icons,
     'react-native': native,
     './IncidentControls': controls,
@@ -98,27 +136,27 @@ test('filtered mobile list preserves create, metrics, pagination and API filters
     const pushed = [];
     let request;
     let nextPage = 0;
-    const screen = load('src/components/incidents/OperatorIncidents.tsx', {
-        '@/api/incidentApi': { getIncidents: (...args) => args },
-        '@/api/adminApi': {},
-        '@/auth/AuthContext': {
+    const screen = load('src/features/incidents/screens/OperatorIncidents.tsx', {
+        '@/features/incidents/incident.api': { getIncidents: (...args) => args },
+        '@/features/tickets/operator-ticket.api': {},
+        '@/providers/AuthProvider': {
             useAuth: () => ({ session: { userId: 'staff' } }),
         },
-        '@/components/ActionButton': {
+        '@/components/ui/ActionButton': {
             default: ({ label }) => make('button', null, label),
             IconButton: ({ accessibilityLabel }) =>
                 make('button', { 'aria-label': accessibilityLabel }),
         },
-        '@/components/HeaderActionButton': { default: view('button') },
-        '@/components/SearchField': {
+        '@/components/layout/header/HeaderActionButton': { default: view('button') },
+        '@/components/forms/SearchField': {
             default: ({ value }) => make('input', { defaultValue: value }),
         },
-        '@/components/SectionCard': {},
+        '@/components/ui/SectionCard': {},
         '@/components/manager-management/ManagementFormControls': {},
-        '@/hooks/useIncidentCommand': {},
-        '@/types/incident': {},
-        '@/utils/incidents': {},
-        '@/utils/student-tickets': time,
+        '@/features/incidents/hooks/useIncidentCommand': {},
+        '@/features/incidents/incident.types': {},
+        '@/features/incidents/incidents.utils': {},
+        '@/features/tickets/student-tickets.utils': time,
         '@expo/vector-icons': icons,
         '@tanstack/react-query': {
             useInfiniteQuery(options) {
@@ -148,11 +186,11 @@ test('filtered mobile list preserves create, metrics, pagination and API filters
             ...native,
             useWindowDimensions: () => ({ width: 320, fontScale: 1.35 }),
         },
-        './IncidentControls': controls,
-        './IncidentForm': {},
-        './IncidentMetricsScreen': { default: view('section') },
-        './IncidentListCard': { default: Card },
-        './IncidentListFilters': {
+        '@/features/incidents/components/IncidentControls': controls,
+        '@/features/incidents/components/IncidentForm': {},
+        '@/features/incidents/screens/IncidentMetricsScreen': { default: view('section') },
+        '@/features/incidents/components/IncidentListCard': { default: Card },
+        '@/features/incidents/components/IncidentListFilters': {
             default: view('div'),
             IncidentQuickFilters: view('div'),
         },
@@ -185,7 +223,7 @@ test('filtered mobile list preserves create, metrics, pagination and API filters
         'Area and contact filters'
     );
     assert.equal(search.props.children[1].props.variant, 'outline');
-    assert.deepEqual(pushed, ['/manager-dashboard-details/incidents/create']);
+    assert.deepEqual(pushed, ['/operations/dashboard/incidents/create']);
     assert.equal(metricsOpen, true);
     assert.deepEqual(request.queryFn({ pageParam: 2 }), [filters, 2]);
     assert.equal(request.refetchInterval, 60_000);
@@ -198,17 +236,17 @@ test('horizontal quick chips and advanced Area/Contact choices preserve the API 
     let expanded = 'area';
     const changes = [];
     const { default: Filter, IncidentQuickFilters } = load(
-        'src/components/incidents/IncidentListFilters.tsx',
+        'src/features/incidents/components/IncidentListFilters.tsx',
         {
-            '@/components/ActionButton': { default: view('button') },
-            '@/components/FormSheet': { default: view('section') },
+            '@/components/ui/ActionButton': { default: view('button') },
+            '@/components/forms/FormSheet': { default: view('section') },
             './IncidentScopeControls': {
                 IncidentScopeOptions: view('div'),
                 IncidentScopeTabs: view('div'),
                 incidentSheetHeight: '88%',
             },
-            '@/components/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
-            '@/constants/theme': require('../src/constants/dormly-tokens.js'),
+            '@/components/forms/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
+            '@/theme/theme': require('../src/theme/dormly-tokens.js'),
             '@/components/manager-management/ManagementFormControls': {
                 ManagementChoice: view('div'),
             },
@@ -282,26 +320,26 @@ test('metrics modal queries Area KPIs and uses the incident list for selected co
     const queries = [];
     const Sheet = view('section');
     const getIncidents = (...args) => args;
-    const source = load('src/components/incidents/IncidentMetricsScreen.tsx', {
-        '@/api/incidentApi': { getIncidents },
-        '@/auth/AuthContext': {
+    const source = load('src/features/incidents/screens/IncidentMetricsScreen.tsx', {
+        '@/features/incidents/incident.api': { getIncidents },
+        '@/providers/AuthProvider': {
             useAuth: () => ({ session: { userId: 'staff' } }),
         },
-        '@/components/ActionButton': { default: view('button') },
-        '@/components/SectionCard': { default: view('div') },
-        '@/components/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
-        './IncidentMetricReport': {},
-        '@/components/FormSheet': { default: Sheet },
-        './IncidentListCard': { default: Card },
-        './IncidentScopeControls': {
+        '@/components/ui/ActionButton': { default: view('button') },
+        '@/components/ui/SectionCard': { default: view('div') },
+        '@/components/forms/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
+        '@/features/incidents/components/IncidentMetricReport': {},
+        '@/components/forms/FormSheet': { default: Sheet },
+        '@/features/incidents/components/IncidentListCard': { default: Card },
+        '@/features/incidents/components/IncidentScopeControls': {
             IncidentScopeOptions: view('div'),
             IncidentScopeTabs: view('div'),
             incidentSheetHeight: '88%',
         },
         '@/components/manager-management/ManagementFormControls': {},
-        '@/types/incident': { incidentTypes: [] },
-        '@/utils/report-dates': require('../src/utils/report-dates.ts'),
-        '@/utils/student-tickets': time,
+        '@/features/incidents/incident.types': { incidentTypes: [] },
+        '@/features/reports/report-dates.utils': require('../src/features/reports/report-dates.utils.ts'),
+        '@/features/tickets/student-tickets.utils': time,
         '@tanstack/react-query': {
             useQuery: (query) => {
                 queries.push(query);
@@ -327,7 +365,7 @@ test('metrics modal queries Area KPIs and uses the incident list for selected co
             },
         },
         'react-native': native,
-        './IncidentControls': controls,
+        '@/features/incidents/components/IncidentControls': controls,
     }).default;
     const render = (...initial) => {
         slot = 0;
@@ -351,12 +389,12 @@ test('metrics modal queries Area KPIs and uses the incident list for selected co
 
 test('scope pickers reuse the notification recipient rows as single-select lists', () => {
     const { IncidentScopeOptions } = load(
-        'src/components/incidents/IncidentScopeControls.tsx',
+        'src/features/incidents/components/IncidentScopeControls.tsx',
         {
-            '@/components/manager-dashboard-actions/NotificationAudienceViews':
+            '@/features/notifications/components/NotificationAudienceViews':
                 { AudienceOptions: view('section') },
-            '@/components/ActionButton': { default: view('button') },
-            '@/components/SearchField': { default: view('input') },
+            '@/components/ui/ActionButton': { default: view('button') },
+            '@/components/forms/SearchField': { default: view('input') },
             '@expo/vector-icons': icons,
             react: { useState: (value) => [value, () => {}] },
             'react-native': native,
@@ -387,16 +425,16 @@ test('scope pickers reuse the notification recipient rows as single-select lists
 test('metric report distinguishes zero from unavailable data and opens record details on demand', () => {
     let expanded = false;
     const { IncidentMetricSummary, IncidentMetricRecordRow } = load(
-        'src/components/incidents/IncidentMetricReport.tsx',
+        'src/features/incidents/components/IncidentMetricReport.tsx',
         {
-            '@/components/ActionButton': {
+            '@/components/ui/ActionButton': {
                 default: ({ label }) => make('button', null, label),
             },
-            '@/components/SectionCard': { default: view('section') },
-            '@/components/SemanticBadge': {
+            '@/components/ui/SectionCard': { default: view('section') },
+            '@/components/ui/SemanticBadge': {
                 default: ({ label }) => make('span', null, label),
             },
-            '@/types/incident': {
+            '@/features/incidents/incident.types': {
                 incidentMetrics: {
                     FIRST_NOTICE: 'Detection to first notice',
                     CREATED_TO_FIRST_NOTICE: 'Creation to first notice',
@@ -404,7 +442,7 @@ test('metric report distinguishes zero from unavailable data and opens record de
                     RESTORE: 'Detection to restoration',
                 },
             },
-            '@/utils/student-tickets': time,
+            '@/features/tickets/student-tickets.utils': time,
             '@expo/vector-icons': icons,
             react: {
                 useState: () => [

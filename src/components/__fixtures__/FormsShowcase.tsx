@@ -1,6 +1,6 @@
-import ActionButton from '@/components/ActionButton';
-import FormField, { FormErrorSummary } from '@/components/FormField';
-import { KeyboardAwareScrollView } from '@/components/KeyboardAwareScrollView';
+import ActionButton from '@/components/ui/ActionButton';
+import FormField, { FormErrorSummary } from '@/components/forms/FormField';
+import { KeyboardAwareScrollView } from '@/components/forms/KeyboardAwareScrollView';
 import {
     ManagementChoice,
     ManagementConfirm,
@@ -11,7 +11,7 @@ import {
     DormlyLayout,
     DormlySpacing,
     DormlyTypography,
-} from '@/constants/theme';
+} from '@/theme/theme';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Text, TextInput } from 'react-native';
 

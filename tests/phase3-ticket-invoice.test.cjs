@@ -12,16 +12,16 @@ function load(file, mocks = {}) {
         const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
         vm.runInNewContext(source, { module, exports: module.exports, FormData, Blob, fetch: async () => ({ok: true, blob: async () => new Blob(['evidence'], {type: 'image/png'})}), require(name) {
             if (name in mocks) return mocks[name];
-            if (name === '@/components/FormSheet') return {__esModule: true, default: ({title, children, footer}) => React.createElement('section', {'data-modal': title}, children, footer)};
-            if (name === '@/components/ActionButton') return {__esModule: true, LabeledButton: function LabeledButton({onPress, children, disabled}) { return React.createElement('button', {onClick: onPress, disabled}, children); }, ButtonLabel: ({children}) => children, default: ({label, onPress, disabled}) => React.createElement('button', {onClick: onPress, disabled}, label)};
-            if (name === '@/components/FormField') return {__esModule: true, default: ({label, value}) => React.createElement('label', null, label, React.createElement('textarea', {value, readOnly: true}))};
+            if (name === '@/components/forms/FormSheet') return {__esModule: true, default: ({title, children, footer}) => React.createElement('section', {'data-modal': title}, children, footer)};
+            if (name === '@/components/ui/ActionButton') return {__esModule: true, LabeledButton: function LabeledButton({onPress, children, disabled}) { return React.createElement('button', {onClick: onPress, disabled}, children); }, ButtonLabel: ({children}) => children, default: ({label, onPress, disabled}) => React.createElement('button', {onClick: onPress, disabled}, label)};
+            if (name === '@/components/forms/FormField') return {__esModule: true, default: ({label, value}) => React.createElement('label', null, label, React.createElement('textarea', {value, readOnly: true}))};
 
             if (name === '@expo/vector-icons') return {Ionicons: () => null};
-            if (name === '@/constants/theme') { const tokens = require('../src/constants/dormly-tokens'); return {...tokens, DormlyTypography: tokens.DormlyTypographyPlatforms.default}; }
-            if (name === '@/api/axiosClient' || name === './axiosClient') { if (mocks['@/api/axiosClient']) return mocks['@/api/axiosClient']; throw Error('Real transport forbidden in tests'); }
+            if (name === '@/theme/theme') { const tokens = require('../src/theme/dormly-tokens'); return {...tokens, DormlyTypography: tokens.DormlyTypographyPlatforms.default}; }
+            if (name === '@/services/api/axiosClient') { if (mocks['@/services/api/axiosClient']) return mocks['@/services/api/axiosClient']; throw Error('Real transport forbidden in tests'); }
             if (name.startsWith('@/') || name.startsWith('.')) {
                 let target = name.startsWith('@/') ? path.resolve('src', name.slice(2)) : path.resolve(path.dirname(filename), name);
-                if (!path.extname(target)) target += fs.existsSync(target + '.ts') ? '.ts' : '.tsx';
+                if (!/\.(?:ts|tsx|js|cjs)$/.test(target)) target += fs.existsSync(target + '.ts') ? '.ts' : '.tsx';
                 return read(target);
             }
             return require(name);
@@ -31,8 +31,9 @@ function load(file, mocks = {}) {
     return read(file);
 }
 const plain = value => JSON.parse(JSON.stringify(value));
-const util = load('src/utils/ticket-workflow.ts');
-const { workflowCommand } = load('src/utils/ticket-command.ts');
+const util = load('src/features/tickets/ticket-workflow.utils.ts');
+const { paymentInput, invoicePaidTime } = load('src/features/invoices/invoice-payment.utils.ts');
+const { workflowCommand } = load('src/features/tickets/ticket-command.utils.ts');
 const reason = 'The pipe still leaks after repair.';
 const draft = action => ({action, reason, priority: 'HIGH', assigneeIds: ['staff'], responseDueAt: '', resolutionDueAt: '', decision: 'APPROVE', requestId: 'review', files: []});
 const ticket = action => ({id: 'ticket', version: 7, phase3EnabledAt: '2026-11-16T00:00:00Z', allowedActions: [action]});
@@ -86,7 +87,7 @@ test('retries reuse the same key, version and payload; changed payloads get a ne
 });
 test('command transport sends the preserved idempotency key and multipart JSON without nested ticket wrapper', async () => {
     const calls = []; const saved = {id: 'ticket', version: 8, replayed: true};
-    const api = load('src/api/ticketWorkflowApi.ts', {'@/api/axiosClient': {axiosClient: {request: async config => { calls.push(config); return {data: {result: saved}}; }}}, 'react-native': {Platform: {OS: 'web'}}});
+    const api = load('src/features/tickets/ticket-workflow.api.ts', {'@/services/api/axiosClient': {axiosClient: {request: async config => { calls.push(config); return {data: {result: saved}}; }}}, 'react-native': {Platform: {OS: 'web'}}});
     const cmd = util.prepareTicketCommand(workflowCommand(ticket('RESOLVE'), false, {...draft('RESOLVE'), files: [{id: 'proof', uri: 'file:///proof', name: 'proof.png', size: 8, mimeType: 'image/png'}]}));
     assert.equal(await api.executeTicketCommand(cmd), saved);
     const call = calls[0]; assert.equal(call.headers['Idempotency-Key'], cmd.key); assert.equal(call.url, '/api/tickets/ticket/resolve');
@@ -94,15 +95,50 @@ test('command transport sends the preserved idempotency key and multipart JSON w
     await api.executeTicketCommand(cmd); assert.equal(calls[1].headers['Idempotency-Key'], cmd.key);
 });
 test('payment validates transfer reference and limits, while cash reference is optional', () => {
-    assert.throws(() => util.paymentInput({method: 'BANK_TRANSFER', reference: ' ', note: ''}), /reference/);
-    assert.throws(() => util.paymentInput({method: 'CASH', reference: 'x'.repeat(101), note: ''}), /100/);
-    assert.throws(() => util.paymentInput({method: 'CASH', reference: '', note: 'x'.repeat(501)}), /500/);
-    assert.deepEqual(plain(util.paymentInput({method: 'CASH', reference: ' ', note: ' '})), {method: 'CASH', reference: null, note: null});
-    assert.equal(util.invoicePaidTime('2026-11-14T03:25:41', 'CASH'), new Date('2026-11-14T03:25:41Z').toLocaleString());
+    assert.throws(() => paymentInput({method: 'BANK_TRANSFER', reference: ' ', note: ''}), /reference/);
+    assert.throws(() => paymentInput({method: 'CASH', reference: 'x'.repeat(101), note: ''}), /100/);
+    assert.throws(() => paymentInput({method: 'CASH', reference: '', note: 'x'.repeat(501)}), /500/);
+    assert.deepEqual(plain(paymentInput({method: 'CASH', reference: ' ', note: ' '})), {method: 'CASH', reference: null, note: null});
+    assert.equal(invoicePaidTime('2026-11-14T03:25:41', 'CASH'), new Date('2026-11-14T03:25:41Z').toLocaleString());
 });
+test('operator ticket API retains pagination, detail path and multipart comment', async () => {
+    const calls = [];
+    const api = load('src/features/tickets/operator-ticket.api.ts', {
+        '@/services/api/axiosClient': {
+            axiosClient: {
+                async get(url, options) {
+                    calls.push([url, plain(options?.params ?? {})]);
+                    if (!options) return { data: { result: { id: 't1' } } };
+                    const page = options.params.page;
+                    return { data: { result: {
+                        content: [{ id: `t${page + 1}` }], totalElements: 2, last: page === 1,
+                    } } };
+                },
+                async post(url, body) {
+                    calls.push([url, body]);
+                },
+            },
+        },
+        'react-native': { Platform: { OS: 'web' } },
+    });
+    assert.deepEqual(plain(await api.getAdminTickets()), [{ id: 't1' }, { id: 't2' }]);
+    assert.deepEqual(plain(await api.getAdminTicketDetail('t1')), { id: 't1' });
+    await api.addAdminTicketComment('t1', 'Checked', true, [{ uri: 'file:///test.png', name: 'test.png' }]);
+    assert.deepEqual(calls.slice(0, 3), [
+        ['/api/tickets', { page: 0, size: 100 }],
+        ['/api/tickets', { page: 1, size: 100 }],
+        ['/api/tickets/t1', {}],
+    ]);
+    const [url, form] = calls[3];
+    assert.equal(url, '/api/tickets/t1/comments');
+    assert.deepEqual(JSON.parse(form.get('data')), { body: 'Checked', internal: true });
+    assert.equal(form.get('files').name, 'test.png');
+    assert.equal(form.get('files').type, 'image/png');
+});
+
 test('payment API calls confirm-payment with evidence and never the removed pay route', async () => {
     const calls = [];
-    const {recordInvoicePayment} = load('src/api/adminApi.ts', {'@/api/axiosClient': {axiosClient: {}}, './axiosClient': {axiosClient: {post: async (...args) => {calls.push(args); return {data: {result: {status: 'PAID'}}};}}}, 'react-native': {Platform: {OS: 'web'}}});
+    const {recordInvoicePayment} = load('src/features/invoices/invoice.api.ts', {'@/services/api/axiosClient': {axiosClient: {post: async (...args) => {calls.push(args); return {data: {result: {status: 'PAID'}}};}}}, '@/features/residents/manager-resident.api': {}, 'react-native': {Platform: {OS: 'web'}}});
     const saved = await recordInvoicePayment('invoice', {method: 'BANK_TRANSFER', reference: ' FT123 ', note: ' Verified '});
     assert.equal(saved.status, 'PAID'); assert.equal(calls[0][0], '/api/invoices/invoice/confirm-payment');
     assert.deepEqual(plain(calls[0][1]), {method: 'BANK_TRANSFER', reference: 'FT123', note: 'Verified'});
@@ -113,10 +149,10 @@ const native = {View: Box, Text: ({children}) => React.createElement('span', nul
 const wrap = component => ({__esModule: true, default: component});
 function workflowUI(role, allowedActions, callbacks = {}) {
     let mutation;
-    const {default: Panel} = load('src/components/ticket-workflow/TicketWorkflowPanel.tsx', {
-        '@/api/adminApi': {getAdminUsers: async () => []}, '@/api/ticketWorkflowApi': {},
-        '@/auth/AuthContext': {useAuth: () => ({hasRole: (...roles) => roles.includes(role)})},
-        '@/components/student-requests/AttachmentPicker': wrap(Box),
+    const {default: Panel} = load('src/features/tickets/components/TicketWorkflowPanel.tsx', {
+        '@/features/users/admin-user.api': {getAdminUsers: async () => []}, '@/features/tickets/ticket-workflow.api': {},
+        '@/providers/AuthProvider': {useAuth: () => ({hasRole: (...roles) => roles.includes(role)})},
+        '@/features/tickets/components/AttachmentPicker': wrap(Box),
         '@tanstack/react-query': {useQuery: () => ({data: []}), useMutation: options => {mutation = options; return {isPending: false};}},
         'react-native': native, 'sonner-native': {toast: {error: () => {}, success: () => {}}},
     });
@@ -140,8 +176,8 @@ test('ticket 409 reloads current permissions without blindly retrying a changed 
 });
 test('invoice 409 refreshes evidence and closes the form; mutation has no automatic retry', async () => {
     let mutation, refreshed = 0, closed = 0;
-    const {default: Form} = load('src/components/admin/InvoicePaymentForm.tsx', {
-        '@/api/adminApi': {}, '@/auth/AuthContext': {useAuth: () => ({hasRole: () => true})},
+    const {default: Form} = load('src/features/invoices/components/InvoicePaymentForm.tsx', {
+        '@/features/invoices/invoice.api': {}, '@/providers/AuthProvider': {useAuth: () => ({hasRole: () => true})},
         '@/components/manager-management/ManagementFormControls': {ManagementSheet: Box, ManagementInput: () => null},
         '@tanstack/react-query': {useMutation: options => {mutation = options; return {isPending: false};}},
         'react-native': native, 'sonner-native': {toast: {error() {}, success() {}}},
@@ -159,10 +195,10 @@ test('actual timeout recovery replays the original command even after a backgrou
         useState(initial) { const index = cursor++; if (!(index in hooks)) hooks[index] = initial; return [hooks[index], next => {hooks[index] = typeof next === 'function' ? next(hooks[index]) : next;}]; },
         useRef(initial) { const index = cursor++; return hooks[index] ??= {current: initial}; },
     };
-    const {default: Panel} = load('src/components/ticket-workflow/TicketWorkflowPanel.tsx', {
-        react: fakeReact, '@/api/adminApi': {}, '@/api/ticketWorkflowApi': {},
-        '@/auth/AuthContext': {useAuth: () => ({session: {userId: 'resident'}, hasRole: role => role === 'USER'})},
-        '@/components/student-requests/AttachmentPicker': wrap(Box),
+    const {default: Panel} = load('src/features/tickets/components/TicketWorkflowPanel.tsx', {
+        react: fakeReact, '@/features/users/admin-user.api': {}, '@/features/tickets/ticket-workflow.api': {},
+        '@/providers/AuthProvider': {useAuth: () => ({session: {userId: 'resident'}, hasRole: role => role === 'USER'})},
+        '@/features/tickets/components/AttachmentPicker': wrap(Box),
         '@tanstack/react-query': {useQuery: () => ({data: []}), useMutation: value => {options = value; return {isPending: false, mutate: command => sent.push(command)};}},
         'react-native': {View: 'View', Text: 'Text', TouchableOpacity: 'Button', TextInput: 'Input'},
         'sonner-native': {toast: {error() {}, success() {}}},
@@ -224,17 +260,21 @@ test('manager actions open a modal, submit through the same command path, and ke
         useState(initial) {const index = cursor++; if (!(index in hooks)) hooks[index] = initial; return [hooks[index], next => {hooks[index] = typeof next === 'function' ? next(hooks[index]) : next;}];},
         useRef(initial) {const index = cursor++; return hooks[index] ??= {current: initial};},
     };
-    const {default: Panel} = load('src/components/ticket-workflow/TicketWorkflowPanel.tsx', {
-        react: fakeReact, '@/api/adminApi': {}, '@/api/ticketWorkflowApi': {},
-        '@/auth/AuthContext': {useAuth: () => ({session: {userId: 'staff'}, hasRole: () => false})},
-        '@/components/student-requests/AttachmentPicker': wrap(Box),
+    const {default: Panel} = load('src/features/tickets/components/TicketWorkflowPanel.tsx', {
+        react: fakeReact, '@/features/users/admin-user.api': {}, '@/features/tickets/ticket-workflow.api': {},
+        '@/providers/AuthProvider': {useAuth: () => ({session: {userId: 'staff'}, hasRole: () => false})},
+        '@/features/tickets/components/AttachmentPicker': wrap(Box),
         '@tanstack/react-query': {useQuery: () => ({data: []}), useMutation: value => {options = value; return {isPending: false, mutate: command => sent.push(command)};}},
         'react-native': {View: 'View', Text: 'Text', TouchableOpacity: 'Button', TextInput: 'Input'},
         'sonner-native': {toast: {error() {}, success() {}}},
     });
     let value = {...ticket('START'), status: 'OPEN'};
     const render = () => {cursor = 0; return Panel({ticket: value, presentation: 'manager', onChanged() {}});};
-    const nodes = node => React.isValidElement(node) ? [node, ...React.Children.toArray(node.props.children).flatMap(nodes)] : [];
+    const nodes = node => {
+        if (!React.isValidElement(node)) return [];
+        if (node.type?.name === 'TicketWorkflowFields') return nodes(node.type(node.props));
+        return [node, ...React.Children.toArray(node.props.children).flatMap(nodes)];
+    };
     assert.ok(!nodes(render()).some(n => n.type?.name === 'TicketActionModal'));
     nodes(render()).find(n => n.type === 'Button' && n.props.accessibilityRole === 'button').props.onPress();
     let modal = nodes(render()).find(n => n.type?.name === 'TicketActionModal');

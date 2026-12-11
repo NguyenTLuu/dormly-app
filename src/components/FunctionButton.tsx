@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ActionButton';
+import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
 import type { ComponentProps } from 'react';
 
 interface FunctionButtonProps extends Omit<ComponentProps<typeof LabeledButton>, 'size'> {

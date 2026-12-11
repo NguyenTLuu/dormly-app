@@ -4,7 +4,7 @@ const path = require('node:path');
 const { test } = require('node:test');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function harness(platform = 'default') {
     const states = [];
@@ -47,10 +47,10 @@ function harness(platform = 'default') {
             ].map((name) => [name, name])
         ),
         '@expo/vector-icons': { Ionicons: 'Icon', Entypo: 'Icon' },
-        '@/constants/theme': theme,
+        '@/theme/theme': theme,
         'expo-router': { useRouter: () => ({}) },
         '@/components/student-requests': { StudentRequestHeader: 'Header' },
-        '@/components/student-requests/StudentRequestHeader': { __esModule: true, default: 'Header' },
+        '@/components/layout/header/StudentRequestHeader': { __esModule: true, default: 'Header' },
         'react-native-safe-area-context': {
             useSafeAreaInsets: () => ({
                 top: 24,
@@ -59,9 +59,10 @@ function harness(platform = 'default') {
                 right: 0,
             }),
         },
-        '@/components/KeyboardAwareScrollView': {
+        '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'KeyboardScrollView',
         },
+        'react-native-keyboard-controller': { KeyboardAvoidingView: 'KeyboardAvoidingView' },
     };
     function load(file) {
         const absolute = path.resolve(file);
@@ -126,7 +127,7 @@ const root = 'src/components/';
 
 test('explicit query states distinguish loading, successful empty, no-match and missing/restricted data', () => {
     const h = harness();
-    const Async = h.load(root + 'AsyncState.tsx').default;
+    const Async = h.load(root + 'feedback/AsyncState.tsx').default;
     for (const kind of [
         'loading',
         'empty',
@@ -176,7 +177,7 @@ test('explicit query states distinguish loading, successful empty, no-match and 
 
 test('Retry and Clear run only on explicit press, preserve callback identity and forward action locks', () => {
     const h = harness();
-    const Async = h.load(root + 'AsyncState.tsx').default;
+    const Async = h.load(root + 'feedback/AsyncState.tsx').default;
     let calls = 0;
     const onPress = () => calls++;
     for (const kind of ['error', 'no-match']) {
@@ -218,7 +219,7 @@ test('Retry and Clear run only on explicit press, preserve callback identity and
 
 test('stale/failed-refresh presentation cannot invent freshness, timestamps or zero from missing data', () => {
     const h = harness();
-    const Async = h.load(root + 'AsyncState.tsx').default;
+    const Async = h.load(root + 'feedback/AsyncState.tsx').default;
     for (const kind of ['stale', 'refresh-error']) {
         const tree = h.render(Async, {
             kind,
@@ -255,7 +256,7 @@ test('stale/failed-refresh presentation cannot invent freshness, timestamps or z
 
 test('operation pending/success/conflict/partial/uncertain messages stay caller-owned and persistent', () => {
     const h = harness();
-    const { OperationFeedback } = h.load(root + 'AsyncState.tsx');
+    const { OperationFeedback } = h.load(root + 'feedback/AsyncState.tsx');
     let calls = 0;
     for (const state of [
         'pending',
@@ -297,7 +298,7 @@ test('operation pending/success/conflict/partial/uncertain messages stay caller-
 
 test('announcements are opt-in, do not steal focus and keep decorative indicators out of labels', () => {
     const h = harness();
-    const Async = h.load(root + 'AsyncState.tsx').default;
+    const Async = h.load(root + 'feedback/AsyncState.tsx').default;
     const quiet = h.render(Async, { kind: 'error', title: 'Read failed' });
     assert.ok(
         nodes(quiet).some(
@@ -331,7 +332,7 @@ test('announcements are opt-in, do not steal focus and keep decorative indicator
 
 test('native props/layout overrides are preserved without a fixed-height feedback shell', () => {
     const h = harness('ios');
-    const Async = h.load(root + 'AsyncState.tsx').default;
+    const Async = h.load(root + 'feedback/AsyncState.tsx').default;
     const onLayout = () => {};
     const tree = h.render(Async, {
         kind: 'empty',
@@ -356,7 +357,7 @@ test('HomeQueryFeedback legacy and Everyday keep error-only Retry and scoped cal
     for (const variant of ['legacy', 'everyday']) {
         const h = harness();
         const Home = h.load(
-            root + 'student-home/HomeQueryFeedback.tsx'
+            'src/features/dashboard/components/HomeQueryFeedback.tsx'
         ).default;
         let retries = 0;
         const loading = h.render(Home, {
@@ -448,13 +449,13 @@ test('ManagementQueryState keeps loading-before-error precedence, null success a
 
 test('Service/Ticket/Invoice adapters keep legacy callbacks and require explicit Everyday display states', () => {
     const cases = [
-        ['student-services/ServicePage.tsx', 'ServiceState', 'retry'],
-        ['student-tickets/TicketFeedback.tsx', 'default', 'onRetry'],
-        ['admin/invoices/InvoiceUi.tsx', 'InvoiceState', 'onRetry'],
+        ['src/features/account/components/ServicePage.tsx', 'ServiceState', 'retry'],
+        ['src/features/tickets/components/TicketFeedback.tsx', 'default', 'onRetry'],
+        ['src/features/invoices/components/invoices/InvoiceUi.tsx', 'InvoiceState', 'onRetry'],
     ];
     for (const [path, exported, prop] of cases) {
         const h = harness();
-        const Component = h.load(root + path)[exported];
+        const Component = h.load(path)[exported];
         let calls = 0;
         const callback = () => calls++;
         const legacy = h.render(Component, {

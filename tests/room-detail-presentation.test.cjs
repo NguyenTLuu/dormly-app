@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 function fixture() {
     return {
@@ -125,32 +125,32 @@ function harness() {
                 },
             },
         },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
         '@expo/vector-icons': { Ionicons: 'Icon' },
-        '@/components/ActionButton': { __esModule: true, default: 'Button', LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' },
-        '@/components/SectionCard': 'SectionCard',
-        '@/components/HeaderChrome': 'HeaderChrome',
-        '@/components/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
-        '@/components/HeaderScrollView': {
+        '@/components/ui/ActionButton': { __esModule: true, default: 'Button', LabeledButton: 'TouchableOpacity', ButtonLabel: 'Text' },
+        '@/components/ui/SectionCard': 'SectionCard',
+        '@/components/layout/header/HeaderChrome': 'HeaderChrome',
+        '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'Scope' },
+        '@/components/layout/header/HeaderScrollView': {
             HeaderScrollView: 'HeaderScrollView',
         },
         '@/components/manager-dashboard': { ManagerHeader: 'Header' },
-        '@/hooks/useRoomManagement': {
+        '@/features/rooms/hooks/useRoomManagement': {
             useRoomManagement: () => ({ ...h.query, data: h.data }),
             useRefreshRoomManagement: () => async () => {
                 h.calls.push('refresh');
             },
         },
-        '@/auth/AuthContext': {
+        '@/providers/AuthProvider': {
             useAuth: () => ({
                 session: { email: 'manager@example.com' },
                 hasRole: (role) => role === 'ADMIN' && h.admin !== false,
             }),
         },
-        '@/api/roomManagementApi': {
+        '@/features/room-assignments/room-assignment.api': {
             async assignResident(input, automatic) {
                 h.calls.push([
                     'assign',
@@ -164,24 +164,26 @@ function harness() {
                     startDate: input.startDate,
                 };
             },
-            async deleteManagedNode(id) {
-                h.calls.push(['delete', id]);
-            },
             async moveOutResident(id) {
                 h.calls.push(['move-out', id]);
             },
         },
-        '@/utils/automatic-room': {
+        '@/features/buildings/building-node.api': {
+            async deleteManagedNode(id) {
+                h.calls.push(['delete', id]);
+            },
+        },
+        '@/features/room-assignments/automatic-room.utils': {
             chooseAutomaticRoom() {
                 throw new Error('Unexpected automatic room selection');
             },
         },
-        './RoomEditorPresentation': {
+        '@/features/rooms/components/RoomEditorPresentation': {
             RoomEditorSheet: 'RoomEditorSheet',
             RoomEditorNote: 'RoomEditorNote',
             RoomEditorSection: 'RoomEditorSection',
         },
-        '@/utils/room-management': require('../src/utils/room-management.ts'),
+        '@/features/rooms/room-management.utils': require('../src/features/rooms/room-management.utils.ts'),
         '@tanstack/react-query': {
             useMutation(options) {
                 const value = {
@@ -215,9 +217,9 @@ function harness() {
                 },
             },
         },
-        './BuildingNodeEditor': 'NodeEditor',
-        './RoomAssignmentEditor': 'AssignmentEditor',
-        './ManagementFormControls': {
+        '@/features/buildings/components/BuildingNodeEditor': 'NodeEditor',
+        '@/features/room-assignments/components/RoomAssignmentEditor': 'AssignmentEditor',
+        '@/components/manager-management/ManagementFormControls': {
             ManagementButton: 'ManagementButton',
             ManagementChoice: 'ManagementChoice',
             ManagementInput: 'ManagementInput',
@@ -225,16 +227,24 @@ function harness() {
             ManagementConfirm: 'Confirm',
             ManagementQueryState: 'QueryState',
         },
-        './managementError': require('../src/components/manager-management/managementError.ts'),
-        '@/api/adminApi': { getAdminUsers: async () => h.data.users },
+        '@/features/rooms/components/managementError': require('../src/features/rooms/components/managementError.ts'),
+        '@/features/users/admin-user.api': { getAdminUsers: async () => h.data.users },
     };
     const files = {
-        './LocationDetailContent':
-            'src/components/manager-management/LocationDetailContent.tsx',
-        './RoomDetailPresentation':
-            'src/components/manager-management/RoomDetailPresentation.tsx',
-        './ResidentAssignments':
-            'src/components/manager-management/ResidentAssignments.tsx',
+        '@/features/rooms/components/RoomDetailFacts':
+            'src/features/rooms/components/RoomDetailFacts.tsx',
+        '@/features/rooms/components/room-detail.styles':
+            'src/features/rooms/components/room-detail.styles.ts',
+        '@/features/room-assignments/components/RoomAssignmentItem':
+            'src/features/room-assignments/components/RoomAssignmentItem.tsx',
+        '@/features/buildings/components/LocationDetailContent':
+            'src/features/buildings/components/LocationDetailContent.tsx',
+        '@/features/buildings/components/LocationDeleteButton':
+            'src/features/buildings/components/LocationDeleteButton.tsx',
+        '@/features/rooms/components/RoomDetailContent':
+            'src/features/rooms/components/RoomDetailContent.tsx',
+        '@/features/room-assignments/components/ResidentAssignments':
+            'src/features/room-assignments/components/ResidentAssignments.tsx',
     };
     h.load = (file) => {
         if (cache.has(file)) return cache.get(file);
@@ -296,12 +306,12 @@ function button(tree, label) {
             (n.type === 'TouchableOpacity' && text(n).trim() === label)
     );
 }
-const roomPath = 'src/components/manager-management/LiveRoomDetailScreen.tsx';
+const roomPath = 'src/features/rooms/screens/RoomDetailScreen.tsx';
 
 test('room summary preserves hierarchy/inherited gender/full description and unavailable/overcapacity values', () => {
     const h = harness(),
         { RoomSummary } = h.load(
-            'src/components/manager-management/RoomDetailPresentation.tsx'
+            'src/features/rooms/components/RoomDetailContent.tsx'
         );
     const node = h.data.nodes[2];
     let tree = h.render(RoomSummary, { node, data: h.data, occupied: 1 });
@@ -333,8 +343,9 @@ test('room detail keeps actual current/history filters, resident links, contract
     assert.doesNotMatch(text(tree), /Former Resident|Future Resident/);
     assert.equal(button(tree, 'Delete room').props.disabled, true);
     button(tree, 'View resident Current Resident').props.onPress();
-    assert.equal(h.calls.at(-1).pathname, '/manager-details/student/[id]');
+    assert.equal(h.calls.at(-1).pathname, '/operations/details/student/[id]');
     assert.doesNotMatch(text(tree), /Open room/);
+    assert.equal(button(tree, 'Open contract').props.borderless, true);
     button(tree, 'Open contract').props.onPress();
     assert.equal(h.calls.at(-1), 'https://example.com/contract');
     button(tree, 'View assignment history').props.onPress();
@@ -346,6 +357,7 @@ test('room detail keeps actual current/history filters, resident links, contract
     assert.match(text(tree), /SCHEDULED/);
     assert.match(text(tree), /ENDED/);
     assert.doesNotMatch(text(tree), /Open room/);
+    assert.equal(button(tree, 'Open contract').props.borderless, true);
     assert.equal(
         nodes(tree).filter(
             (n) =>
@@ -428,12 +440,21 @@ test('non-room detail and default assignment list keep existing navigation and a
     assert.match(text(tree), /Floors \(1\)/);
     assert.equal(button(tree, 'Edit room'), undefined);
     assert.equal(button(tree, 'Assign resident'), undefined);
+    assert.equal(button(tree, 'Edit location').props.size, 'form');
+    assert.equal(button(tree, 'Edit location').props.variant, 'secondary');
     assert.equal(button(tree, 'Delete location').props.disabled, true);
+    assert.equal(button(tree, 'Delete location').props.size, 'form');
+    assert.equal(
+        button(tree, 'Delete location').props.style[0].backgroundColor,
+        tokens.DormlyColors.surface.subtle
+    );
     button(tree, 'Open Floor 1').props.onPress();
     assert.equal(h.calls.at(-1).params.code, 'f');
     h.code = 'f';
     tree = h.render(Screen);
     assert.match(text(tree), /Rooms \(1\)/);
+    assert.equal(button(tree, 'Edit location').props.size, 'form');
+    assert.equal(button(tree, 'Delete location').props.size, 'form');
     button(tree, 'Open Room 101').props.onPress();
     assert.equal(h.calls.at(-1).params.code, 'r');
     button(tree, 'Edit location').props.onPress();
@@ -442,7 +463,7 @@ test('non-room detail and default assignment list keep existing navigation and a
     assert.equal(editor.props.node.id, 'f');
     assert.equal(editor.props.locationSheet, true);
     const Assignments = h.load(
-        'src/components/manager-management/ResidentAssignments.tsx'
+        'src/features/room-assignments/components/ResidentAssignments.tsx'
     ).default;
     tree = h.render(Assignments, {
         data: h.data,
@@ -471,6 +492,41 @@ test('non-room detail and default assignment list keep existing navigation and a
     );
 });
 
+test('building and floor delete actions keep the danger style and require confirmation from an admin', async () => {
+    for (const code of ['b', 'f']) {
+        const h = harness();
+        h.code = code;
+        h.data.nodes = h.data.nodes.filter((node) => node.parentId !== code);
+        const Screen = h.load(roomPath).default;
+
+        h.admin = false;
+        const staffTree = h.render(Screen);
+        assert.equal(button(staffTree, 'Edit location'), undefined);
+        assert.equal(button(staffTree, 'Delete location'), undefined);
+
+        h.admin = true;
+        const remove = button(h.render(Screen), 'Delete location');
+        assert.equal(remove.props.disabled, false);
+        assert.equal(
+            remove.props.style[0].backgroundColor,
+            tokens.DormlyColors.status.danger
+        );
+        remove.props.onPress();
+        assert.equal(h.calls.length, 0);
+
+        const confirm = nodes(h.render(Screen)).find(
+            (node) => node.type === 'Confirm'
+        );
+        assert.equal(confirm.props.title, 'Delete location?');
+        await confirm.props.onConfirm();
+        assert.ok(
+            h.calls.some(
+                (call) => Array.isArray(call) && call[0] === 'delete' && call[1] === code
+            )
+        );
+    }
+});
+
 test('room loading/missing/retry/refresh and large-type actions retain their contracts', () => {
     const h = harness(),
         Screen = h.load(roomPath).default;
@@ -494,7 +550,7 @@ test('room loading/missing/retry/refresh and large-type actions retain their con
 test('assignment from Room Detail displays and submits only the room in context', async () => {
     const h = harness();
     const Editor = h.load(
-        'src/components/manager-management/RoomAssignmentEditor.tsx'
+        'src/features/room-assignments/components/RoomAssignmentEditor.tsx'
     ).default;
     h.data.assignments = [];
     h.data.users[0].isActive = true;
@@ -570,7 +626,7 @@ test('assignment from Room Detail displays and submits only the room in context'
 test('resident history cards show assignment details without navigation or action controls', () => {
     const h = harness();
     const Assignments = h.load(
-        'src/components/manager-management/ResidentAssignments.tsx'
+        'src/features/room-assignments/components/ResidentAssignments.tsx'
     ).default;
     const tree = h.render(Assignments, {
         assignments: h.data.assignments,
@@ -593,7 +649,7 @@ test('resident history cards show assignment details without navigation or actio
 });
 
 test('Manage location sheet keeps the create hierarchy editable and shows the edit hierarchy as context', () => {
-    const path = 'src/components/manager-management/BuildingNodeEditor.tsx';
+    const path = 'src/features/buildings/components/BuildingNodeEditor.tsx';
     const h = harness();
     const Editor = h.load(path).default;
     const props = { data: h.data, locationSheet: true, onClose() {} };
@@ -653,7 +709,7 @@ test('Staff can assign a resident from Room Detail without room editing or delet
 test('automatic assignment submits to the backend even when the directory has no gender field', () => {
     const h = harness();
     const Editor = h.load(
-        'src/components/manager-management/RoomAssignmentEditor.tsx'
+        'src/features/room-assignments/components/RoomAssignmentEditor.tsx'
     ).default;
     const resident = h.data.users[0];
     resident.isActive = true;
@@ -684,7 +740,7 @@ test('automatic assignment submits to the backend even when the directory has no
 test('assignment refusals keep the note and allow retry, but a timeout blocks resending from the same draft', async () => {
     const h = harness();
     const Editor = h.load(
-        'src/components/manager-management/RoomAssignmentEditor.tsx'
+        'src/features/room-assignments/components/RoomAssignmentEditor.tsx'
     ).default;
     h.data.assignments = [];
     const resident = h.data.users[0];

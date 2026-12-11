@@ -1,18 +1,18 @@
 import ActionButton, {
     IconButton,
     type ButtonVariant,
-} from '@/components/ActionButton';
-import ActionRow from '@/components/ActionRow';
-import DataRow from '@/components/DataRow';
-import InfoRow from '@/components/InfoRow';
-import SectionCard from '@/components/SectionCard';
+} from '@/components/ui/ActionButton';
+import ActionRow from '@/components/data-display/ActionRow';
+import DataRow from '@/components/data-display/DataRow';
+import InfoRow from '@/components/data-display/InfoRow';
+import SectionCard from '@/components/ui/SectionCard';
 import { ManagementButton } from '@/components/manager-management/ManagementFormControls';
 import {
     DormlyColors,
     DormlyLayout,
     DormlySpacing,
     DormlyTypography,
-} from '@/constants/theme';
+} from '@/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';

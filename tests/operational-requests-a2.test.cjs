@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const React = require('react');
-const tokens = require('../src/constants/dormly-tokens');
+const tokens = require('../src/theme/dormly-tokens');
 
 const ticketData = [
     {
@@ -129,7 +129,7 @@ function harness({
         jsxs: wrapModule.exports.default(realJSX.jsxs),
     };
     const mocks = {
-        '@/components/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
+        '@/components/forms/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
         react: {
             ...React,
             useMemo: (fn) => fn(),
@@ -169,16 +169,20 @@ function harness({
             Keyboard: { dismiss: () => calls.push('dismiss-keyboard') },
             useWindowDimensions: () => ({ width, fontScale }),
         },
-        '@/constants/theme': {
+        '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
-        '@/api/managerRequestsApi': api,
+        '@/features/tickets/manager-ticket.api': api,
+        '@/features/transfers/manager-transfer.api': api,
+        '@/providers/AuthProvider': {
+            useAuth: () => ({ session: { userId: 'operator', roles: ['STAFF'] } }),
+        },
         '@/components/manager-dashboard': {
             ManagerHeader: ({ rightAction, ...props }) =>
                 React.createElement('Header', props, rightAction),
         },
-        '@/components/KeyboardAwareScrollView': {
+        '@/components/forms/KeyboardAwareScrollView': {
             KeyboardAwareScrollView: 'KeyboardScroll',
         },
         'expo-router': {
@@ -247,7 +251,7 @@ function harness({
             walk(child, `${scope}/${child?.key ?? index}`)
         );
     }
-    const Screen = load('src/app/(admin)/requests.tsx').default;
+    const Screen = load('src/features/requests/screens/RequestsScreen.tsx').default;
     function render(Component = Screen, props = {}) {
         nodes = [];
         components = [];
@@ -353,8 +357,11 @@ test('Requests uses Dashboard-colored full-width groups and retains legacy searc
     assert.equal(component(h, 'PriorityFilterRow').props.value, 'ALL');
     assert.equal(component(h, 'StatusRow').props.value, 'OPEN');
     assert.deepEqual(
-        h.queryOptions.map((o) => Array.from(o.queryKey)),
-        [['manager-tickets'], ['manager-transfers']]
+        JSON.parse(JSON.stringify(h.queryOptions.map((o) => o.queryKey))),
+        [
+            ['manager-tickets', { userId: 'operator', roles: ['STAFF'] }],
+            ['manager-transfers', { userId: 'operator', roles: ['STAFF'] }],
+        ]
     );
     assert.equal(h.queryOptions[0].queryFn, h.api.getManagerTickets);
     assert.equal(h.queryOptions[1].queryFn, h.api.getManagerTransfers);
@@ -383,7 +390,7 @@ test('Requests uses Dashboard-colored full-width groups and retains legacy searc
         )
     );
     h.find('Open ticket SLA report').props.onPress();
-    assert.equal(h.calls.pop(), '/admin-details/ticket-metrics');
+    assert.equal(h.calls.pop(), '/operations/ticket-metrics');
     h.input().props.onSubmitEditing();
     assert.deepEqual(h.calls.splice(0), ['dismiss-keyboard']);
     h.press('Transfers');
@@ -518,7 +525,7 @@ test('Legacy empty/no-match copy and search Clear preserve caller state and neve
 test('Kept ticket component preserves full metadata, semantic status/priority, long text and exact detail route', () => {
     const h = harness();
     const Row = h.load(
-        'src/components/manager-requests/RequestListRows.tsx'
+        'src/features/requests/components/RequestListRows.tsx'
     ).TicketRequestRow;
     for (const status of [
         'OPEN',
@@ -553,10 +560,10 @@ test('Kept ticket component preserves full metadata, semantic status/priority, l
             )
         );
         h.rows()[0].props.onPress();
-        assert.equal(h.calls.at(-1).pathname, '/admin-details/ticket/[id]');
+        assert.equal(h.calls.at(-1).pathname, '/operations/ticket/[id]');
         assert.equal(h.calls.at(-1).params.id, item.id);
         const badge = h
-            .load('src/components/DomainStatusBadge.tsx')
+            .load('src/components/data-display/DomainStatusBadge.tsx')
             .domainBadgeDisplay('ticket', status);
         assert.equal(
             badge.tone,
@@ -601,7 +608,7 @@ test('Restored transfer cards retain prefix/reason/date/status and original navi
     const row = h.rows()[0];
     assert.equal(row.type, 'TouchableOpacity');
     row.props.onPress();
-    assert.equal(h.calls.at(-1).pathname, '/manager-details/transfer/[id]');
+    assert.equal(h.calls.at(-1).pathname, '/operations/details/transfer/[id]');
     assert.equal(h.calls.at(-1).params.id, transferData[0].id);
 });
 
@@ -628,6 +635,6 @@ test('Filters remain compact and SLA uses header-specific button density', () =>
     assert.equal(h.find('Transfers').props.style.flex, 1);
     assert.equal(
         h.input().props.className,
-        'ml-2 min-w-0 flex-1 text-[#1E293B]'
+        'min-w-0 flex-1 text-[#1E293B]'
     );
 });

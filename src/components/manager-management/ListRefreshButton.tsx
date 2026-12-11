@@ -1,4 +1,4 @@
-import { DormlyColors, DormlyRadius } from '@/constants/theme';
+import { DormlyColors, DormlyRadius } from '@/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, TouchableOpacity, View } from 'react-native';
 
