@@ -1,5 +1,5 @@
-import LiveAnalyticsScreen from '@/components/manager-dashboard/LiveAnalyticsScreen';
+import AnalyticsScreen from '@/features/reports/screens/AnalyticsScreen';
 
 export default function RoomOverviewScreen() {
-    return <LiveAnalyticsScreen mode="rooms" />;
+    return <AnalyticsScreen mode="rooms" />;
 }

@@ -1,67 +1,85 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ts = require('typescript');
 const jsx = require('react/jsx-runtime');
 
-function harness(props = {}) {
-    let cursor = 0, mounted = false, focused, bottom = 800;
-    const hooks = [], effects = [], listeners = {}, frames = new Map(), calls = [];
-    let nextFrame = 0, removed = 0;
-    const react = { __esModule: true, forwardRef: fn => fn,
-        useRef(value) { const index = cursor++; return hooks[index] ??= { current: value }; },
-        useState(value) { const index = cursor++; hooks[index] ??= value; return [hooks[index], value => { hooks[index] = value; }]; },
-        useCallback: fn => fn, useImperativeHandle() {},
-        useEffect(fn) { if (!mounted) effects.push(fn); },
-    }; react.default = react;
-    const native = { ScrollView: 'ScrollView', TextInput: { State: { currentlyFocusedInput: () => focused } },
-        StyleSheet: { flatten: value => Array.isArray(value) ? Object.assign({}, ...value) : value },
-        Keyboard: { metrics: () => undefined, addListener(event, fn) { listeners[event] = fn; return { remove() { removed++; delete listeners[event]; } }; } },
-    };
+function render(props = {}, ref = null, platform = 'android') {
+    const interop = [];
     const module = { exports: {} };
-    const source = ts.transpileModule(fs.readFileSync('src/components/KeyboardAwareScrollView.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-    vm.runInNewContext(source, { module, exports: module.exports,
-        requestAnimationFrame(fn) { const id = ++nextFrame; frames.set(id, fn); return id; }, cancelAnimationFrame: id => frames.delete(id),
-        require(name) { if (name === 'react') return react; if (name === 'react-native') return native; if (name === 'react/jsx-runtime') return jsx; throw Error(name); },
-    });
-    function render() { cursor = 0; const tree = module.exports.KeyboardAwareScrollView(props, null);
-        tree.props.ref.current = { getNativeScrollRef: () => ({ measureInWindow: fn => fn(0, 0, 400, bottom) }), scrollResponderScrollNativeHandleToKeyboard: (...args) => calls.push(args) };
-        if (!mounted) { effects.forEach(fn => { const cleanup = fn(); if (cleanup) cleanups.push(cleanup); }); mounted = true; }
-        return tree;
-    }
-    const cleanups = [];
-    return { render, listeners, calls, frames, focus(value) { focused = value; }, resize(value) { bottom = value; },
-        flush() { const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn()); }, cleanup() { cleanups.forEach(fn => fn()); }, removed: () => removed };
+    const react = { forwardRef: fn => fn, useCallback: fn => fn };
+    const source = ts.transpileModule(fs.readFileSync('src/components/forms/KeyboardAwareScrollView.tsx', 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText;
+    vm.runInNewContext(source, { module, exports: module.exports, require(name) {
+        if (name === 'react') return react;
+        if (name === 'react/jsx-runtime') return jsx;
+        if (name === 'nativewind') return { cssInterop: (...args) => interop.push(args) };
+        if (name === 'react-native') return { Platform: { OS: platform }, ScrollView: 'NativeScrollView' };
+        if (name === 'react-native-keyboard-controller') return { KeyboardAwareScrollView: 'ControllerScrollView' };
+        throw Error(name);
+    } });
+    return { tree: module.exports.KeyboardAwareScrollView(props, ref), interop };
 }
-const keyboard = screenY => ({ endCoordinates: { screenY } });
-const padding = tree => tree.props.contentContainerStyle.at(-1).paddingBottom;
 
-test('keyboard overlay adds measured overlap; resized native window gets no duplicate padding', () => {
-    const state = harness({ contentContainerStyle: { paddingBottom: 40 } });
-    state.render(); state.listeners.keyboardDidShow(keyboard(500));
-    assert.equal(padding(state.render()), 364);
-    state.resize(500); state.render().props.onLayout({});
-    assert.equal(padding(state.render()), 40);
-    state.listeners.keyboardDidHide();
-    assert.equal(padding(state.render()), 40);
+test('native form delegates keyboard ownership and preserves existing padding and handlers', () => {
+    const padding = { paddingBottom: 72, flexGrow: 1 };
+    const events = Object.fromEntries(['onFocus', 'onBlur', 'onLayout', 'onContentSizeChange', 'onScroll'].map(name => [name, () => name]));
+    const { tree, interop } = render({ contentContainerStyle: padding, ...events, children: 'form', className: 'flex-1' });
+    assert.equal(tree.type, 'ControllerScrollView');
+    assert.equal(tree.props.contentContainerStyle, padding, 'no second keyboard-height padding calculation');
+    assert.equal(tree.props.bottomOffset, 24);
+    assert.equal(tree.props.mode, 'insets');
+    assert.equal(tree.props.automaticallyAdjustKeyboardInsets, false);
+    assert.equal(tree.props.keyboardShouldPersistTaps, 'handled');
+    assert.equal(tree.props.keyboardDismissMode, 'on-drag');
+    for (const [name, fn] of Object.entries(events)) assert.equal(tree.props[name], fn);
+    assert.equal(tree.props.children, 'form');
+    assert.equal(interop[0][0], 'ControllerScrollView');
+    assert.equal(interop[0][1].className, 'style');
 });
-test('focus changes and keyboard frame changes reveal the current input after content layout', () => {
-    const state = harness(); const input = {}; state.render(); state.focus(input);
-    state.render().props.onFocus({}); state.listeners.keyboardDidShow(keyboard(500)); state.flush();
-    assert.equal(state.calls.length, 1); assert.equal(state.calls[0][0], input);
-    state.listeners.keyboardWillChangeFrame(keyboard(450));
-    state.render().props.onContentSizeChange(400, 1200); state.flush();
-    assert.equal(state.calls.length, 2); assert.equal(padding(state.render()), 374);
-    state.render().props.onBlur({}); state.render().props.onContentSizeChange(400, 1250); state.flush();
-    assert.equal(state.calls.length, 2);
+
+test('controller ref remains compatible with object and callback ScrollView refs', () => {
+    const node = { scrollTo() {}, assureFocusedInputVisible() {} };
+    const ref = { current: null };
+    const a = render({}, ref).tree; a.props.ref(node); assert.equal(ref.current, node);
+    a.props.ref(null); assert.equal(ref.current, null);
+    const calls = [];
+    const b = render({}, value => calls.push(value)).tree; b.props.ref(node); b.props.ref(null);
+    assert.deepEqual(calls, [node, null]);
 });
-test('horizontal lists preserve padding and do not register keyboard behavior', () => {
-    const content = { padding: 12 }; const state = harness({ horizontal: true, contentContainerStyle: content });
-    assert.equal(state.render().props.contentContainerStyle, content);
-    assert.equal(Object.keys(state.listeners).length, 0);
+
+test('horizontal lists and web keep ordinary scrolling without controller-only props', () => {
+    for (const [props, platform] of [[{ horizontal: true }, 'android'], [{}, 'web']]) {
+        const ref = { current: null }, content = { padding: 12 }, style = { maxHeight: 190 };
+        const { tree } = render({ ...props, style, contentContainerStyle: content, enabled: false }, ref, platform);
+        assert.equal(tree.type, 'NativeScrollView');
+        assert.equal(tree.props.ref, ref);
+        assert.equal(tree.props.contentContainerStyle, content);
+        assert.equal(tree.props.bottomOffset, undefined);
+        assert.equal(tree.props.enabled, undefined);
+        if (props.horizontal) assert.equal(tree.props.style, style);
+    }
 });
-test('unmount removes listeners and pending focus scroll; external handlers still run', () => {
-    let focused = 0, layout = 0; const state = harness({ onFocus() { focused++; }, onLayout() { layout++; } });
-    const tree = state.render(); tree.props.onFocus({}); tree.props.onLayout({});
-    assert.equal(focused, 1); assert.equal(layout, 1); assert.ok(state.frames.size > 0);
-    state.cleanup(); assert.equal(state.removed(), 3); assert.equal(state.frames.size, 0);
+
+test('native callers keep refresh, virtualization, scroll policy and keyboard overrides', () => {
+    const refresh = {}, content = {}, component = () => null;
+    const { tree } = render({ refreshControl: refresh, contentContainerStyle: content, nestedScrollEnabled: true,
+        scrollEventThrottle: 32, bottomOffset: 40, enabled: false, mode: 'layout', extraKeyboardSpace: 12,
+        keyboardDismissMode: 'none', keyboardShouldPersistTaps: 'always', ScrollViewComponent: component,
+        disableScrollOnKeyboardHide: true, automaticallyAdjustKeyboardInsets: true });
+    assert.equal(tree.props.refreshControl, refresh);
+    assert.equal(tree.props.contentContainerStyle, content);
+    assert.equal(tree.props.nestedScrollEnabled, true);
+    assert.equal(tree.props.scrollEventThrottle, 32);
+    assert.equal(tree.props.bottomOffset, 40);
+    assert.equal(tree.props.enabled, false);
+    assert.equal(tree.props.mode, 'layout');
+    assert.equal(tree.props.extraKeyboardSpace, 12);
+    assert.equal(tree.props.keyboardDismissMode, 'none');
+    assert.equal(tree.props.keyboardShouldPersistTaps, 'always');
+    assert.equal(tree.props.ScrollViewComponent, component);
+    assert.equal(tree.props.disableScrollOnKeyboardHide, true);
+    assert.equal(tree.props.automaticallyAdjustKeyboardInsets, false, 'controller remains the only inset owner');
 });

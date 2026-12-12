@@ -1,0 +1,94 @@
+diff --git a/node_modules/react-native-css-interop/src/runtime/components.ts b/node_modules/react-native-css-interop/src/runtime/components.ts
+--- a/node_modules/react-native-css-interop/src/runtime/components.ts
++++ b/node_modules/react-native-css-interop/src/runtime/components.ts
+@@ -4,7 +4,6 @@
+   ActivityIndicator,
+   FlatList,
+   Image,
+-  ImageBackground,
+   KeyboardAvoidingView,
+   Pressable,
+   ScrollView,
+@@ -50,10 +49,6 @@
+   columnWrapperClassName: "columnWrapperStyle",
+   contentContainerClassName: "contentContainerStyle",
+ });
+-remapProps(ImageBackground, {
+-  className: "style",
+-  imageClassName: "imageStyle",
+-});
+ remapProps(KeyboardAvoidingView, {
+   className: "style",
+   contentContainerClassName: "contentContainerStyle",
+diff --git a/node_modules/react-native-css-interop/src/runtime/wrap-jsx.ts b/node_modules/react-native-css-interop/src/runtime/wrap-jsx.ts
+--- a/node_modules/react-native-css-interop/src/runtime/wrap-jsx.ts
++++ b/node_modules/react-native-css-interop/src/runtime/wrap-jsx.ts
+@@ -18,6 +18,10 @@
+     // This call also need to be inside the JSX transform to avoid circular dependencies
+     if (process.env.NODE_ENV !== "test") require("./components");
+ 
++    if (((type as any)?.displayName ?? (type as any)?.name) === "ImageBackground" && !interopComponents.has(type)) {
++      require("./api").remapProps(type, { className: "style", imageClassName: "imageStyle" });
++    }
++
+     type = maybeHijackSafeAreaProvider(type);
+ 
+     // You can disable the css interop by setting `cssInterop` to false
+diff --git a/node_modules/react-native-css-interop/src/runtime/native/render-component.tsx b/node_modules/react-native-css-interop/src/runtime/native/render-component.tsx
+--- a/node_modules/react-native-css-interop/src/runtime/native/render-component.tsx
++++ b/node_modules/react-native-css-interop/src/runtime/native/render-component.tsx
+@@ -1,5 +1,5 @@
+ import { ComponentType, createElement } from "react";
+-import { Pressable } from "react-native";
++import { Platform, Pressable } from "react-native";
+ 
+ import { containerContext } from "./globals";
+ import { VariableContext } from "./styles";
+@@ -195,7 +195,7 @@
+       );
+     }
+     return flattenAnimatedProps(style) || {};
+-  }, [style]);
++  }, Platform.OS === "web" ? [style] : undefined);
+ 
+   return createElement(component, { ...props, style: animatedStyle });
+ }
+diff --git a/node_modules/react-native-css-interop/dist/runtime/components.js b/node_modules/react-native-css-interop/dist/runtime/components.js
+--- a/node_modules/react-native-css-interop/dist/runtime/components.js
++++ b/node_modules/react-native-css-interop/dist/runtime/components.js
+@@ -31,10 +31,6 @@
+     columnWrapperClassName: "columnWrapperStyle",
+     contentContainerClassName: "contentContainerStyle",
+ });
+-(0, api_1.remapProps)(react_native_1.ImageBackground, {
+-    className: "style",
+-    imageClassName: "imageStyle",
+-});
+ (0, api_1.remapProps)(react_native_1.KeyboardAvoidingView, {
+     className: "style",
+     contentContainerClassName: "contentContainerStyle",
+diff --git a/node_modules/react-native-css-interop/dist/runtime/wrap-jsx.js b/node_modules/react-native-css-interop/dist/runtime/wrap-jsx.js
+--- a/node_modules/react-native-css-interop/dist/runtime/wrap-jsx.js
++++ b/node_modules/react-native-css-interop/dist/runtime/wrap-jsx.js
+@@ -10,6 +10,9 @@
+         }
+         if (process.env.NODE_ENV !== "test")
+             require("./components");
++        if ((type?.displayName ?? type?.name) === "ImageBackground" && !api_1.interopComponents.has(type)) {
++            require("./api").remapProps(type, { className: "style", imageClassName: "imageStyle" });
++        }
+         type = (0, react_native_safe_area_context_1.maybeHijackSafeAreaProvider)(type);
+         if (props && props.cssInterop === false) {
+             delete props.cssInterop;
+diff --git a/node_modules/react-native-css-interop/dist/runtime/native/render-component.js b/node_modules/react-native-css-interop/dist/runtime/native/render-component.js
+--- a/node_modules/react-native-css-interop/dist/runtime/native/render-component.js
++++ b/node_modules/react-native-css-interop/dist/runtime/native/render-component.js
+@@ -102,7 +102,7 @@
+             ]));
+         }
+         return flattenAnimatedProps(style) || {};
+-    }, [style]);
++    }, react_native_1.Platform.OS === "web" ? [style] : undefined);
+     return (0, react_1.createElement)(component, { ...props, style: animatedStyle });
+ }
+ function createAnimatedComponent(Component) {

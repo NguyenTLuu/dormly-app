@@ -1,1 +1,1 @@
-export { default } from '@/components/admin/TicketMetricsScreen';
+export { default } from '@/features/tickets/screens/TicketMetricsScreen';

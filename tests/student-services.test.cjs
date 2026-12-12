@@ -1,8 +1,11 @@
+const loadApiBoundaryModule = require('./helpers/api-boundary-modules.cjs');
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { invoiceStatus, invoiceTotal, newestFirst } = require('../src/utils/student-services.ts');
-const { studentProfileDraft, studentProfileInput } = require('../src/utils/student-profile-form.ts');
-const { parseNotificationPriority } = require('../src/utils/app-notifications.ts');
+const { newestFirst } = require('../src/features/account/student-services.utils.ts');
+const { invoiceStatus, invoiceTotal } = require('../src/features/invoices/invoice-billing.utils.ts');
+const { studentProfileDraft, studentProfileInput } = require('../src/features/account/student-profile-form.utils.ts');
+const { parseNotificationPriority } = require('../src/features/notifications/app-notifications.utils.ts');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
@@ -62,16 +65,20 @@ function loadApi(path, client) {
     const module = { exports: {} };
     const source = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
     vm.runInNewContext(source, { module, exports: module.exports, require: name => {
+        const queryModule = loadQueryKeyModule(name);
+        if (queryModule) return queryModule;
+        const boundaryModule = loadApiBoundaryModule(name);
+        if (boundaryModule) return boundaryModule;
         if (name === 'react-native') return { Platform: { OS: 'android' } };
-        if (name === '@/utils/student-documents') return require('../src/utils/student-documents.ts');
-        assert.equal(name, './axiosClient'); return { axiosClient: client };
+        if (name === '@/features/account/student-documents.utils') return require('../src/features/account/student-documents.utils.ts');
+        assert.equal(name, '@/services/api/axiosClient'); return { axiosClient: client };
     } });
     return module.exports;
 }
 
 test('personal invoice detail resolves only through the self endpoint and checks ownership', async () => {
     const calls = [];
-    const api = loadApi('src/api/studentServicesApi.ts', { get: async url => {
+    const api = loadApi('src/features/invoices/student-invoice.api.ts', { get: async url => {
         calls.push(url); return { data: { result: [{ id: 'mine', studentId: 'resident' }, { id: 'other', studentId: 'someone-else' }] } };
     } });
     assert.equal((await api.getMyInvoice('mine', 'resident')).id, 'mine');
@@ -82,14 +89,14 @@ test('personal invoice detail resolves only through the self endpoint and checks
 
 test('noticeboard API uses read-only endpoints and encodes detail IDs', async () => {
     const calls = [];
-    const api = loadApi('src/api/studentServicesApi.ts', { get: async url => { calls.push(url); return { data: { result: [] } }; } });
+    const api = loadApi('src/features/announcements/student-announcement.api.ts', { get: async url => { calls.push(url); return { data: { result: [] } }; } });
     await api.getPublicAnnouncements(); await api.getPublicAnnouncement('a/b');
     assert.deepEqual(calls, ['/api/announcements', '/api/announcements/a%2Fb']);
 });
 
 test('profile update targets the authenticated self profile instead of a supplied user ID', async () => {
     const calls = [];
-    const api = loadApi('src/api/studentProfileApi.ts', { put: async (url, body) => { calls.push({ url, body }); return { data: { result: { id: 'resident', ...body } } }; } });
+    const api = loadApi('src/features/account/student-profile.api.ts', { put: async (url, body) => { calls.push({ url, body }); return { data: { result: { id: 'resident', ...body } } }; } });
     const input = studentProfileInput(studentProfileDraft(existing), existing);
     assert.equal((await api.updateStudentAcademicProfile(input)).id, 'resident');
     assert.equal(calls[0].url, '/api/users/profile/student-profile');
@@ -104,7 +111,10 @@ function screen(path, mocks) {
     const module = { exports: {} };
     const source = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(source, { module, exports: module.exports, require: name => {
+        const queryModule = loadQueryKeyModule(name);
+        if (queryModule) return queryModule;
         if (name in mocks) return mocks[name];
+        if (name === '@/components/OperationalSearchField') return defaultComponent(() => null);
         if (name === 'react-native') return { View: Box, Text: Box, TouchableOpacity: ({ children }) => React.createElement('button', null, children), TextInput: () => null };
         if (name === 'react' || name === 'react/jsx-runtime') return require(name);
         if (name === 'expo-router') return { useRouter: () => ({}) };
@@ -116,11 +126,14 @@ function screen(path, mocks) {
 const Page = { ...defaultComponent(Box), ServiceFilters: () => null, ServiceState: ({ title }) => React.createElement('p', null, title) };
 
 test('invoice screen excludes other residents and shows only the personal outstanding balance', () => {
-    const Component = screen('src/components/student-invoices/MyInvoicesScreen.tsx', {
-        '@/api/studentServicesApi': {}, '@/auth/AuthContext': { useAuth: () => ({ session: { userId: 'resident' } }) },
-        '@/components/FeatureInfo': defaultComponent(Box), '@/components/student-services/ServicePage': Page,
-        '@/utils/student-services': require('../src/utils/student-services.ts'),
-        '@/hooks/useStudentServiceQuery': { useStudentServiceQuery: () => ({ data: [
+    const Component = screen('src/features/invoices/screens/MyInvoicesScreen.tsx', {
+        '@/features/invoices/student-invoice.api': {},
+        '@/features/invoices/components/StudentInvoiceStatusBadge': { InvoiceStatusBadge: () => null },
+        '@/features/invoices/invoice-billing.utils': require('../src/features/invoices/invoice-billing.utils.ts'),
+        '@/providers/AuthProvider': { useAuth: () => ({ session: { userId: 'resident' } }) },
+        '@/components/feedback/FeatureInfo': defaultComponent(Box), '@/features/account/components/ServicePage': Page,
+        '@/features/account/student-services.utils': require('../src/features/account/student-services.utils.ts'),
+        '@/features/account/hooks/useStudentServiceQuery': { useStudentServiceQuery: () => ({ data: [
             { id: 'mine', studentId: 'resident', amount: 800000, status: 'UNPAID', month: '2026-11', roomName: 'My room', feeCategory: 'ROOM_RENT' },
             { id: 'other', studentId: 'other', amount: 9000000, status: 'UNPAID', month: '2026-11', roomName: 'Private other room', feeCategory: 'ROOM_RENT' },
         ], refetch() {} }) },
@@ -134,13 +147,13 @@ test('invoice screen excludes other residents and shows only the personal outsta
 });
 
 test('noticeboard renders real priority labels without modifying personal inbox data', () => {
-    const Component = screen('src/components/student-announcements/NoticeboardScreen.tsx', {
-        '@/api/studentServicesApi': {}, '@/components/FeatureInfo': defaultComponent(Box),
-        '@/components/NotificationPriorityBadge': defaultComponent(({ priority }) => React.createElement('span', null, priority)),
-        '@/components/student-services/ServicePage': Page,
-        '@/utils/student-services': require('../src/utils/student-services.ts'),
-        '@/utils/app-notifications': require('../src/utils/app-notifications.ts'),
-        '@/hooks/useStudentServiceQuery': { useStudentServiceQuery: () => ({ data: [{ id: 'notice', title: 'Water maintenance', content: 'Repair starts tomorrow.', priority: 'EMERGENCY', createdAt: '2026-11-12' }], refetch() {} }) },
+    const Component = screen('src/features/announcements/screens/StudentNoticeboardScreen.tsx', {
+        '@/features/announcements/student-announcement.api': {}, '@/components/feedback/FeatureInfo': defaultComponent(Box),
+        '@/features/notifications/components/NotificationPriorityBadge': defaultComponent(({ priority }) => React.createElement('span', null, priority)),
+        '@/features/account/components/ServicePage': Page,
+        '@/features/account/student-services.utils': require('../src/features/account/student-services.utils.ts'),
+        '@/features/notifications/app-notifications.utils': require('../src/features/notifications/app-notifications.utils.ts'),
+        '@/features/account/hooks/useStudentServiceQuery': { useStudentServiceQuery: () => ({ data: [{ id: 'notice', title: 'Water maintenance', content: 'Repair starts tomorrow.', priority: 'EMERGENCY', createdAt: '2026-11-12' }], refetch() {} }) },
     });
     const html = renderToStaticMarkup(React.createElement(Component));
     assert.ok(html.includes('Emergency'));

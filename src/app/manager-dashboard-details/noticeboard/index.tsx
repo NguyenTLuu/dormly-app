@@ -1,1 +1,1 @@
-export { default } from '@/components/manager-dashboard-actions/NoticeboardScreen';
+export { default } from '@/features/announcements/screens/OperatorNoticeboardScreen';

@@ -1,14 +1,16 @@
 import '@/global.css';
 
-import { AuthProvider, useAuth } from '@/auth/AuthContext';
-import { queryClient } from '@/lib/queryClient';
+import { AuthProvider, useAuth } from '@/providers/AuthProvider';
+import { routeAccess } from '@/permissions/routePolicy';
+import { AppNotificationsProvider } from '@/providers/AppNotificationsProvider';
+import { queryClient } from '@/providers/queryClient';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Toaster } from 'sonner-native';
-import { AppNotificationsProvider } from '@/contexts/AppNotificationsContext';
 
 function RootNavigator() {
     const { isBootstrapping, isAuthenticated, hasRole } = useAuth();
@@ -21,19 +23,24 @@ function RootNavigator() {
         );
     }
 
-    const isUser = hasRole('USER');
-    const isStaff = hasRole('STAFF');
-    const isAdmin = hasRole('ADMIN');
+    const access = routeAccess(isAuthenticated, hasRole);
 
     return (
-        <Stack screenOptions={{ headerShown: false }}>
+        <Stack
+            screenOptions={{
+                headerShown: false,
+                animation: 'fade',
+                animationDuration: 100,
+            }}
+        >
             {/* Chỉ mở khi chưa đăng nhập */}
-            <Stack.Protected guard={!isAuthenticated}>
+            <Stack.Protected guard={access.auth}>
                 <Stack.Screen name="(auth)" />
             </Stack.Protected>
 
             {/* Resident screens require the backend USER role. */}
-            <Stack.Protected guard={isAuthenticated && isUser}>
+            <Stack.Protected guard={access.student}>
+                <Stack.Screen name="student" />
                 <Stack.Screen name="(user)" />
 
                 <Stack.Screen name="student-request-details" />
@@ -42,7 +49,10 @@ function RootNavigator() {
             </Stack.Protected>
 
             {/* Operational Admin screens are shared by STAFF and ADMIN. */}
-            <Stack.Protected guard={isAuthenticated && (isStaff || isAdmin)}>
+            <Stack.Protected guard={access.operations}>
+                <Stack.Screen name="operations" />
+                <Stack.Screen name="(operator)/admin/system" />
+                <Stack.Screen name="dashboard" />
                 <Stack.Screen name="(admin)" />
 
                 <Stack.Screen name="manager-details" />
@@ -51,7 +61,8 @@ function RootNavigator() {
                 <Stack.Screen name="admin-details" />
             </Stack.Protected>
 
-            <Stack.Protected guard={isAuthenticated && isAdmin}>
+            <Stack.Protected guard={access.admin}>
+                <Stack.Screen name="admin" />
                 <Stack.Screen name="(admin-console)" />
             </Stack.Protected>
 
@@ -64,17 +75,24 @@ function RootNavigator() {
 export default function RootLayout() {
     return (
         <GestureHandlerRootView style={{ flex: 1 }}>
-            <QueryClientProvider client={queryClient}>
-                <AuthProvider>
-                    <AppNotificationsProvider>
-                        <ThemeProvider value={DefaultTheme}>
-                            <RootNavigator />
+            <KeyboardProvider
+                statusBarTranslucent
+                navigationBarTranslucent
+                preserveEdgeToEdge
+                preload={false}
+            >
+                <QueryClientProvider client={queryClient}>
+                    <AuthProvider>
+                        <AppNotificationsProvider>
+                            <ThemeProvider value={DefaultTheme}>
+                                <RootNavigator />
 
-                            <Toaster position="top-center" />
-                        </ThemeProvider>
-                    </AppNotificationsProvider>
-                </AuthProvider>
-            </QueryClientProvider>
+                                <Toaster position="top-center" />
+                            </ThemeProvider>
+                        </AppNotificationsProvider>
+                    </AuthProvider>
+                </QueryClientProvider>
+            </KeyboardProvider>
         </GestureHandlerRootView>
     );
 }

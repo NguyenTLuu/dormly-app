@@ -1,6 +1,8 @@
-import { useAuth } from '@/auth/AuthContext';
+import { LabeledButton } from '@/components/ui/ActionButton';
+import { entryRoute, routeAccess } from '@/permissions/routePolicy';
+import { useAuth } from '@/providers/AuthProvider';
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 export default function IndexScreen() {
     const { isBootstrapping, isAuthenticated, hasRole, signOut } = useAuth();
@@ -13,18 +15,8 @@ export default function IndexScreen() {
         );
     }
 
-    if (!isAuthenticated) {
-        return <Redirect href="/(auth)/login" />;
-    }
-
-    // Staff and Admin share the operational Admin dashboard.
-    if (hasRole('ADMIN', 'STAFF')) {
-        return <Redirect href="/(admin)/dashboard" />;
-    }
-
-    if (hasRole('USER')) {
-        return <Redirect href="/(user)/home" />;
-    }
+    const destination = entryRoute(routeAccess(isAuthenticated, hasRole));
+    if (destination) return <Redirect href={destination} />;
 
     return (
         <View className="flex-1 items-center justify-center bg-white px-6">
@@ -32,12 +24,15 @@ export default function IndexScreen() {
                 This account does not have a supported role. Contact an
                 administrator to assign USER, STAFF, or ADMIN.
             </Text>
-            <TouchableOpacity
+            <LabeledButton
+                size="standard"
+                layoutClassName="mt-5"
+                colorStyle="saturated"
+                colorFamily="red"
                 onPress={() => void signOut()}
-                className="mt-5 rounded-xl bg-blue-600 px-6 py-3"
             >
-                <Text className="font-semibold text-white">Log out</Text>
-            </TouchableOpacity>
+                {({ label }) => label({ children: 'Log out' })}
+            </LabeledButton>
         </View>
     );
 }

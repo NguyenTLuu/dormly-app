@@ -1,1 +1,1 @@
-export { default } from '@/components/admin/SystemAdministration';
+export { default } from '@/features/users/screens/SystemAdministrationScreen';

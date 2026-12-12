@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const {
     profileBirthDate,
     residentContactError,
-} = require('../src/utils/resident-profile.ts');
+} = require('../src/features/residents/resident-profile.utils.ts');
 
 test('birth-date validation rejects rollover and future dates', () => {
     const now = new Date('2026-10-26T12:00:00');

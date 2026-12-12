@@ -7,7 +7,7 @@ export function legacyTicketDestination(type: unknown, id: unknown) {
         );
     if (validId && (type === 'transfer' || type === 'transfers')) {
         return {
-            pathname: '/manager-details/transfer/[id]' as const,
+            pathname: '/operations/details/transfer/[id]' as const,
             params: { id },
         };
     }
@@ -23,9 +23,9 @@ export function legacyTicketDestination(type: unknown, id: unknown) {
         ].includes(String(type))
     ) {
         return {
-            pathname: '/admin-details/ticket/[id]' as const,
+            pathname: '/operations/ticket/[id]' as const,
             params: { id },
         };
     }
-    return { pathname: '/(admin)/requests' as const };
+    return { pathname: '/operations/requests' as const };
 }

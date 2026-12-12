@@ -1,1 +1,1 @@
-export { default } from '@/components/manager-requests/TransferReviewScreen';
+export { default } from '@/features/transfers/screens/TransferReviewScreen';

@@ -1,1 +1,3 @@
-export { default } from '@/components/AppNotificationInbox';
+import { legacyTabRedirect } from '@/navigation/legacyTabRedirect';
+
+export default legacyTabRedirect('/student/notification');

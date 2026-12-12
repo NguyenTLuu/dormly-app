@@ -1,0 +1,10 @@
+{
+  "source": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+  "commit": "2de1134dc4d1cfe112934611ae5803ae17a1bd7e",
+  "upstreamPath": ".claude/skills/ui-ux-pro-max",
+  "installedPath": ".agents/skills/ui-ux-pro-max",
+  "installedDate": "2026-11-19",
+  "adaptation": "SKILL.md command paths changed from Claude plugin root to absolute Dormly project skill path; runtime scripts and datasets unchanged",
+  "backup": ".expo/uipro-reinstall-2026-11-19/backup",
+  "licenseSource": "LICENSE at the same upstream commit"
+}

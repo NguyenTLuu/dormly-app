@@ -30,8 +30,20 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# local environment files
+.env
+.env.*
+!.env.example
+
+# local IDE metadata
+/.idea/workspace.xml
+/.idea/modules.xml
+/.idea/shelf/
+/.idea/*.iml
+
+# local agent state
+/.impeccable/config.local.json
+/.impeccable/hook.cache.json
 
 # typescript
 *.tsbuildinfo

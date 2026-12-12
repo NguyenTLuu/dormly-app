@@ -1,1 +1,3 @@
-export { default } from '@/components/manager-management/LiveManagementScreen';
+import { legacyTabRedirect } from '@/navigation/legacyTabRedirect';
+
+export default legacyTabRedirect('/operations/management');

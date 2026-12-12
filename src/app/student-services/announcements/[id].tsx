@@ -1,1 +1,1 @@
-export { default } from '@/components/student-announcements/AnnouncementDetailScreen';
+export { default } from '@/features/announcements/screens/AnnouncementDetailScreen';

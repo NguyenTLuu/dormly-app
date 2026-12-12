@@ -1,5 +1,5 @@
-import LiveAnalyticsScreen from '@/components/manager-dashboard/LiveAnalyticsScreen';
+import AnalyticsScreen from '@/features/reports/screens/AnalyticsScreen';
 
 export default function ReportSummaryScreen() {
-    return <LiveAnalyticsScreen mode="report" />;
+    return <AnalyticsScreen mode="report" />;
 }

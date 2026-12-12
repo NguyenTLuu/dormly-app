@@ -1,6 +1,1 @@
-import { StudentWorkRequestForm } from '@/components/student-requests';
-import React from 'react';
-
-export default function StudentIssueRequestScreen() {
-    return <StudentWorkRequestForm />;
-}
+export { default } from '@/features/tickets/components/StudentWorkRequestForm';

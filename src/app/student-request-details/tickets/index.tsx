@@ -1,1 +1,1 @@
-export { default } from '@/components/student-tickets/MyTicketsScreen';
+export { default } from '@/features/tickets/screens/MyTicketsScreen';

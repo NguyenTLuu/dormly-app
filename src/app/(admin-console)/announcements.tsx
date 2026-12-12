@@ -1,1 +1,3 @@
-export { default } from '@/components/manager-dashboard-actions/NoticeboardScreen';
+import { legacyTabRedirect } from '@/navigation/legacyTabRedirect';
+
+export default legacyTabRedirect('/admin/announcements');

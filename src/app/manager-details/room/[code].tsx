@@ -1,1 +1,1 @@
-export { default } from '@/components/manager-management/LiveRoomDetailScreen';
+export { default } from '@/features/rooms/screens/RoomDetailScreen';

@@ -3,9 +3,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const ts = require('typescript');
-const roomManagement = require('../src/utils/room-management.ts');
+const roomManagement = require('../src/features/rooms/room-management.utils.ts');
 const source = fs.readFileSync(
-    path.join(process.cwd(), 'src/utils/automatic-room.ts'),
+    path.join(process.cwd(), 'src/features/room-assignments/automatic-room.utils.ts'),
     'utf8'
 );
 const compiled = ts.transpileModule(source, {
@@ -16,7 +16,7 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const exportsForTest = {};
 new Function('require', 'exports', compiled)((name) => {
-    assert.equal(name, './room-management');
+    assert.equal(name, '@/features/rooms/room-management.utils');
     return roomManagement;
 }, exportsForTest);
 const { chooseAutomaticRoom, backendCanAutoAssign } = exportsForTest;

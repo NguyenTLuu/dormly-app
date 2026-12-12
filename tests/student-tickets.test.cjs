@@ -1,8 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { ticketUploadError, ownsTicketFile, maxTicketFileBytes } = require('../src/utils/student-tickets.ts');
+const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
+const loadApiBoundaryModule = require('./helpers/api-boundary-modules.cjs');
+const { ticketUploadError, ownsTicketFile, maxTicketFileBytes } = require('../src/features/tickets/student-tickets.utils.ts');
 
-const { allowsTicket } = require('../src/utils/ticket-workflow.ts');
+const { allowsTicket } = require('../src/features/tickets/ticket-workflow.utils.ts');
 const file = { name: 'proof.png', mimeType: 'image/png', size: 1024 };
 
 test('ticket and comment uploads accept five supported files at the exact size limit', () => {
@@ -41,14 +43,22 @@ function apiHarness(platform = 'android') {
         post: async (...args) => { calls.push(['post', ...args]); return { data: { result: { id: 'saved' } } }; },
     };
     class Form { entries = []; append(...args) { this.entries.push(args); } }
-    const module = { exports: {} };
-    const source = ts.transpileModule(fs.readFileSync('src/api/ticketApi.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-    vm.runInNewContext(source, {
-        module, exports: module.exports, FormData: Form,
-        fetch: async () => ({ ok: true, blob: async () => 'web-file-blob' }),
-        require: name => name === './axiosClient' ? { axiosClient: client } : name === 'react-native' ? { Platform: { OS: platform } } : { ticketUploadError },
-    });
-    return { api: module.exports, calls };
+    function loadApi(file) {
+        const module = { exports: {} };
+        const source = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
+        vm.runInNewContext(source, {
+            module, exports: module.exports, FormData: Form,
+            fetch: async () => ({ ok: true, blob: async () => 'web-file-blob' }),
+            require(name) {
+                if (name === '@/services/api/axiosClient') return { axiosClient: client };
+                if (name === 'react-native') return { Platform: { OS: platform } };
+                if (name === '@/features/tickets/student-tickets.utils') return { ticketUploadError };
+                return loadApiBoundaryModule(name, loadApi) ?? require(name);
+            },
+        });
+        return module.exports;
+    }
+    return { api: loadApi('src/features/tickets/ticket.api.ts'), calls };
 }
 
 test('personal list and detail use only self-scoped endpoints', async () => {
@@ -90,19 +100,28 @@ const native = {
     Image: () => null,
     Platform: { OS: 'web' },
 };
-function renderable(path, overrides = {}) {
+function renderable(path, overrides = {}, named = false) {
     const module = { exports: {} };
     const source = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(source, { module, exports: module.exports, require: name => {
+        const queryModule = loadQueryKeyModule(name);
+        if (queryModule) return queryModule;
         if (name in overrides) return overrides[name];
+        if (name === './TicketAttachmentUi') return {AttachmentRow: () => null, AttachmentViewer: () => null, AttachmentDeleteDialog: () => null};
+        if (name === '@/features/tickets/ticket-attachment.api') {
+            return renderable('src/features/tickets/ticket-attachment.api.ts', {
+                '@/features/tickets/student-tickets.utils': { ticketUploadError },
+            }, true);
+        }
         if (name === 'react-native') return native;
+        if (name === '@/components/ui/ActionButton') return { LabeledButton: require('./helpers/labeled-button-mock.cjs').labeledButtonMock(native.TouchableOpacity, native.Text), ButtonLabel: native.Text };
         if (name === 'sonner-native') return { toast: {} };
-        if (name.startsWith('expo-') || name === '@/api/axiosClient') return {};
+        if (name.startsWith('expo-') || name === '@/services/api/axiosClient') return {};
         return require(name);
     } });
-    return module.exports.default;
+    return named ? module.exports : module.exports.default;
 }
-const Files = renderable('src/components/admin/TicketFiles.tsx');
+const Files = renderable('src/features/tickets/components/TicketFiles.tsx');
 const attachments = [
     { id: 'own', originalFilename: 'resident.png', sizeBytes: 1024, uploadedById: 'resident' },
     { id: 'staff', originalFilename: 'management.pdf', sizeBytes: 1024, uploadedById: 'manager' },
@@ -120,14 +139,14 @@ test('actual attachment UI exposes deletion only for the uploader, preserving ad
 });
 
 test('actual conversation hides internal comments and disables sending when closed', () => {
-    const Conversation = renderable('src/components/student-tickets/TicketConversation.tsx', {
-        '@/api/ticketApi': {}, '@/auth/AuthContext': { useAuth: () => ({ session: { userId: 'resident' } }) },
-        '@/components/admin/TicketFiles': { __esModule: true, default: Files },
-        '@/components/FeatureInfo': { __esModule: true, default: ({ children }) => React.createElement('p', null, children) },
-        '@/components/student-requests/AttachmentPicker': { __esModule: true, default: () => null },
-        '@/hooks/useMyTickets': { useRefreshTicketQueries: () => () => {} },
-        '@/utils/student-tickets': require('../src/utils/student-tickets.ts'),
-        '@/utils/ticket-workflow': require('../src/utils/ticket-workflow.ts'),
+    const Conversation = renderable('src/features/tickets/components/TicketConversation.tsx', {
+        '@/features/tickets/ticket.api': {}, '@/providers/AuthProvider': { useAuth: () => ({ session: { userId: 'resident' } }) },
+        '@/features/tickets/components/TicketFiles': { __esModule: true, default: Files },
+        '@/components/feedback/FeatureInfo': { __esModule: true, default: ({ children }) => React.createElement('p', null, children) },
+        '@/features/tickets/components/AttachmentPicker': { __esModule: true, default: () => null },
+        '@/features/tickets/hooks/useMyTickets': { useRefreshTicketQueries: () => () => {} },
+        '@/features/tickets/student-tickets.utils': require('../src/features/tickets/student-tickets.utils.ts'),
+        '@/features/tickets/ticket-workflow.utils': require('../src/features/tickets/ticket-workflow.utils.ts'),
         '@tanstack/react-query': { useQueryClient: () => ({}), useMutation: () => ({ isPending: false }) },
     });
     const ticket = { id: 'ticket', status: 'CLOSED', comments: [
