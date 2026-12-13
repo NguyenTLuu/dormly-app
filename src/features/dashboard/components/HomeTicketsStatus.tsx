@@ -1,4 +1,5 @@
-import { LabeledButton } from '@/components/ui/ActionButton';
+import ActionButton, { LabeledButton } from '@/components/ui/ActionButton';
+import SectionCard from '@/components/ui/SectionCard';
 import { DormlyColors as colors, DormlyTypography } from '@/theme/theme';
 import type { StudentTicketSummary } from '@/features/tickets/ticket.types';
 import { homeTicketCounts } from '@/features/dashboard/student-home.utils';
@@ -14,32 +15,85 @@ export default function HomeTicketsStatus({
 }) {
     const router = useRouter();
     const { width, fontScale } = useWindowDimensions();
+    const stacked = fontScale > 1.3 || width < 360;
     const counts =
         query.data && !query.isError ? homeTicketCounts(query.data) : null;
+    const summaries = counts
+        ? ([
+              [
+                  'Active',
+                  counts.active,
+                  'time-outline',
+                  colors.action.secondary,
+                  colors.status.onInfo,
+              ],
+              [
+                  'Awaiting confirmation',
+                  counts.awaiting,
+                  'hourglass-outline',
+                  colors.status.warning,
+                  colors.status.onWarning,
+              ],
+              [
+                  'Closed',
+                  counts.closed,
+                  'checkmark-outline',
+                  colors.status.success,
+                  colors.status.onSuccess,
+              ],
+              [
+                  'Rejected',
+                  counts.rejected,
+                  'close-outline',
+                  colors.status.danger,
+                  colors.status.onDanger,
+              ],
+          ] as const)
+        : [];
+    const openTickets = () => router.push('/student/requests/tickets');
+
     return (
-        <View className="gap-dormly-12">
+        <SectionCard
+            variant="grouped"
+            className="gap-dormly-8"
+            style={{ padding: 12 }}
+        >
             <View className="flex-row flex-wrap items-center justify-between gap-dormly-8">
-                <Text
-                    accessibilityRole="header"
-                    className="text-dormly-body font-bold text-dormly-text-primary"
-                >
-                    Tickets{counts ? ` · ${counts.total}` : ''}
-                </Text>
+                <View className="min-w-0 flex-1 flex-row items-center gap-dormly-8">
+                    <View className="h-8 w-8 items-center justify-center rounded-lg bg-dormly-status-info">
+                        <Ionicons
+                            name="ticket-outline"
+                            size={18}
+                            color={colors.action.onSecondary}
+                            accessible={false}
+                        />
+                    </View>
+                    <Text
+                        accessibilityRole="header"
+                        className="min-w-0 flex-1 text-[14px] leading-5 font-semibold text-dormly-text-primary"
+                    >
+                        Tickets
+                        {counts && !query.isPending ? ` · ${counts.total}` : ''}
+                    </Text>
+                </View>
                 <LabeledButton
-                    colorStyle="outline"
-                    colorFamily="blue"
-                    size="standard"
-                    accessibilityRole="button"
                     accessibilityLabel="View my tickets"
-                    onPress={() => router.push('/student/requests/tickets')}
-                    className="justify-center"
+                    colorStyle="ghost"
+                    colorFamily="blue"
+                    size="compact"
+                    className="flex-row gap-dormly-4"
+                    onPress={openTickets}
                 >
-                    {({ label: renderLabel }) => (
+                    {({ label, icon }) => (
                         <>
-                            {renderLabel({
-                                className: 'text-dormly-supporting',
-                                children: <>My tickets</>,
-                            })}
+                            {label({ children: 'My tickets' })}
+                            {icon((color) => (
+                                <Ionicons
+                                    name="chevron-forward"
+                                    size={14}
+                                    color={color}
+                                />
+                            ))}
                         </>
                     )}
                 </LabeledButton>
@@ -52,104 +106,81 @@ export default function HomeTicketsStatus({
                     retry={query.refetch}
                 />
             ) : counts.total === 0 ? (
-                <View className="flex-row items-center gap-dormly-12 py-3">
-                    <Ionicons
-                        name="ticket-outline"
-                        size={26}
-                        color={colors.text.muted}
-                    />
-                    <Text className="text-dormly-supporting text-dormly-text-secondary">
+                <View className="rounded-dormly-control bg-dormly-surface-subtle p-dormly-12">
+                    <Text className="text-[13px] leading-[18px] text-dormly-text-secondary">
                         No tickets yet.
                     </Text>
                 </View>
             ) : (
                 <>
-                    <View className="flex-row flex-wrap">
-                        {(
-                            [
-                                ['Active', counts.active, colors.status.onInfo],
-                                [
-                                    'Awaiting confirmation',
-                                    counts.awaiting,
-                                    colors.status.onWarning,
-                                ],
-                                [
-                                    'Closed',
-                                    counts.closed,
-                                    colors.status.onSuccess,
-                                ],
-                                [
-                                    'Rejected',
-                                    counts.rejected,
-                                    colors.status.onDanger,
-                                ],
-                            ] as const
-                        ).map(([label, value, color]) => (
-                            <View
-                                key={label}
-                                className="min-w-0 gap-dormly-4 py-dormly-8 pr-dormly-12"
-                                style={{
-                                    width:
-                                        fontScale > 1.3 || width < 360
-                                            ? '100%'
-                                            : '50%',
-                                }}
-                            >
-                                <Text
-                                    className="text-dormly-page-title font-bold"
-                                    style={[
-                                        DormlyTypography.numeric,
-                                        { color },
-                                    ]}
+                    <View className="flex-row flex-wrap justify-between gap-y-dormly-8">
+                        {summaries.map(
+                            ([label, value, icon, backgroundColor, color]) => (
+                                <View
+                                    key={label}
+                                    className="min-w-0 gap-dormly-4 rounded-dormly-control p-dormly-12"
+                                    style={{
+                                        width: stacked ? '100%' : '48.5%',
+                                        backgroundColor: `${backgroundColor}99`,
+                                    }}
                                 >
-                                    {value}
-                                </Text>
-                                <Text className="text-dormly-caption text-dormly-text-secondary">
-                                    {label}
-                                </Text>
-                            </View>
-                        ))}
+                                    <View className="flex-row items-center justify-between gap-dormly-8">
+                                        <Text
+                                            className="shrink"
+                                            style={[
+                                                DormlyTypography.numeric,
+                                                {
+                                                    fontSize: 20,
+                                                    lineHeight: 26,
+                                                    fontWeight: '700',
+                                                    color,
+                                                },
+                                            ]}
+                                        >
+                                            {value}
+                                        </Text>
+                                        <View
+                                            className="h-6 w-6 items-center justify-center rounded-full"
+                                            style={{ backgroundColor }}
+                                        >
+                                            <Ionicons
+                                                name={icon}
+                                                size={15}
+                                                color={color}
+                                                accessible={false}
+                                            />
+                                        </View>
+                                    </View>
+                                    <Text className="text-[12px] leading-4 font-medium text-dormly-text-secondary">
+                                        {label}
+                                    </Text>
+                                </View>
+                            )
+                        )}
                     </View>
                     {counts.other > 0 && (
-                        <Text className="text-dormly-caption text-dormly-text-secondary">
+                        <Text className="text-[12px] leading-4 text-dormly-text-secondary">
                             {counts.other} with another status
                         </Text>
                     )}
                     {counts.awaiting > 0 && (
-                        <LabeledButton
+                        <ActionButton
+                            label="Check the completed work"
                             colorStyle="outline"
-                            colorFamily="blue"
+                            colorFamily="amber"
                             size="standard"
-                            accessibilityRole="button"
-                            onPress={() => router.push('/student/requests/tickets')}
-                            className="flex-row items-center gap-dormly-8"
-                        >
-                            {({ label: renderLabel, icon: renderIcon }) => (
-                                <>
-                                    {renderIcon((color) => (
-                                        <Ionicons
-                                            name="checkmark-circle-outline"
-                                            size={20}
-                                            color={color}
-                                        />
-                                    ))}
-                                    {renderLabel({
-                                        className: 'flex-1 text-dormly-supporting',
-                                        children: <>Check the completed work</>,
-                                    })}
-                                    {renderIcon((color) => (
-                                        <Ionicons
-                                            name="chevron-forward"
-                                            size={16}
-                                            color={color}
-                                        />
-                                    ))}
-                                </>
+                            icon={(color) => (
+                                <Ionicons
+                                    name="checkmark-circle-outline"
+                                    size={18}
+                                    color={color}
+                                />
                             )}
-                        </LabeledButton>
+                            onPress={openTickets}
+                        />
                     )}
                 </>
             )}
-        </View>
+        </SectionCard>
     );
 }

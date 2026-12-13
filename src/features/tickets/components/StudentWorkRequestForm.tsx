@@ -1,4 +1,5 @@
 import { LabeledButton } from '@/components/ui/ActionButton';
+import SectionCard from '@/components/ui/SectionCard';
 import { ActiveStudentIncidents } from '@/features/incidents/screens/StudentIncidents';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
@@ -6,76 +7,33 @@ import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 
 import { createTicketApi } from '@/features/tickets/ticket.api';
 import AttachmentPicker from '@/features/tickets/components/AttachmentPicker';
+import TicketCategoryPicker from '@/features/tickets/components/TicketCategoryPicker';
 import { useRefreshTicketQueries } from '@/features/tickets/hooks/useMyTickets';
 import { ticketUploadError } from '@/features/tickets/student-tickets.utils';
 import type { ApiErrorResponse } from '@/services/api/api.types';
-import type { TicketAttachment, TicketCategory } from '@/features/tickets/ticket.types';
-import { Ionicons } from '@expo/vector-icons';
+import type {
+    TicketAttachment,
+    TicketCategory,
+} from '@/features/tickets/ticket.types';
 import { isAxiosError } from 'axios';
+import { Ionicons } from '@expo/vector-icons';
+import { DormlyColors as colors, DormlyInput } from '@/theme/theme';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 import StudentRequestHeader from '@/components/layout/header/StudentRequestHeader';
 
-const ticketCategories: {
-    value: TicketCategory;
-    label: string;
-    description: string;
-    icon: keyof typeof Ionicons.glyphMap;
-    color: string;
-    backgroundColor: string;
-}[] = [
-    {
-        value: 'MAINTENANCE',
-        label: 'Maintenance',
-        description: 'Electricity, water, internet, or repairs',
-        icon: 'construct-outline',
-        color: '#EA580C',
-        backgroundColor: '#FFEDD5',
-    },
-    {
-        value: 'FACILITY',
-        label: 'Facility',
-        description: 'Furniture, shared spaces, or equipment',
-        icon: 'business-outline',
-        color: '#2563EB',
-        backgroundColor: '#DBEAFE',
-    },
-    {
-        value: 'ROOMMATE',
-        label: 'Roommate',
-        description: 'Noise, living habits, or roommate concerns',
-        icon: 'people-outline',
-        color: '#7C3AED',
-        backgroundColor: '#EDE9FE',
-    },
-    {
-        value: 'SECURITY',
-        label: 'Security',
-        description: 'Safety, access, or suspicious activity',
-        icon: 'shield-checkmark-outline',
-        color: '#DC2626',
-        backgroundColor: '#FEE2E2',
-    },
-    {
-        value: 'BILLING',
-        label: 'Billing',
-        description: 'Fees, invoices, or payment questions',
-        icon: 'receipt-outline',
-        color: '#0284C7',
-        backgroundColor: '#E0F2FE',
-    },
-    {
-        value: 'OTHER',
-        label: 'Other',
-        description: 'Any concern not listed above',
-        icon: 'ellipsis-horizontal-circle-outline',
-        color: '#64748B',
-        backgroundColor: '#F1F5F9',
-    },
-];
+const fieldStyle = {
+    ...DormlyInput.frame,
+    ...DormlyInput.text,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: colors.border.neutral,
+    color: colors.text.primary,
+    backgroundColor: colors.background.canvas,
+};
 
 export default function StudentWorkRequestForm() {
     const router = useRouter();
@@ -85,6 +43,7 @@ export default function StudentWorkRequestForm() {
     const [description, setDescription] = useState('');
     const [attachments, setAttachments] = useState<TicketAttachment[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isPickingAttachments, setIsPickingAttachments] = useState(false);
     const bottomPadding = 40;
 
     const getErrorMessage = (error: unknown) => {
@@ -95,7 +54,7 @@ export default function StudentWorkRequestForm() {
     };
 
     const handleSubmit = async () => {
-        if (isSubmitting) return;
+        if (isSubmitting || isPickingAttachments) return;
         if (!category) {
             toast.error('Select a ticket category');
             return;
@@ -153,124 +112,78 @@ export default function StudentWorkRequestForm() {
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{ paddingBottom: bottomPadding }}
                 >
-                    <View className="px-4 pt-5">
+                    <View className="px-4 pt-5" style={{ gap: 14 }}>
                         <ActiveStudentIncidents beforeTicket />
-                        <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl mb-4">
-                            <Text className="text-[#1E293B] text-base font-bold">
-                                Ticket category
-                                <Text className="text-red-500"> *</Text>
-                            </Text>
-                            <Text className="text-[#94A3B8] text-xs font-medium mt-1">
-                                Choose the category that best describes your
-                                request.
-                            </Text>
-                            <View className="mt-3 gap-2">
-                                {ticketCategories.map((option) => {
-                                    const selected = category === option.value;
-                                    return (
-                                        <TouchableOpacity
-                                            key={option.value}
-                                            activeOpacity={0.75}
-                                            disabled={isSubmitting}
-                                            onPress={() =>
-                                                setCategory(option.value)
-                                            }
-                                            className="rounded-2xl border p-3 flex-row items-center"
-                                            style={{
-                                                borderColor: selected
-                                                    ? option.color
-                                                    : '#E2E8F0',
-                                                backgroundColor: selected
-                                                    ? option.backgroundColor
-                                                    : '#FFFFFF',
-                                            }}
-                                        >
-                                            <View
-                                                className="w-10 h-10 rounded-xl items-center justify-center"
-                                                style={{
-                                                    backgroundColor:
-                                                        option.backgroundColor,
-                                                }}
-                                            >
-                                                <Ionicons
-                                                    name={option.icon}
-                                                    size={20}
-                                                    color={option.color}
-                                                />
-                                            </View>
-                                            <View className="ml-3 flex-1">
-                                                <Text
-                                                    className="text-sm font-bold"
-                                                    style={{
-                                                        color: selected
-                                                            ? option.color
-                                                            : '#334155',
-                                                    }}
-                                                >
-                                                    {option.label}
-                                                </Text>
-                                                <Text className="text-[#64748B] text-xs mt-0.5">
-                                                    {option.description}
-                                                </Text>
-                                            </View>
-                                            {selected && (
-                                                <Ionicons
-                                                    name="checkmark-circle"
-                                                    size={21}
-                                                    color={option.color}
-                                                />
-                                            )}
-                                        </TouchableOpacity>
-                                    );
-                                })}
-                            </View>
-                        </View>
+                        <TicketCategoryPicker
+                            value={category}
+                            onChange={setCategory}
+                            disabled={isSubmitting}
+                        />
 
-                        <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xl">
-                            <FormLabel label="Title" />
-                            <TextInput
-                                value={title}
-                                onChangeText={setTitle}
-                                placeholder="Example: Bathroom light is not working"
-                                placeholderTextColor="#94A3B8"
-                                maxLength={200}
-                                editable={!isSubmitting}
-                                className="bg-slate-50 border border-slate-200 px-4 text-[#1E293B] mt-2 dormly-input-text dormly-input-frame"
-                            />
-                            <Text className="text-[#94A3B8] text-[11px] text-right mt-1">
-                                {title.length}/200
-                            </Text>
-
-                            <View className="mt-4">
-                                <FormLabel label="Description" />
-                                <TextInput
-                                    value={description}
-                                    onChangeText={setDescription}
-                                    placeholder="Describe what happened, where it happened, and details that can help management."
-                                    placeholderTextColor="#94A3B8"
-                                    multiline
-                                    textAlignVertical="top"
-                                    editable={!isSubmitting}
-                                    className="min-h-32 bg-slate-50 border border-slate-200 px-4 text-[#1E293B] mt-2 dormly-input-text rounded-dormly-input"
-                                />
+                        <SectionCard
+                            variant="grouped"
+                            className="gap-dormly-12"
+                            style={{ padding: 12 }}
+                        >
+                            <View className="gap-dormly-8">
+                                <View className="gap-dormly-8">
+                                    <FormLabel
+                                        label="Title"
+                                        icon="document-text-outline"
+                                    />
+                                    <TextInput
+                                        accessibilityLabel="Title (required)"
+                                        value={title}
+                                        onChangeText={setTitle}
+                                        placeholder="Example: Bathroom light is not working"
+                                        placeholderTextColor={colors.text.muted}
+                                        maxLength={200}
+                                        editable={!isSubmitting}
+                                        style={fieldStyle}
+                                    />
+                                    <Text
+                                        className="text-right text-dormly-text-muted"
+                                        style={{ fontSize: 12, lineHeight: 16 }}
+                                    >
+                                        {title.length}/200
+                                    </Text>
+                                </View>
+                                <View className="gap-dormly-8">
+                                    <FormLabel
+                                        label="Description"
+                                        icon="chatbox-ellipses-outline"
+                                    />
+                                    <TextInput
+                                        accessibilityLabel="Description (required)"
+                                        value={description}
+                                        onChangeText={setDescription}
+                                        placeholder="Describe what happened, where it happened, and details that can help management."
+                                        placeholderTextColor={colors.text.muted}
+                                        multiline
+                                        textAlignVertical="top"
+                                        editable={!isSubmitting}
+                                        style={[fieldStyle, { minHeight: 104 }]}
+                                    />
+                                </View>
                             </View>
 
-                            <View className="h-px bg-slate-100 my-5" />
+                            <View className="h-px bg-dormly-border-decorative" />
                             <AttachmentPicker
                                 disabled={isSubmitting}
                                 attachments={attachments}
                                 accentColor="#EA580C"
                                 accentBg="#FFF7ED"
                                 onChange={setAttachments}
+                                onPickingChange={setIsPickingAttachments}
+                                presentation="issue"
                             />
-                        </View>
+                        </SectionCard>
 
                         <LabeledButton
                             size="form"
-                            layoutClassName="mt-5"
                             colorStyle="primary"
-                            colorFamily="blue"
-                            disabled={isSubmitting}
+                            colorFamily="orange"
+                            disabled={isSubmitting || isPickingAttachments}
                             onPress={handleSubmit}
                             className="items-center"
                         >
@@ -291,11 +204,30 @@ export default function StudentWorkRequestForm() {
     );
 }
 
-function FormLabel({ label }: { label: string }) {
+function FormLabel({
+    label,
+    icon,
+}: {
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+}) {
     return (
-        <Text className="text-[#1E293B] text-sm font-bold">
-            {label}
-            <Text className="text-red-500"> *</Text>
-        </Text>
+        <View className="flex-row items-center gap-dormly-8">
+            <View className="h-7 w-7 items-center justify-center rounded-lg bg-orange-50">
+                <Ionicons
+                    name={icon}
+                    size={18}
+                    color="#EA580C"
+                    accessible={false}
+                />
+            </View>
+            <Text
+                className="shrink font-semibold text-dormly-text-primary"
+                style={{ fontSize: 13, lineHeight: 18 }}
+            >
+                {label}
+                <Text className="text-dormly-status-on-danger"> *</Text>
+            </Text>
+        </View>
     );
 }

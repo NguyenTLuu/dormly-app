@@ -1,7 +1,7 @@
 import tokens from './dormly-tokens.js';
 
 export type ButtonColorStyle = 'primary' | 'saturated' | 'outline' | 'borderless' | 'ghost';
-export type ButtonColorFamily = 'blue' | 'green' | 'red' | 'slate' | 'amber';
+export type ButtonColorFamily = 'blue' | 'green' | 'red' | 'slate' | 'amber' | 'orange';
 
 export interface ButtonColorState {
     pressed?: boolean;
@@ -29,6 +29,7 @@ const familyBorders = {
     red: { border: '#FCA5A5', pressedBorder: '#F87171' },
     slate: { border: color.slate[300], pressedBorder: '#94A3B8' },
     amber: { border: '#FCD34D', pressedBorder: '#F59E0B' },
+    orange: { border: '#FDBA74', pressedBorder: '#FB923C' },
 } as const;
 
 function bordered(
@@ -63,6 +64,7 @@ export const DormlyButtonColorRecipes = {
         red: primary(color.red[700], color.red[800]),
         slate: primary(color.slate[600], slateStrong),
         amber: primary('#B45309', color.amber[800]),
+        orange: primary('#C2410C', '#9A3412'),
     },
     saturated: {
         blue: bordered(color.blue[100], color.blue[800], color.blue[200], familyBorders.blue),
@@ -70,6 +72,7 @@ export const DormlyButtonColorRecipes = {
         red: bordered(color.red[100], color.red[800], '#FECACA', familyBorders.red),
         slate: bordered(color.slate[100], slateStrong, color.slate[200], familyBorders.slate),
         amber: bordered(color.amber[100], color.amber[800], '#FDE68A', familyBorders.amber),
+        orange: bordered('#FFEDD5', '#9A3412', '#FED7AA', familyBorders.orange),
     },
     outline: {
         blue: bordered(color.white, color.blue[700], color.blue[50], familyBorders.blue),
@@ -77,6 +80,7 @@ export const DormlyButtonColorRecipes = {
         red: bordered(color.white, color.red[700], '#FEF2F2', familyBorders.red),
         slate: bordered(color.white, color.slate[600], color.slate[50], { ...familyBorders.slate, border: colors.border.neutral }),
         amber: bordered(color.white, color.amber[800], '#FFFBEB', familyBorders.amber),
+        orange: bordered(color.white, '#C2410C', '#FFF7ED', familyBorders.orange),
     },
     borderless: {
         blue: borderless('#E8F0FE', color.blue[700], color.blue[100]),
@@ -84,6 +88,7 @@ export const DormlyButtonColorRecipes = {
         red: borderless('#FCE8E8', color.red[700], color.red[100]),
         slate: borderless('#EEF2F6', color.slate[600], color.slate[200]),
         amber: borderless('#FFF4D6', color.amber[800], color.amber[100]),
+        orange: borderless('#FFF7ED', '#9A3412', '#FFEDD5'),
     },
     ghost: {
         blue: ghost(color.blue[700]),
@@ -91,6 +96,7 @@ export const DormlyButtonColorRecipes = {
         red: ghost(color.red[700]),
         slate: ghost(color.slate[600]),
         amber: ghost(color.amber[800]),
+        orange: ghost('#C2410C'),
     },
 } as const satisfies Record<ButtonColorStyle, Record<ButtonColorFamily, ButtonColorRecipe>>;
 

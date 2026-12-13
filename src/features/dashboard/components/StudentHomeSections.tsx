@@ -1,8 +1,11 @@
+import { LabeledButton } from '@/components/ui/ActionButton';
 import {
     DormlyColors as colors,
-    DormlyTypography,
     DormlySpacing,
     DormlyRadius,
+    DormlyShadow,
+    resolveButtonColors,
+    type ButtonColorFamily,
 } from '@/theme/theme';
 import SemanticBadge from '@/components/ui/SemanticBadge';
 import {
@@ -10,45 +13,73 @@ import {
     type AppInboxItem,
 } from '@/features/notifications/app-notifications.utils';
 import NotificationPriorityBadge from '@/features/notifications/components/NotificationPriorityBadge';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { Link } from 'expo-router';
 import { Text, TouchableOpacity, Pressable, View } from 'react-native';
 
 export function SectionHeader({
     title,
+    icon,
     badge,
     actionLabel,
     href,
 }: {
     title: string;
+    icon?: keyof typeof Ionicons.glyphMap;
     badge?: number;
     actionLabel?: string;
-    href?: '/student/room' | '/student/notification';
+    href?: '/student/notification';
 }) {
     return (
-        <View className="flex-row flex-wrap items-center gap-dormly-8 mb-dormly-12">
-            <Text
-                accessibilityRole="header"
-                style={[
-                    DormlyTypography.section,
-                    { flex: 1, color: colors.text.primary },
-                ]}
-            >
-                {title}
-            </Text>
-            {badge !== undefined && badge > 0 && (
-                <SemanticBadge label={String(badge)} tone="info" />
-            )}
+        <View className="flex-row flex-wrap items-center gap-dormly-8">
+            <View className="min-w-0 flex-1 flex-row items-center gap-dormly-8">
+                {icon && (
+                    <View className="h-7 w-7 items-center justify-center rounded-lg bg-dormly-action-secondary">
+                        <Ionicons
+                            name={icon}
+                            size={16}
+                            color={colors.action.onSecondary}
+                            accessible={false}
+                        />
+                    </View>
+                )}
+                <Text
+                    accessibilityRole="header"
+                    className="min-w-0 shrink text-[14px] leading-5 font-semibold text-dormly-text-primary"
+                >
+                    {title}
+                </Text>
+                {badge !== undefined && badge > 0 && (
+                    <SemanticBadge
+                        label={String(badge)}
+                        accessibilityLabel={`${badge} unread notifications`}
+                        tone="info"
+                        style={{ alignSelf: 'center' }}
+                    />
+                )}
+            </View>
             {actionLabel && href && (
                 <Link href={href} asChild>
-                    <TouchableOpacity
-                        activeOpacity={0.7}
-                        className="min-h-[48px] justify-center"
+                    <LabeledButton
+                        accessibilityLabel="View all notifications"
+                        colorStyle="ghost"
+                        colorFamily="blue"
+                        size="compact"
+                        className="flex-row gap-dormly-4"
                     >
-                        <Text className="text-dormly-action-primary text-dormly-supporting font-bold">
-                            {actionLabel}
-                        </Text>
-                    </TouchableOpacity>
+                        {({ label, icon: renderIcon }) => (
+                            <>
+                                {label({ children: actionLabel })}
+                                {renderIcon((color) => (
+                                    <Ionicons
+                                        name="chevron-forward"
+                                        size={14}
+                                        color={color}
+                                    />
+                                ))}
+                            </>
+                        )}
+                    </LabeledButton>
                 </Link>
             )}
         </View>
@@ -58,22 +89,21 @@ export function SectionHeader({
 export function QuickAction({
     label,
     icon,
-    color,
-    backgroundColor,
+    iconTone,
     onPress,
-    material = false,
-    wide = false,
+    fullWidth,
 }: {
     label: string;
-    icon:
-        | keyof typeof Ionicons.glyphMap
-        | keyof typeof MaterialCommunityIcons.glyphMap;
-    color: string;
-    backgroundColor: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    iconTone: ButtonColorFamily | 'purple';
     onPress: () => void;
-    material?: boolean;
-    wide?: boolean;
+    fullWidth: boolean;
 }) {
+    const iconColors =
+        iconTone === 'purple'
+            ? { background: '#F3E8FF', iconColor: '#7E22CE' }
+            : resolveButtonColors('borderless', iconTone);
+
     return (
         <Pressable
             cssInterop={false}
@@ -81,105 +111,134 @@ export function QuickAction({
             accessibilityRole="button"
             accessibilityLabel={label}
             style={({ pressed }) => ({
-                width: wide ? '48%' : '31%',
-                minHeight: 112,
-                padding: DormlySpacing[12],
+                ...DormlyShadow.listItem,
+                width: fullWidth ? '100%' : '48.5%',
+                minHeight: 62,
+                paddingHorizontal: DormlySpacing[8],
+                paddingVertical: DormlySpacing[8],
+                gap: DormlySpacing[8],
+                flexDirection: 'row',
                 alignItems: 'center',
                 borderRadius: DormlyRadius.card,
+                borderWidth: 1,
+                borderColor: pressed
+                    ? colors.border.neutral
+                    : colors.border.decorative,
                 backgroundColor: pressed
-                    ? colors.action.secondary
+                    ? colors.surface.subtle
                     : colors.surface.default,
             })}
         >
-            {({ pressed }) => (
-                <>
-                    <View
-                        accessible={false}
-                        accessibilityElementsHidden
-                        importantForAccessibility="no-hide-descendants"
-                        className="w-[48px] h-[48px] rounded-dormly-card items-center justify-center"
-                        style={{
-                            backgroundColor:
-                                pressed &&
-                                backgroundColor === colors.action.secondary
-                                    ? colors.action.secondaryPressed
-                                    : backgroundColor,
-                        }}
-                    >
-                        {material ? (
-                            <MaterialCommunityIcons
-                                name={
-                                    icon as keyof typeof MaterialCommunityIcons.glyphMap
-                                }
-                                size={22}
-                                color={color}
-                            />
-                        ) : (
-                            <Ionicons
-                                name={icon as keyof typeof Ionicons.glyphMap}
-                                size={21}
-                                color={color}
-                            />
-                        )}
-                    </View>
-                    <Text className="text-dormly-text-secondary text-dormly-caption font-bold text-center mt-dormly-8">
-                        {label}
-                    </Text>
-                </>
-            )}
+            <View
+                accessible={false}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                className="h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
+                style={{ backgroundColor: iconColors.background }}
+            >
+                <Ionicons name={icon} size={20} color={iconColors.iconColor} />
+            </View>
+            <Text className="min-w-0 flex-1 text-[13px] leading-[18px] font-semibold text-dormly-text-primary">
+                {label}
+            </Text>
+            <Ionicons
+                name="chevron-forward"
+                size={13}
+                color={colors.text.muted}
+                accessible={false}
+            />
         </Pressable>
     );
 }
 
 export function NotificationPreview({
     notification,
-    isLast,
+    unread,
 }: {
     notification: AppInboxItem;
-    isLast: boolean;
+    unread: boolean;
 }) {
     const priority = notificationPalette(notification.priority);
 
     return (
         <Link href="/student/notification" asChild>
             <TouchableOpacity
+                accessibilityRole="button"
                 activeOpacity={0.7}
-                className={`flex-row items-center py-dormly-16 ${
-                    isLast ? '' : 'border-b border-dormly-border-decorative'
-                }`}
+                className="min-h-[48px] flex-row items-start gap-dormly-8 rounded-dormly-control border p-dormly-8"
+                style={{
+                    borderColor: unread
+                        ? colors.action.secondary
+                        : colors.border.decorative,
+                    backgroundColor: unread
+                        ? colors.status.info
+                        : colors.surface.default,
+                }}
             >
                 <View
-                    className="w-[48px] h-[48px] rounded-dormly-card items-center justify-center"
+                    className="h-9 w-9 rounded-[10px] items-center justify-center"
                     style={{ backgroundColor: priority.badge }}
                 >
                     <Ionicons
                         name={priority.icon}
                         size={20}
                         color={priority.color}
+                        accessible={false}
                     />
                 </View>
-                <View className="ml-dormly-12 min-w-0 flex-1">
-                    <NotificationPriorityBadge
-                        variant="everyday"
-                        priority={notification.priority}
-                    />
-                    <Text className="text-dormly-text-primary text-dormly-supporting font-bold">
-                        {notification.title}
-                    </Text>
-                    <Text
-                        numberOfLines={3}
-                        className="text-dormly-text-secondary text-dormly-supporting font-medium mt-dormly-4"
-                    >
-                        {notification.message}
-                    </Text>
-                    <Text className="text-dormly-text-muted text-dormly-caption font-semibold mt-dormly-8">
-                        {new Date(notification.createdAt).toLocaleString()}
-                    </Text>
+                <View className="min-w-0 flex-1 items-start gap-dormly-4">
+                    <View className="w-full flex-row items-start gap-dormly-4">
+                        {unread && (
+                            <View
+                                accessible={false}
+                                className="mt-1.5 h-2 w-2 rounded-full bg-dormly-action-primary"
+                            />
+                        )}
+                        <Text
+                            accessibilityLabel={
+                                unread
+                                    ? `Unread, ${notification.title}`
+                                    : undefined
+                            }
+                            className="min-w-0 flex-1 text-[13px] leading-[18px] font-semibold text-dormly-text-primary"
+                        >
+                            {notification.title}
+                        </Text>
+                    </View>
+                    {notification.message ? (
+                        <Text
+                            numberOfLines={3}
+                            className="text-dormly-text-secondary text-[13px] leading-[18px]"
+                        >
+                            {notification.message}
+                        </Text>
+                    ) : null}
+                    <View className="flex-row flex-wrap items-center gap-dormly-4">
+                        <View className="max-w-full flex-row items-center gap-dormly-4">
+                            <Ionicons
+                                name="time-outline"
+                                size={13}
+                                color={colors.text.muted}
+                                accessible={false}
+                            />
+                            <Text className="shrink text-dormly-text-muted text-[12px] leading-4">
+                                {new Date(
+                                    notification.createdAt
+                                ).toLocaleString()}
+                            </Text>
+                        </View>
+                        <NotificationPriorityBadge
+                            variant="everyday"
+                            priority={notification.priority}
+                        />
+                    </View>
                 </View>
                 <Ionicons
                     name="chevron-forward"
                     size={16}
-                    color={colors.border.control}
+                    color={colors.text.muted}
+                    accessible={false}
+                    style={{ alignSelf: 'center' }}
                 />
             </TouchableOpacity>
         </Link>

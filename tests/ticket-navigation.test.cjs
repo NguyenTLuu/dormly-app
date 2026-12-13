@@ -42,6 +42,55 @@ test('ticket entry files retain the current Student and operator destinations', 
     }
 });
 
+test('ticket category radios preserve backend values, selection and submit lock', () => {
+    const tokens = require('../src/theme/dormly-tokens');
+    const { default: Picker } = load(
+        'src/features/tickets/components/TicketCategoryPicker.tsx',
+        {
+            '@/components/ui/SectionCard': { __esModule: true, default: 'Card' },
+            '@/theme/theme': tokens,
+            '@expo/vector-icons': { Ionicons: 'Icon' },
+            'react-native': { View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity' },
+        }
+    );
+    const chosen = [];
+    const fontMetrics = (node) => [node.props.style.fontSize, node.props.style.lineHeight];
+    const renderRadios = (value, disabled = false) => {
+        const tree = Picker({ value, disabled, onChange: (category) => chosen.push(category) });
+        const [heading, group] = React.Children.toArray(tree.props.children);
+        const [titleRow, guidance] = React.Children.toArray(heading.props.children);
+        const [iconTile, title] = React.Children.toArray(titleRow.props.children);
+        assert.equal(iconTile.props.children.props.name, 'grid-outline');
+        assert.deepEqual(fontMetrics(title), [14, 20]);
+        assert.deepEqual(fontMetrics(guidance), [12, 16]);
+        assert.equal(group.props.accessibilityRole, 'radiogroup');
+        return React.Children.toArray(group.props.children);
+    };
+    const unset = renderRadios(undefined);
+    assert.equal(unset.length, 6);
+    for (const radio of unset) {
+        assert.equal(radio.props.accessibilityRole, 'radio');
+        assert.equal(radio.props.accessibilityState.checked, false);
+        assert.equal(radio.props.style.backgroundColor, tokens.DormlyColors.surface.default);
+        const [, copy, indicator] = React.Children.toArray(radio.props.children);
+        const [label, description] = React.Children.toArray(copy.props.children);
+        assert.deepEqual(fontMetrics(label), [13, 18]);
+        assert.deepEqual(fontMetrics(description), [12, 16]);
+        assert.equal(indicator.props.name, 'radio-button-off');
+        assert.equal(indicator.props.size, 20);
+        radio.props.onPress();
+    }
+    assert.deepEqual(chosen, ['MAINTENANCE', 'FACILITY', 'ROOMMATE', 'SECURITY', 'BILLING', 'OTHER']);
+
+    const selected = renderRadios('BILLING', true);
+    const checked = selected.filter((radio) => radio.props.accessibilityState.checked);
+    assert.equal(checked.length, 1);
+    assert.match(checked[0].props.accessibilityLabel, /^Billing\./);
+    assert.equal(checked[0].props.style.borderColor, tokens.DormlyColors.action.primary);
+    assert.equal(React.Children.toArray(checked[0].props.children)[2].props.name, 'radio-button-on');
+    assert.ok(selected.every((radio) => radio.props.disabled && radio.props.accessibilityState.disabled));
+});
+
 test('personal ticket query reads Expo Router focus context for Home and My tickets', () => {
     for (const focused of [true, false]) {
         let options;
@@ -57,6 +106,63 @@ test('personal ticket query reads Expo Router focus context for Home and My tick
         assert.equal(options.refetchInterval, focused ? 30000 : false);
         assert.deepEqual(Array.from(options.queryKey), ['student-tickets', 'resident']);
     }
+});
+
+test('issue attachment area opens one picker, recovers from cancel and honors the file limit', async () => {
+    const tokens = require('../src/theme/dormly-tokens');
+    const uploads = require('../src/features/tickets/student-tickets.utils.ts');
+    const opened = [];
+    const picking = [];
+    const changes = [];
+    let resolvePick;
+    const { default: AttachmentPicker } = load(
+        'src/features/tickets/components/AttachmentPicker.tsx',
+        {
+            '@/components/ui/ActionButton': {},
+            '@/features/tickets/student-tickets.utils': uploads,
+            '@/theme/theme': tokens,
+            '@expo/vector-icons': { Ionicons: 'Icon' },
+            'expo-document-picker': {
+                getDocumentAsync: (options) => {
+                    opened.push(options);
+                    return new Promise((resolve) => { resolvePick = resolve; });
+                },
+            },
+            'react-native': {
+                View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity', ActivityIndicator: 'ActivityIndicator',
+            },
+            react: { ...React, useRef: (current) => ({ current }), useState: (value) => [value, () => {}] },
+            'sonner-native': { toast: { success() {}, error() {} } },
+        }
+    );
+    const uploadArea = (attachments) => React.Children.toArray(AttachmentPicker({
+        presentation: 'issue',
+        attachments,
+        accentColor: '#EA580C',
+        accentBg: '#FFF7ED',
+        onChange: (files) => changes.push(files),
+        onPickingChange: (busy) => picking.push(busy),
+    }).props.children).at(-1);
+    const area = uploadArea([]);
+    assert.equal(area.props.accessibilityLabel, 'Add attachments (0/5)');
+    assert.equal(area.props.style.borderStyle, 'dashed');
+    const pending = area.props.onPress();
+    await area.props.onPress();
+    assert.equal(opened.length, 1);
+    resolvePick({ canceled: true, assets: null });
+    await pending;
+    assert.deepEqual(changes, []);
+    const retry = area.props.onPress();
+    const asset = { uri: 'file:///proof.pdf', name: 'proof.pdf', size: 1024, mimeType: 'application/pdf' };
+    resolvePick({ canceled: false, assets: [asset] });
+    await retry;
+    assert.equal(changes[0][0].uri, asset.uri);
+    assert.deepEqual(picking, [true, false, true, false]);
+    assert.deepEqual(Array.from(opened[0].type), uploads.ticketFileTypes);
+    const full = uploadArea(Array.from({ length: 5 }, (_, id) => ({ ...asset, id })));
+    assert.equal(full.props.disabled, true);
+    await full.props.onPress();
+    assert.equal(opened.length, 2);
 });
 
 test('ticket detail mounts and pauses polling with the Expo Router focus context', () => {

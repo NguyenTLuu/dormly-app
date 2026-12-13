@@ -1,15 +1,22 @@
 import { incidentKeys } from '@/features/incidents/incidents.keys';
-import { getMyIncident, getMyIncidents } from '@/features/incidents/incident.api';
+import {
+    getMyIncident,
+    getMyIncidents,
+} from '@/features/incidents/incident.api';
 import { useAuth } from '@/providers/AuthProvider';
-import ActionButton from '@/components/ui/ActionButton';
+import ActionButton, { LabeledButton } from '@/components/ui/ActionButton';
 import SectionCard from '@/components/ui/SectionCard';
 import ServicePage, {
     ServiceFilters,
 } from '@/features/account/components/ServicePage';
 import { useStudentServiceQuery } from '@/features/account/hooks/useStudentServiceQuery';
 import type { StudentIncidentState } from '@/features/incidents/incident.types';
-import { ticketLabel, ticketTime } from '@/features/tickets/student-tickets.utils';
+import {
+    ticketLabel,
+    ticketTime,
+} from '@/features/tickets/student-tickets.utils';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -22,8 +29,10 @@ import {
 
 export function ActiveStudentIncidents({
     beforeTicket = false,
+    homeAction = false,
 }: {
     beforeTicket?: boolean;
+    homeAction?: boolean;
 }) {
     const router = useRouter();
     const query = useStudentServiceQuery(incidentKeys.studentActive, () =>
@@ -31,6 +40,7 @@ export function ActiveStudentIncidents({
     );
     const incidents = query.data?.content ?? [];
     if (beforeTicket && !incidents.length && !query.isError) return null;
+    const openIncidents = () => router.push('/student/requests/incidents');
     return (
         <View className="gap-2">
             {query.isError ? (
@@ -49,13 +59,38 @@ export function ActiveStudentIncidents({
                     }
                 />
             ))}
-            <ActionButton
-                size="compact"
-                label="View dormitory incidents"
-                colorStyle="outline"
-                colorFamily="blue"
-                onPress={() => router.push('/student/requests/incidents')}
-            />
+            {homeAction ? (
+                <LabeledButton
+                    size="standard"
+                    colorStyle="primary"
+                    colorFamily="blue"
+                    className="flex-row gap-dormly-8"
+                    style={{ alignSelf: 'flex-start', maxWidth: '100%' }}
+                    accessibilityLabel="View dormitory incidents"
+                    onPress={openIncidents}
+                >
+                    {({ label, icon }) => (
+                        <>
+                            {label({ children: 'View dormitory incidents' })}
+                            {icon((color) => (
+                                <Ionicons
+                                    name="arrow-forward"
+                                    size={18}
+                                    color={color}
+                                />
+                            ))}
+                        </>
+                    )}
+                </LabeledButton>
+            ) : (
+                <ActionButton
+                    size="compact"
+                    label="View dormitory incidents"
+                    colorStyle="outline"
+                    colorFamily="blue"
+                    onPress={openIncidents}
+                />
+            )}
         </View>
     );
 }
@@ -190,7 +225,8 @@ export function StudentIncidentScreen() {
                                         label={`${ticket.code} · ${ticketLabel(ticket.status)}`}
                                         onPress={() =>
                                             router.push({
-                                                pathname: '/student/requests/tickets/[id]',
+                                                pathname:
+                                                    '/student/requests/tickets/[id]',
                                                 params: { id: ticket.id },
                                             })
                                         }
