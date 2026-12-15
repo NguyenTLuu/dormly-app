@@ -52,8 +52,8 @@ export function ManagementRoomCard({
             accessibilityLabel={`${name}, ${location}, ${occupied} of ${capacity ?? 'unknown'} residents, ${gender}, ${status}`}
             onPress={onPress}
             activeOpacity={0.7}
-            className="w-[48%] rounded-2xl border border-slate-200 bg-white"
-            style={DormlyShadow.listItem}
+            className="rounded-2xl border border-slate-200 bg-white"
+            style={[DormlyShadow.listItem, { flex: 1, minWidth: 0 }]}
         >
             <View className="p-3 gap-2">
                 <View className="flex-row items-center justify-between gap-2">

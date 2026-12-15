@@ -1,6 +1,6 @@
 import { DormlyColors as colors, DormlyTypography as type } from '@/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
-import { Text, View } from 'react-native';
+import { Text, View, type ViewProps } from 'react-native';
 
 const body = { ...type.supporting, fontSize: 13, lineHeight: 18 } as const;
 const caption = { ...type.caption, fontSize: 12, lineHeight: 16 } as const;
@@ -42,15 +42,17 @@ export function DetailFact({
     );
 }
 
-export function FactDivider({ stacked }: { stacked: boolean }) {
+export function FactDivider({ stacked, style }: { stacked: boolean; style?: ViewProps['style'] }) {
     return (
         <View
-            style={{
+            accessible={false}
+            style={[{
                 alignSelf: 'stretch',
+                flexShrink: 0,
                 width: stacked ? undefined : 1,
                 height: stacked ? 1 : undefined,
                 backgroundColor: colors.border.decorative,
-            }}
+            }, style]}
         />
     );
 }

@@ -1,5 +1,6 @@
 import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
 import FormField from '@/components/forms/FormField';
+import DateTimeFields from '@/components/forms/DateTimeFields';
 import { DormlyColors as colors, DormlyTypography } from '@/theme/theme';
 import AttachmentPicker from '@/features/tickets/components/AttachmentPicker';
 import type { TicketAttachment } from '@/features/tickets/ticket.types';
@@ -39,7 +40,7 @@ export function TicketWorkflowFields({
     setFiles,
 }: {
     action: TicketAction;
-    presentation: 'legacy' | 'manager';
+    presentation: 'legacy' | 'manager' | 'student';
     priority: string;
     setPriority: (value: string) => void;
     busy: boolean;
@@ -62,6 +63,7 @@ export function TicketWorkflowFields({
     files: TicketAttachment[];
     setFiles: (value: TicketAttachment[]) => void;
 }) {
+    const studentRework = presentation === 'student' && action === 'REQUEST_REWORK';
     return (
         <>
             {action === 'CONFIRM' && (
@@ -110,24 +112,20 @@ export function TicketWorkflowFields({
                 ) : (
                     <>
                         <Text className="text-slate-600">
-                            Local time, YYYY-MM-DDTHH:mm. Leave a field blank to
+                            Local time. Leave both fields blank to
                             keep that deadline.
                         </Text>
-                        <Input
-                            presentation={presentation}
+                        <DateTimeFields
                             label="First response deadline"
                             value={responseDueAt}
-                            onChangeText={setResponseDueAt}
-                            editable={!busy}
-                            placeholder="2026-11-20T09:00"
+                            onChange={setResponseDueAt}
+                            disabled={busy}
                         />
-                        <Input
-                            presentation={presentation}
+                        <DateTimeFields
                             label="Resolution deadline"
                             value={resolutionDueAt}
-                            onChangeText={setResolutionDueAt}
-                            editable={!busy}
-                            placeholder="2026-11-21T17:00"
+                            onChange={setResolutionDueAt}
+                            disabled={busy}
                         />
                     </>
                 ))}
@@ -317,8 +315,9 @@ export function TicketWorkflowFields({
                     attachments={files}
                     onChange={setFiles}
                     disabled={busy}
-                    accentColor="#2563EB"
-                    accentBg="#DBEAFE"
+                    presentation={studentRework ? 'issue' : undefined}
+                    accentColor={colors.action.primary}
+                    accentBg={studentRework ? colors.status.info : colors.action.secondary}
                 />
             )}
         </>

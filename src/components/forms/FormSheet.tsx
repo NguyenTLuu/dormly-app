@@ -42,6 +42,7 @@ export type FormSheetProps = PropsWithChildren<{
     closeColorFamily?: ButtonColorFamily;
     fixedHeight?: ViewStyle['height'];
     avoidKeyboard?: boolean;
+    centered?: boolean;
     footer?: ReactNode;
 }>;
 
@@ -59,6 +60,7 @@ export default function FormSheet({
     closeColorFamily,
     fixedHeight,
     avoidKeyboard,
+    centered = false,
     footer,
 }: FormSheetProps) {
     const insets = useSafeAreaInsets();
@@ -72,7 +74,7 @@ export default function FormSheet({
             {...modalProps}
             visible
             transparent
-            animationType="slide"
+            animationType={centered ? 'fade' : 'slide'}
             onRequestClose={() => {
                 if (!busy) onClose();
             }}
@@ -81,11 +83,12 @@ export default function FormSheet({
                 {...(liftSheet ? { behavior: 'height' as const, automaticOffset: true } : {})}
                 style={{
                     flex: 1,
-                    justifyContent: 'flex-end',
+                    justifyContent: centered ? 'center' : 'flex-end',
                     backgroundColor: colors.scrim,
                     paddingTop: insets.top + DormlySpacing[16],
-                    paddingLeft: insets.left,
-                    paddingRight: insets.right,
+                    paddingBottom: centered ? insets.bottom + DormlySpacing[16] : 0,
+                    paddingLeft: insets.left + (centered ? DormlySpacing[16] : 0),
+                    paddingRight: insets.right + (centered ? DormlySpacing[16] : 0),
                 }}
             >
                 <View
@@ -97,6 +100,13 @@ export default function FormSheet({
                         backgroundColor: colors.surface.default,
                         borderTopLeftRadius: DormlyRadius.modal,
                         borderTopRightRadius: DormlyRadius.modal,
+                        ...(centered ? {
+                            borderRadius: DormlyRadius.modal,
+                            width: '100%',
+                            maxWidth: 520,
+                            alignSelf: 'center',
+                            overflow: 'hidden',
+                        } : {}),
                         paddingHorizontal: DormlySpacing[16],
                         paddingTop: DormlySpacing[16],
                     }}
@@ -144,7 +154,7 @@ export default function FormSheet({
                     <KeyboardAwareScrollView
                         style={
                             fixedHeight === undefined
-                                ? undefined
+                                ? centered ? { flexGrow: 0, flexShrink: 1 } : undefined
                                 : { flex: 1, minHeight: 0 }
                         }
                         keyboardShouldPersistTaps="handled"

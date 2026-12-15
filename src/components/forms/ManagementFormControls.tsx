@@ -1,6 +1,6 @@
 import AsyncState from '@/components/feedback/AsyncState';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/forms/KeyboardAwareScrollView';
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import {
     ActivityIndicator,
     Pressable,
@@ -88,6 +88,7 @@ export function ManagementInput({
 
 type ChoiceTone = 'success' | 'info' | 'danger';
 type ChoiceOption = { value: string; label: string; tone?: ChoiceTone; icon?: keyof typeof Ionicons.glyphMap };
+type RenderChoiceOptions = (options: ChoiceOption[], onSelect: (value: string) => void) => ReactNode;
 
 const choiceToneColors = {
     success: { background: DormlyColors.status.success, foreground: DormlyColors.status.onSuccess },
@@ -97,7 +98,7 @@ const choiceToneColors = {
 
 function EverydayChoice({
     label, value, options, onChange, disabled, helperText, error, requirement,
-    searchable, search, onSearch, textStyle, columns, compact, focusAppearance,
+    searchable, search, onSearch, textStyle, columns, compact, focusAppearance, selectedBorder, renderOptions, renderLabel,
 }: FieldPresentation & {
     value: string;
     options: ChoiceOption[];
@@ -110,12 +111,15 @@ function EverydayChoice({
     columns?: 2 | 3;
     compact?: boolean;
     focusAppearance?: FormFieldProps['focusAppearance'];
+    selectedBorder?: boolean;
+    renderOptions?: RenderChoiceOptions;
+    renderLabel?: () => ReactNode;
 }) {
     const [focusedOption, setFocusedOption] = useState<string | null>(null);
     const { width, fontScale } = useWindowDimensions();
     const wrap = columns !== undefined && width >= 320 && fontScale <= 1.5;
     const threeAcross = columns === 3 && width >= 360 && fontScale <= 1.3;
-    const choices = (
+    const choices = options.length && renderOptions ? renderOptions(options, onChange) : (
         <View style={{
             gap: DormlySpacing[8],
             flexDirection: wrap ? 'row' : 'column',
@@ -152,7 +156,7 @@ function EverydayChoice({
                             borderRadius: DormlyRadius.control,
                             borderWidth: 1,
                             borderColor: error ? DormlyColors.action.destructive
-                                : tone && selected && !disabled ? selectedColor
+                                : selected && !disabled && (tone || selectedBorder) ? selectedColor
                                 : DormlyColors.border.control,
                             backgroundColor: disabled ? DormlyColors.action.disabled
                                 : pressed && !tone ? DormlyColors.action.secondaryPressed
@@ -185,7 +189,7 @@ function EverydayChoice({
     );
     return (
         <View style={{ gap: DormlySpacing[8] }}>
-            <FieldLabel label={label} requirement={requirement} style={textStyle} />
+            {renderLabel ? renderLabel() : <FieldLabel label={label} requirement={requirement} style={textStyle} />}
             {searchable ? (
                 <FormField label={`Search ${label}`} value={search} editable={!disabled} onChangeText={onSearch}
                     placeholder="Search options" labelStyle={textStyle} focusAppearance={focusAppearance}
@@ -209,7 +213,7 @@ export function ManagementChoice({
     onChange,
     disabled = false,
     variant = 'legacy',
-    helperText, error, requirement, textStyle, columns, compact, focusAppearance,
+    helperText, error, requirement, textStyle, columns, compact, focusAppearance, selectedBorder, renderOptions, renderLabel,
 }: FieldPresentation & {
     value: string;
     options: ChoiceOption[];
@@ -220,13 +224,16 @@ export function ManagementChoice({
     columns?: 2 | 3;
     compact?: boolean;
     focusAppearance?: FormFieldProps['focusAppearance'];
+    selectedBorder?: boolean;
+    renderOptions?: RenderChoiceOptions;
+    renderLabel?: () => ReactNode;
 }) {
     const [search, setSearch] = useState('');
     const visible = options.filter((option) =>
         option.label.toLowerCase().includes(search.trim().toLowerCase())
     );
     if (variant === 'everyday') return <EverydayChoice label={label} value={value} options={visible} onChange={onChange} disabled={disabled}
-        helperText={helperText} error={error} requirement={requirement} searchable={options.length > 6} search={search} onSearch={setSearch} textStyle={textStyle} columns={columns} compact={compact} focusAppearance={focusAppearance} />;
+        helperText={helperText} error={error} requirement={requirement} searchable={options.length > 6} search={search} onSearch={setSearch} textStyle={textStyle} columns={columns} compact={compact} focusAppearance={focusAppearance} selectedBorder={selectedBorder} renderOptions={renderOptions} renderLabel={renderLabel} />;
     return (
         <View>
             <Text className="text-slate-700 font-semibold mb-2">{label}</Text>

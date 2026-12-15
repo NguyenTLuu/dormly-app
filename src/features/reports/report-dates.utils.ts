@@ -3,7 +3,7 @@ const vietnamOffset = 7 * 60 * 60 * 1000;
 export function vietnamDateTime(value: string): string {
     const input = value.trim();
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input))
-        throw new Error('Use YYYY-MM-DDTHH:mm in Vietnam time.');
+        throw new Error('Enter a date (DD/MM/YYYY) and time (HH:mm) in Vietnam time.');
     const date = new Date(input + ':00+07:00');
     if (
         !Number.isFinite(date.getTime()) ||
@@ -23,7 +23,7 @@ export function vietnamTimeInput(instant?: string | null) {
 
 export function reportDate(value: string, inclusiveEnd = false) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value.trim()))
-        throw new Error('Use YYYY-MM-DD.');
+        throw new Error('Enter a complete date (DD/MM/YYYY).');
     const start = vietnamDateTime(value.trim() + 'T00:00');
     return inclusiveEnd
         ? new Date(Date.parse(start) + 86_400_000).toISOString()

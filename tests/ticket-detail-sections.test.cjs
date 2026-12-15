@@ -83,17 +83,19 @@ function harness() {
                 ];
             },
         },
-        'react-native': Object.fromEntries(
-            [
+        'react-native': {
+            useWindowDimensions: () => ({ width: 390, fontScale: 1 }),
+            ...Object.fromEntries([
                 'View',
                 'Text',
                 'TouchableOpacity',
                 'ActivityIndicator',
                 'RefreshControl',
                 'Switch',
-            ].map((name) => [name, name])
-        ),
+            ].map((name) => [name, name])),
+        },
         '@expo/vector-icons': { Ionicons: 'Icon' },
+        'react-native-svg': { __esModule: true, default: 'Svg', Path: 'Path' },
         '@/theme/theme': {
             ...tokens,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
@@ -430,7 +432,25 @@ test('comment composer preserves attachments/visibility/send callbacks, read-onl
 test('manager route orders description before actions and retains actual comment mutation/file guards and draft state', async () => {
     const h = harness(),
         Detail = h.load('src/features/tickets/screens/OperatorTicketDetailScreen.tsx').default;
+    h.ticket.createdAt = '2026-11-28T07:08:00';
+    h.ticket.resolutionDueAt = '2026-12-01T14:08:00';
+    h.ticket.priority = 'MEDIUM';
     let tree = h.render(Detail);
+    const summary = nodes(tree).find((node) => node.type?.name === 'TicketDetailSummary');
+    const summaryNodes = nodes(h.render(summary.type, summary.props));
+    const priority = summaryNodes.find((node) => node.props.domain === 'ticketPriority');
+    assert.equal(priority.props.value, 'MEDIUM');
+    const facts = summaryNodes
+        .filter((node) => node.type?.name === 'SummaryFact')
+        .map((node) => node.props.value);
+    assert.ok(facts.includes('Nov 28, 2026 · 7:08 AM'));
+    assert.ok(facts.includes('Dec 1, 2026 · 2:08 PM'));
+    const studentTicket = { ...h.ticket, assignees: [{ id: 'admin', fullName: 'Admin' }] };
+    const studentSummary = text(h.render(summary.type, { ticket: studentTicket, student: true }));
+    assert.match(studentSummary, /Assigned to: Admin/);
+    assert.match(studentSummary, /TKT001 · MAINTENANCE/);
+    assert.doesNotMatch(studentSummary, /Category:/);
+    assert.doesNotMatch(text(h.render(summary.type, { ticket: studentTicket })), /Assigned to:/);
     const body = nodes(tree).find((n) => n.type === 'Body');
     const order = React.Children.toArray(body.props.children);
     assert.ok(

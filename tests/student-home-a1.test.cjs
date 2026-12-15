@@ -442,6 +442,9 @@ test('Your status gives awaiting work its own tile and opens the ticket list for
         (node) => node.props.accessibilityLabel === 'Check the completed work'
     );
     assert.ok(review);
+    const recipe = require('../src/theme/button-colors.ts').resolveButtonColors('saturated', 'blue');
+    assert.ok(review.props.style.some((style) => style?.backgroundColor === recipe.background));
+    assert.ok(review.props.style.some((style) => style?.borderColor === recipe.border));
     review.props.onPress();
     assert.deepEqual(state.calls, ['/student/requests/tickets', '/student/requests/tickets']);
 });

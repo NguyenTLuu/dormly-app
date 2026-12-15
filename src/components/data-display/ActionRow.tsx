@@ -8,6 +8,7 @@ interface ActionRowProps extends Omit<TouchableOpacityProps, 'children' | 'onPre
     style?: ViewProps['style'];
     label: string;
     textColor?: string;
+    chevronColor?: string;
     children?: React.ReactNode;
     rightElement?: React.ReactNode;
     onPress?: () => void;
@@ -20,6 +21,7 @@ interface ActionRowProps extends Omit<TouchableOpacityProps, 'children' | 'onPre
 export default function ActionRow({
     label,
     textColor,
+    chevronColor,
     children,
     rightElement,
     onPress,
@@ -37,11 +39,7 @@ export default function ActionRow({
         return onPress ? <DataRow {...content} variant="navigation" onPress={onPress} navigationProps={props} />
             : <DataRow {...props} {...content} />;
     }
-    const chevronColorClass = textColor
-        ? textColor
-        : isDestructive
-          ? '#EF4444'
-          : '#94A3B8';
+    const visibleChevronColor = chevronColor ?? textColor ?? (isDestructive ? '#EF4444' : '#94A3B8');
     return (
         <TouchableOpacity
             {...props}
@@ -67,7 +65,7 @@ export default function ActionRow({
 
             {rightElement && <View className="mr-2">{rightElement}</View>}
 
-            <Entypo name="chevron-right" size={20} color={chevronColorClass} />
+            <Entypo name="chevron-right" size={20} color={visibleChevronColor} />
         </TouchableOpacity>
     );
 }

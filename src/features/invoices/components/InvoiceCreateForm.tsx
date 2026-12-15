@@ -1,4 +1,5 @@
 import { LabeledButton } from '@/components/ui/ActionButton';
+import { monthInputFromIso, monthInputToIso } from '@/utils/date-time-input';
 import { formatVnd, serviceLabel } from '@/features/account/student-services.utils';
 import { invoiceDate } from '@/features/invoices/invoice-management.utils';
 import { KeyboardAwareScrollView as ScrollView } from '@/components/forms/KeyboardAwareScrollView';
@@ -150,12 +151,18 @@ export default function InvoiceCreateForm({
                     <TextInput
                         editable={!pending}
                         accessibilityLabel="Billing month"
-                        value={month}
-                        onChangeText={onMonth}
-                        placeholder="YYYY-MM"
+                        value={monthInputFromIso(month)}
+                        onChangeText={(value) => onMonth(monthInputToIso(value))}
+                        placeholder="MM/YYYY"
+                        keyboardType="number-pad"
                         placeholderTextColor="#94A3B8"
                         className="bg-white border border-slate-200 px-3 mt-2 text-[#1E293B] dormly-input-text dormly-input-frame"
                     />
+                    {month.length === 7 && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? (
+                        <Text accessibilityRole="alert" className="mt-1 text-xs text-red-700">
+                            Enter a month from 01 to 12.
+                        </Text>
+                    ) : null}
                 </View>
                 <View>
                     <Text className="text-[#1E293B] text-xs font-bold">

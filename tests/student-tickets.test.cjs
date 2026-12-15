@@ -107,7 +107,11 @@ function renderable(path, overrides = {}, named = false) {
         const queryModule = loadQueryKeyModule(name);
         if (queryModule) return queryModule;
         if (name in overrides) return overrides[name];
-        if (name === './TicketAttachmentUi') return {AttachmentRow: () => null, AttachmentViewer: () => null, AttachmentDeleteDialog: () => null};
+        if (name === './TicketAttachmentUi') return {
+            AttachmentRow: ({ file, canDelete }) => React.createElement('div', { 'data-file': file.originalFilename, 'data-can-delete': canDelete }),
+            AttachmentViewer: () => null,
+            AttachmentDeleteDialog: () => null,
+        };
         if (name === '@/features/tickets/ticket-attachment.api') {
             return renderable('src/features/tickets/ticket-attachment.api.ts', {
                 '@/features/tickets/student-tickets.utils': { ticketUploadError },
@@ -143,7 +147,13 @@ test('actual conversation hides internal comments and disables sending when clos
         '@/features/tickets/ticket.api': {}, '@/providers/AuthProvider': { useAuth: () => ({ session: { userId: 'resident' } }) },
         '@/features/tickets/components/TicketFiles': { __esModule: true, default: Files },
         '@/components/feedback/FeatureInfo': { __esModule: true, default: ({ children }) => React.createElement('p', null, children) },
-        '@/features/tickets/components/AttachmentPicker': { __esModule: true, default: () => null },
+        '@/features/tickets/components/AttachmentPicker': {
+            __esModule: true,
+            default: ({ presentation, accentColor, accentBg }) => React.createElement('div', {
+                'data-picker': presentation, 'data-accent': accentColor, 'data-tint': accentBg,
+            }),
+        },
+        '@/theme/theme': require('../src/theme/dormly-tokens'),
         '@/features/tickets/hooks/useMyTickets': { useRefreshTicketQueries: () => () => {} },
         '@/features/tickets/student-tickets.utils': require('../src/features/tickets/student-tickets.utils.ts'),
         '@/features/tickets/ticket-workflow.utils': require('../src/features/tickets/ticket-workflow.utils.ts'),
@@ -156,7 +166,12 @@ test('actual conversation hides internal comments and disables sending when clos
     const closed = renderToStaticMarkup(React.createElement(Conversation, { ticket, onFileDeleted: () => {} }));
     assert.ok(!closed.includes('Internal staff note'));
     assert.ok(closed.includes('Public management response'));
+    assert.match(closed, /data-file="resident.png" data-can-delete="true"/);
+    assert.match(closed, /data-file="management.pdf" data-can-delete="false"/);
+    assert.doesNotMatch(closed, /data-picker=/);
     assert.ok(closed.includes('textarea disabled'));
     const resolved = renderToStaticMarkup(React.createElement(Conversation, { ticket: { ...ticket, status: 'RESOLVED', allowedActions: ['COMMENT'] }, onFileDeleted: () => {} }));
     assert.ok(!resolved.includes('textarea disabled'));
+    assert.match(resolved, /data-picker="issue"/);
+    assert.match(resolved, /data-accent="#2563EB" data-tint="#EFF6FF"/);
 });

@@ -28,6 +28,7 @@ function editor(platform, visible = true, pending = false) {
         if (name === 'react-native-safe-area-context') return { useSafeAreaInsets: () => ({ bottom: 24, top: 24 }) };
         if (name === 'sonner-native') return { toast: { error() {} } };
         if (name === '@/features/account/student-contact.utils') return require('../src/features/account/student-contact.utils.ts');
+        if (name === '@/utils/date-time-input') return require('../src/utils/date-time-input.ts');
         throw new Error(name);
     } });
     const inputs = {}, elements = [];

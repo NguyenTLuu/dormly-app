@@ -31,6 +31,60 @@ function load(file, mocks) {
 
 const labels = load('src/features/transfers/transfer-review.utils.ts', {});
 
+test('Student transfer detail shows the review outcome and links to the current room', () => {
+    const actions = [];
+    const transfer = {
+        id: 'transfer-1', status: 'APPROVED', executionStatus: 'FAILED',
+        reason: 'Need quiet room', reviewNote: 'Approved',
+        fromRoomId: 'old', toRoomId: 'new', failureReason: 'Room became unavailable',
+    };
+    const stay = require('../src/features/room-assignments/student-stay.utils.ts');
+    const Screen = load('src/features/transfers/screens/StudentTransferDetailScreen.tsx', {
+        '@/components/ui/ActionButton': { LabeledButton: 'LabeledButton' },
+        '@/components/data-display/DomainStatusBadge': { default: 'Badge' },
+        '@/features/transfers/transfer.api': {},
+        '@/features/room-assignments/student-stay.api': {},
+        '@/providers/AuthProvider': { useAuth: () => ({ session: { userId: 'student' } }) },
+        '@/components/feedback/FeatureInfo': { default: 'FeatureInfo' },
+        '@/features/account/components/ServicePage': { default: 'ServicePage', ServiceState: 'ServiceState' },
+        '@/features/account/hooks/useStudentServiceQuery': {
+            useStudentServiceQuery: (key) => ({ data: key.includes('transfer-1') ? transfer : [
+                { id: 'old', name: 'Room 101' }, { id: 'new', name: 'Room 202' },
+            ] }),
+        },
+        '@/features/account/student-services.utils': require('../src/features/account/student-services.utils.ts'),
+        '@/features/room-assignments/student-stay.utils': stay,
+        '@/features/transfers/transfer-review.utils': labels,
+        '@/features/transfers/components/TransferReviewPresentation': {
+            ReviewCard: 'ReviewCard', ReviewFact: 'ReviewFact', ReviewHeading: 'ReviewHeading',
+        },
+        '@/theme/theme': { DormlyTypography: {} },
+        '@expo/vector-icons': { Ionicons: 'Icon' },
+        'expo-router': { useLocalSearchParams: () => ({ id: transfer.id }), useRouter: () => ({ push: (path) => actions.push(path) }) },
+        'react-native': { Text: 'Text', View: 'View' },
+    }).default;
+
+    const nodes = [];
+    function visit(node) {
+        if (!React.isValidElement(node)) return;
+        nodes.push(node);
+        React.Children.forEach(node.props.children, visit);
+    }
+    visit(Screen());
+    assert.ok(nodes.some(({ type, props }) => type === 'ReviewHeading' && props.title === 'Review outcome'));
+    assert.ok(nodes.some(({ type, props }) => type === 'ReviewFact' && props.label === 'Destination' && props.value === 'Room 202'));
+    assert.ok(nodes.some(({ type, props }) => typeof type === 'function' && props.children === transfer.failureReason));
+    const button = nodes.find(({ type }) => type === 'LabeledButton').props;
+    assert.equal(button.colorStyle, 'primary');
+    assert.equal(button.colorFamily, 'blue');
+    assert.equal(button.size, 'form');
+    assert.equal(button.layoutClassName, 'self-end');
+    visit(button.children({ label: () => null, icon: (render) => render('white') }));
+    assert.ok(nodes.some(({ type, props }) => type === 'Icon' && props.name === 'arrow-forward-outline'));
+    button.onPress();
+    assert.deepEqual(actions, ['/student/room']);
+});
+
 test('Requests and transfer route entries keep the existing destinations', () => {
     const routes = {
         'src/app/operations/(tabs)/requests.tsx': '@/features/requests/screens/RequestsScreen',

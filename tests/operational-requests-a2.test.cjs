@@ -129,6 +129,22 @@ function harness({
         jsxs: wrapModule.exports.default(realJSX.jsxs),
     };
     const mocks = {
+        '@/features/account/components/ServicePage': {
+            __esModule: true,
+            default: 'ServicePage',
+            ServiceFilters: 'ServiceFilters',
+            ServiceState: 'ServiceState',
+        },
+        '@/features/account/hooks/useStudentServiceQuery': {
+            useStudentServiceQuery: () => ({ data: [{
+                ...transferData[1],
+                executionStatus: 'MOVED',
+                reviewNote: 'Move approved for next week',
+                createdAt: '2026-11-20T12:00:00',
+            }] }),
+        },
+        '@/features/transfers/transfer.api': { getMyTransfers() {} },
+        '@/components/feedback/FeatureInfo': { __esModule: true, default: 'FeatureInfo' },
         '@/components/forms/SelectionControls': require('./helpers/filter-chip-mock.cjs'),
         react: {
             ...React,
@@ -171,6 +187,7 @@ function harness({
         },
         '@/theme/theme': {
             ...tokens,
+            resolveButtonColors: require('../src/theme/button-colors.ts').resolveButtonColors,
             DormlyTypography: tokens.DormlyTypographyPlatforms.default,
         },
         '@/features/tickets/manager-ticket.api': api,
@@ -608,6 +625,24 @@ test('Restored transfer cards retain prefix/reason/date/status and original navi
     row.props.onPress();
     assert.equal(h.calls.at(-1).pathname, '/operations/details/transfer/[id]');
     assert.equal(h.calls.at(-1).params.id, transferData[0].id);
+});
+
+test('My transfers uses the shared transfer card and the Primary/Form create action', () => {
+    const h = harness();
+    const Screen = h.load('src/features/transfers/screens/MyTransfersScreen.tsx').default;
+    h.render(Screen);
+
+    const item = transferData[1];
+    const card = component(h, 'TransferRequestCard');
+    assert.equal(card.props.item.id, item.id);
+    assert.match(h.texts(), /EFGH5678.*Need quiet room.*Room transfer completed.*Move approved for next week.*Requested\s+Nov 20, 2026/);
+    const action = h.find('New transfer request');
+    assert.equal(flat(action.props.style).minHeight, tokens.DormlyButton.sizes.form.minHeight);
+    action.props.onPress();
+    h.find(`Open room transfer efgh5678, Approved, ${item.reason}, Room transfer completed`).props.onPress();
+    assert.equal(h.calls.at(-2), '/student/requests/transfer');
+    assert.equal(h.calls.at(-1).pathname, '/student/requests/transfers/[id]');
+    assert.equal(h.calls.at(-1).params.id, item.id);
 });
 
 test('Filters remain compact and SLA uses header-specific button density', () => {

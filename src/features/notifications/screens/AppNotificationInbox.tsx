@@ -1,4 +1,4 @@
-import { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
+import ActionButton, { ButtonLabel, LabeledButton } from '@/components/ui/ActionButton';
 import { FilterChip } from '@/components/forms/SelectionControls';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
@@ -11,6 +11,9 @@ import {
     type AppInboxItem,
 } from '@/features/notifications/app-notifications.utils';
 import NotificationPriorityBadge from '@/features/notifications/components/NotificationPriorityBadge';
+import SectionCard from '@/components/ui/SectionCard';
+import { DormlyColors as colors } from '@/theme/theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -87,19 +90,17 @@ export default function AppNotificationInbox({
                                 }}
                             />
                         ))}
-                        <LabeledButton
-                            colorStyle="outline"
+                        <ActionButton
+                            label="Read loaded messages"
+                            colorStyle="ghost"
                             colorFamily="blue"
                             size="standard"
+                            style={{ marginLeft: 'auto', maxWidth: '100%' }}
                             disabled={
                                 (!student && !inbox.readReady) || inbox.loadedUnread === 0
                             }
                             onPress={() => inbox.markRead(inbox.items.map((item) => item.id))}
-                        >
-                            {({ label: renderLabel }) => (
-                                <>{renderLabel({ children: <>Read loaded messages</> })}</>
-                            )}
-                        </LabeledButton>
+                        />
                     </View>
                     <Text className="text-slate-500 text-xs">
                         {inbox.connected
@@ -204,7 +205,15 @@ function InboxCard({
     const [expanded, setExpanded] = useState(false);
     const palette = notificationPalette(item.priority);
     return (
-        <View>
+        <SectionCard
+            variant="elevated"
+            className="border"
+            style={{
+                padding: 0,
+                backgroundColor: read ? colors.surface.default : colors.status.info,
+                borderColor: read ? colors.border.decorative : colors.action.secondary,
+            }}
+        >
             <TouchableOpacity
                 onPress={() => {
                     setExpanded(!expanded);
@@ -212,52 +221,59 @@ function InboxCard({
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ expanded }}
-                className="rounded-2xl border p-4 gap-2 shadow-dormly-card"
-                style={{
-                    backgroundColor: palette.background,
-                    borderColor: palette.border,
-                }}
+                activeOpacity={0.75}
+                className="min-h-[48px] flex-row items-start gap-dormly-8 p-dormly-card"
             >
-                <View className="flex-row items-start gap-3">
-                    <Text className="flex-1 font-bold text-slate-800">
-                        {item.title}
-                    </Text>
-                    {!read ? (
-                        <View className="w-2.5 h-2.5 mt-1 rounded-full bg-blue-600" />
-                    ) : null}
-                </View>
-                {item.incident ? (
-                    <Text className="text-blue-700 text-xs font-semibold">
-                        {item.incident.code
-                            ? `Incident · ${item.incident.code}`
-                            : 'Incident update'}
-                    </Text>
-                ) : null}
-                <NotificationPriorityBadge priority={item.priority} />
-                <Text
-                    numberOfLines={expanded ? undefined : 3}
-                    className="text-slate-600 leading-5"
+                <View
+                    className="h-10 w-10 shrink-0 items-center justify-center rounded-dormly-control"
+                    style={{ backgroundColor: palette.badge }}
                 >
-                    {item.message}
-                </Text>
-                <Text className="text-slate-400 text-xs">
-                    {new Date(item.createdAt).toLocaleString()}
-                </Text>
+                    <Ionicons name={palette.icon} size={20} color={palette.color} accessible={false} />
+                </View>
+                <View className="min-w-0 flex-1 gap-dormly-8">
+                    <View className="flex-row items-start gap-dormly-4">
+                        {!read ? <View accessible={false} className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-dormly-action-primary" /> : null}
+                        <Text
+                            accessibilityLabel={read ? undefined : `Unread, ${item.title}`}
+                            className="min-w-0 flex-1 text-[14px] leading-[20px] font-bold text-dormly-text-primary"
+                        >
+                            {item.title}
+                        </Text>
+                    </View>
+                    {item.incident ? (
+                        <Text className="text-[12px] leading-4 font-semibold text-dormly-action-on-secondary">
+                            {item.incident.code ? `Incident · ${item.incident.code}` : 'Incident update'}
+                        </Text>
+                    ) : null}
+                    {item.message ? (
+                        <Text numberOfLines={expanded ? undefined : 3} className="text-[13px] leading-[18px] text-dormly-text-secondary">
+                            {item.message}
+                        </Text>
+                    ) : null}
+                    <View className="flex-row flex-wrap items-center gap-dormly-8">
+                        <View className="max-w-full flex-row items-center gap-dormly-4">
+                            <Ionicons name="time-outline" size={14} color={colors.text.secondary} accessible={false} />
+                            <Text className="shrink text-[12px] leading-4 text-dormly-text-secondary">
+                                {new Date(item.createdAt).toLocaleString()}
+                            </Text>
+                        </View>
+                        <NotificationPriorityBadge variant="everyday" priority={item.priority} />
+                    </View>
+                </View>
+                <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.text.secondary} accessible={false} />
             </TouchableOpacity>
             {expanded && onOpenIncident ? (
-                <LabeledButton
-                    colorStyle="outline"
-                    colorFamily="blue"
-                    size="compact"
-                    accessibilityRole="button"
-                    onPress={onOpenIncident}
-                    className="justify-center"
-                >
-                    {({ label: renderLabel }) => (
-                        <>{renderLabel({ children: <>View incident timeline</> })}</>
-                    )}
-                </LabeledButton>
+                <View className="px-dormly-card pb-dormly-8">
+                    <ActionButton
+                        label="View incident timeline"
+                        colorStyle="ghost"
+                        colorFamily="blue"
+                        size="compact"
+                        style={{ alignSelf: 'flex-end' }}
+                        onPress={onOpenIncident}
+                    />
+                </View>
             ) : null}
-        </View>
+        </SectionCard>
     );
 }

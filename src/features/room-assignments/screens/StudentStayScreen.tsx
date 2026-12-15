@@ -11,10 +11,13 @@ import ServicePage, {
 } from '@/features/account/components/ServicePage';
 import { useStudentServiceQuery } from '@/features/account/hooks/useStudentServiceQuery';
 import type { BuildingNode, CurrentRoomAssignment } from '@/features/rooms/room.types';
-import { contractLink, stayLocation, stayStatus } from '@/features/room-assignments/student-stay.utils';
-import { newestFirst, serviceTime } from '@/features/account/student-services.utils';
+import { contractLink, formatStayDateTime, stayLocation, stayStatus } from '@/features/room-assignments/student-stay.utils';
+import { newestFirst } from '@/features/account/student-services.utils';
+import { DormlyColors as colors } from '@/theme/theme';
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { toast } from 'sonner-native';
 
 export default function StudentStayScreen() {
@@ -57,7 +60,7 @@ export default function StudentStayScreen() {
                     retry={() => void locations.refetch()}
                 />
             ) : null}
-            <Text className="text-slate-800 text-lg font-bold">
+            <Text accessibilityRole="header" style={type.section} className="font-semibold text-dormly-text-primary">
                 Current stay
             </Text>
             {current.isLoading ? (
@@ -77,7 +80,7 @@ export default function StudentStayScreen() {
                     message="You can still review your stay history below. Contact management if you expect an active assignment."
                 />
             ) : null}
-            <Text className="text-slate-800 text-lg font-bold">
+            <Text accessibilityRole="header" style={type.section} className="font-semibold text-dormly-text-primary">
                 Other stay records
             </Text>
             {history.isLoading ? (
@@ -117,6 +120,18 @@ function StayCard({
     const room = stayLocation(stay.roomNodeId, nodes);
     const url = contractLink(stay.contractUrl);
     const status = stayStatus(stay);
+    const { width, fontScale } = useWindowDimensions();
+    const stacked = width < 360 || fontScale > 1.3;
+    const badge = status === 'Current'
+        ? { background: colors.status.success, foreground: colors.status.onSuccess }
+        : status === 'Scheduled'
+            ? { background: colors.status.info, foreground: colors.status.onInfo }
+            : { background: colors.status.neutral, foreground: colors.status.onNeutral };
+    const facts = [
+        { label: 'Start', icon: 'calendar-outline', value: formatStayDateTime(stay.startDate) },
+        { label: 'End', icon: 'calendar-clear-outline', value: stay.endDate ? formatStayDateTime(stay.endDate) : 'No end date recorded' },
+        ...(stay.assignedBy ? [{ label: 'Assigned by', icon: 'person-outline', value: stay.assignedBy } as const] : []),
+    ] as const;
     const open = async () => {
         if (!url || opening) return;
         setOpening(true);
@@ -132,83 +147,117 @@ function StayCard({
         }
     };
     return (
-        <View className="bg-white border border-slate-200 rounded-2xl p-4 gap-3 shadow-dormly-card">
-            <View className="flex-row gap-2 items-start">
-                <Text className="text-slate-800 text-lg font-bold flex-1">
-                    {room.room}
-                </Text>
-                <Text
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${status === 'Current' ? 'bg-green-100 text-green-800' : status === 'Scheduled' ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'}`}
-                >
-                    {status}
-                </Text>
+        <View className="gap-dormly-12 rounded-dormly-16 border border-dormly-border-decorative bg-white p-dormly-12 shadow-dormly-card">
+            <View
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                className="absolute inset-0 items-end overflow-hidden rounded-dormly-16"
+            >
+                <Svg width="36%" height={56} viewBox="0 0 140 56" preserveAspectRatio="none">
+                    <Path d="M0 0H140V56C76 56 56 22 0 0Z" fill={colors.action.secondary} opacity={0.65} />
+                </Svg>
             </View>
-            {room.location ? (
-                <Text className="text-slate-600">{room.location}</Text>
-            ) : null}
-            <Text className="text-slate-700">
-                Start: {serviceTime(stay.startDate)}
-            </Text>
-            <Text className="text-slate-700">
-                End:{' '}
-                {stay.endDate
-                    ? serviceTime(stay.endDate)
-                    : 'No end date recorded'}
-            </Text>
-            {stay.assignedBy ? (
-                <Text className="text-slate-600 text-sm">
-                    Assigned by: {stay.assignedBy}
-                </Text>
-            ) : null}
+            <View className={`gap-dormly-8 ${stacked ? 'items-start' : 'flex-row items-center'}`}>
+                <View className={`flex-row items-center gap-dormly-8 ${stacked ? 'w-full' : 'min-w-0 flex-1'}`}>
+                    <StayIcon name="bed-outline" prominent />
+                    <View className="min-w-0 flex-1 items-start gap-dormly-4 border-l border-dormly-border-decorative pl-dormly-8">
+                        <Text accessibilityRole="header" style={type.title} className="font-bold text-dormly-text-primary">
+                            {room.room}
+                        </Text>
+                        {room.location ? (
+                            <Text style={type.caption} className="rounded-[8px] bg-dormly-status-info px-dormly-8 py-dormly-4 font-medium text-dormly-text-secondary">
+                                {room.location}
+                            </Text>
+                        ) : null}
+                    </View>
+                </View>
+                <View className={`shrink flex-row items-center gap-dormly-4 rounded-[8px] px-dormly-8 py-dormly-4 ${stacked ? 'max-w-full' : 'max-w-[40%]'}`} style={{ backgroundColor: badge.background }}>
+                    <View accessible={false} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: badge.foreground }} />
+                    <Text className="shrink font-semibold" style={[type.caption, { color: badge.foreground }]}>
+                        {status}
+                    </Text>
+                </View>
+            </View>
+            <View className="border-t border-dormly-border-decorative pt-dormly-4">
+                {facts.map(({ label, icon, value }, index) => (
+                    <View key={label} className="flex-row items-center gap-dormly-8">
+                        <StayIcon name={icon} />
+                        <View className={`min-h-[40px] min-w-0 flex-1 py-dormly-8 ${index > 0 ? 'border-t border-dormly-border-decorative' : ''} ${stacked ? 'gap-dormly-4' : 'flex-row items-center gap-dormly-8'}`}>
+                            <Text style={type.body} className={`text-dormly-text-secondary ${stacked ? '' : 'w-1/3'}`}>
+                                {label}
+                            </Text>
+                            <Text style={type.body} selectable={label === 'Assigned by'} className={`font-semibold text-dormly-text-primary ${stacked ? '' : 'min-w-0 flex-1'}`}>
+                                {value}
+                            </Text>
+                        </View>
+                    </View>
+                ))}
+            </View>
             {stay.notes ? (
-                <>
-                    <Text className="text-slate-800 font-bold">Notes</Text>
-                    <Text selectable className="text-slate-600 leading-6">
+                <View className="gap-dormly-4">
+                    <Text style={type.section} className="font-semibold text-dormly-text-primary">Notes</Text>
+                    <Text selectable style={type.body} className="text-dormly-text-secondary">
                         {stay.notes}
                     </Text>
-                </>
+                </View>
             ) : null}
-            <Text className="text-slate-800 font-bold">Contract</Text>
-            {url ? (
-                <>
-                    <Text
-                        selectable
-                        className="text-blue-700 text-xs leading-5"
-                    >
-                        {url}
+            <View className="flex-row items-start gap-dormly-8 rounded-dormly-12 bg-dormly-status-info p-dormly-12">
+                <StayIcon name="document-text-outline" prominent />
+                <View className="min-w-0 flex-1 gap-dormly-4 border-l border-dormly-action-secondary pl-dormly-8">
+                    <Text accessibilityRole="header" style={type.section} className="font-semibold text-dormly-text-primary">
+                        Contract
                     </Text>
-                    <LabeledButton
-                        colorStyle="outline"
-                        colorFamily="blue"
-                        size="compact"
-                        accessibilityRole="button"
-                        disabled={opening}
-                        onPress={() => void open()}
-                        className="items-center"
-                    >
-                        {({ label: renderLabel }) => (
-                            <>
-                                {renderLabel({
-                                    children: opening ? 'Opening...' : 'Open contract link',
-                                })}
-                            </>
-                        )}
-                    </LabeledButton>
-                    <Text className="text-slate-500 text-xs">
-                        Opens outside the app. The document provider may require
-                        you to sign in.
-                    </Text>
-                </>
-            ) : (
-                <Text className="text-slate-600 leading-5">
-                    {stay.contractUrl?.trim()
-                        ? 'The stored contract link cannot be opened. Ask management for a valid document link.'
-                        : 'No contract link has been provided for this stay.'}
-                </Text>
-            )}
-            <Text selectable className="text-slate-500 text-xs">
+                    {url ? (
+                        <>
+                            <Text selectable style={type.caption} className="text-dormly-action-primary">
+                                {url}
+                            </Text>
+                            <LabeledButton
+                                colorStyle="ghost"
+                                colorFamily="blue"
+                                size="standard"
+                                accessibilityRole="button"
+                                disabled={opening}
+                                onPress={() => void open()}
+                                style={{ alignSelf: 'flex-start', maxWidth: '100%' }}
+                            >
+                                {({ label }) => label({ children: opening ? 'Opening...' : 'Open contract link' })}
+                            </LabeledButton>
+                            <Text style={type.caption} className="text-dormly-text-secondary">
+                                Opens outside the app. The document provider may require you to sign in.
+                            </Text>
+                        </>
+                    ) : (
+                        <Text style={type.body} className="text-dormly-text-secondary">
+                            {stay.contractUrl?.trim()
+                                ? 'The stored contract link cannot be opened. Ask management for a valid document link.'
+                                : 'No contract link has been provided for this stay.'}
+                        </Text>
+                    )}
+                </View>
+            </View>
+            <Text selectable style={type.caption} className="font-medium text-dormly-text-secondary">
                 Assignment reference: {stay.roomAssignmentId}
             </Text>
         </View>
     );
 }
+
+function StayIcon({ name, prominent = false }: {
+    name: keyof typeof Ionicons.glyphMap;
+    prominent?: boolean;
+}) {
+    return (
+        <View className={`shrink-0 items-center justify-center ${prominent ? 'h-[36px] w-[36px] rounded-dormly-12 bg-dormly-action-secondary' : 'h-[28px] w-[28px] rounded-[8px] bg-dormly-status-info'}`}>
+            <Ionicons name={name} size={prominent ? 22 : 18} color={colors.action.primary} accessible={false} />
+        </View>
+    );
+}
+
+const type = StyleSheet.create({
+    title: { fontSize: 16, lineHeight: 22 },
+    section: { fontSize: 14, lineHeight: 20 },
+    body: { fontSize: 13, lineHeight: 18 },
+    caption: { fontSize: 12, lineHeight: 16 },
+});

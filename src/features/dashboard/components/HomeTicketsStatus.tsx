@@ -166,8 +166,8 @@ export default function HomeTicketsStatus({
                     {counts.awaiting > 0 && (
                         <ActionButton
                             label="Check the completed work"
-                            colorStyle="outline"
-                            colorFamily="amber"
+                            colorStyle="saturated"
+                            colorFamily="blue"
                             size="standard"
                             icon={(color) => (
                                 <Ionicons

@@ -171,6 +171,9 @@ test('ticket detail mounts and pauses polling with the Expo Router focus context
         const Empty = () => null;
         const component = { __esModule: true, default: Empty };
         const { default: Detail } = load('src/features/tickets/screens/StudentTicketDetailScreen.tsx', {
+            '@/components/ui/ActionButton': component,
+            '@/features/tickets/components/TicketDetailSummary': component,
+            '@/features/tickets/components/TicketDetailSections': { DetailAccordion: Empty, DetailTextBlock: Empty },
             '@/features/tickets/ticket.api': { getMyTicket: () => ({}) },
             '@/providers/AuthProvider': { useAuth: () => ({ session: { userId: 'resident' } }) },
             '@/components/forms/KeyboardAwareScrollView': { KeyboardAwareScrollView: Empty },

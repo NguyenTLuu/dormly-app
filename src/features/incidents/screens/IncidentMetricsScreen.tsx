@@ -35,6 +35,7 @@ import {
     type IncidentType,
 } from '@/features/incidents/incident.types';
 import { reportDate, vietnamTimeInput } from '@/features/reports/report-dates.utils';
+import { dateInputError, dateInputFromIso, isoDateInputProps } from '@/utils/date-time-input';
 import { ticketTime } from '@/features/tickets/student-tickets.utils';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -135,18 +136,18 @@ export default function IncidentMetricsScreen({
                         labelStyle={incidentControlText}
                         style={incidentInputStyle}
                         variant="everyday"
-                        label="From date (YYYY-MM-DD)"
-                        value={from}
-                        onChangeText={setFrom}
+                        label="From date"
+                        {...isoDateInputProps(from, setFrom)}
+                        error={dateInputError(dateInputFromIso(from))}
                     />
                     <ManagementInput
                         focusAppearance="border"
                         labelStyle={incidentControlText}
                         style={incidentInputStyle}
                         variant="everyday"
-                        label="Through date (YYYY-MM-DD)"
-                        value={to}
-                        onChangeText={setTo}
+                        label="Through date"
+                        {...isoDateInputProps(to, setTo)}
+                        error={dateInputError(dateInputFromIso(to))}
                     />
                     <Text className="text-[12px] leading-[16px] font-medium text-slate-600">
                         Dates include the full selected days in Vietnam time.

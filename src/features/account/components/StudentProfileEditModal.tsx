@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toast } from 'sonner-native';
 import { birthDateInput } from '@/features/account/student-contact.utils';
+import { dateInputError, formatDateInput } from '@/utils/date-time-input';
 
 export interface StudentProfileForm {
     fullName: string;
@@ -196,9 +197,11 @@ export default function StudentProfileEditModal({
                                 icon="calendar-outline"
                                 value={form.dob}
                                 placeholder="DD/MM/YYYY"
+                                keyboardType="number-pad"
+                                error={dateInputError(form.dob)}
                                 isLast
                                 onChangeText={(dob) =>
-                                    onChange({ ...form, dob })
+                                    onChange({ ...form, dob: formatDateInput(dob) })
                                 }
                             />
                         </View>
@@ -260,10 +263,11 @@ type ProfileInputProps = React.ComponentProps<typeof TextInput> & {
     label: string;
     icon: keyof typeof Ionicons.glyphMap;
     isLast?: boolean;
+    error?: string;
 };
 
 const ProfileInput = React.forwardRef<TextInputInstance, ProfileInputProps>(
-    function ProfileInput({ label, icon, isLast = false, ...props }, ref) {
+    function ProfileInput({ label, icon, isLast = false, error, ...props }, ref) {
         return (
             <View className={isLast ? '' : 'mb-4'}>
                 <Text className="text-[#475569] text-xs font-bold mb-2">
@@ -279,6 +283,7 @@ const ProfileInput = React.forwardRef<TextInputInstance, ProfileInputProps>(
                         className="flex-1 text-[#1E293B] dormly-input-text"
                     />
                 </View>
+                {error ? <Text accessibilityRole="alert" className="mt-1 text-xs text-red-700">{error}</Text> : null}
             </View>
         );
     }

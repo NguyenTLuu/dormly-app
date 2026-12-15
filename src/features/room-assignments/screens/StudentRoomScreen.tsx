@@ -1,4 +1,3 @@
-import { LabeledButton } from '@/components/ui/ActionButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -13,17 +12,52 @@ import {
 import React from 'react';
 import AsyncState from '@/components/feedback/AsyncState';
 import SectionCard from '@/components/ui/SectionCard';
-import { Image } from 'expo-image';
+import { DormlySpacing } from '@/theme/theme';
 
-import { MaterialIcons } from '@expo/vector-icons';
-import Foundation from '@expo/vector-icons/Foundation';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import Octicons from '@expo/vector-icons/Octicons';
+import StudentCurrentRoomCard from '@/features/room-assignments/components/StudentCurrentRoomCard';
 import RoomHistoryItem from '@/features/room-assignments/components/RoomHistoryItem';
 import RoommateItem from '@/features/room-assignments/components/RoommateItem';
 import { useRouter } from 'expo-router';
 import { useStudentRoommates, useStudentRoomOverview } from '@/features/room-assignments/hooks/useStudentRoomOverview';
+
+const roomActionTones = {
+    orange: { border: '#FED7AA', tile: 'bg-orange-100', icon: '#C2410C' },
+    blue: { border: '#DBEAFE', tile: 'bg-blue-100', icon: '#2563EB' },
+};
+
+function RoomActionCard({
+    title, description, icon, tone, onPress,
+}: {
+    title: string;
+    description: string;
+    icon: React.ComponentProps<typeof Ionicons>['name'];
+    tone: keyof typeof roomActionTones;
+    onPress: () => void;
+}) {
+    const colors = roomActionTones[tone];
+    return (
+        <TouchableOpacity
+            accessibilityRole="button"
+            activeOpacity={0.75}
+            onPress={onPress}
+            className="mx-4 mt-4 flex-row items-center rounded-2xl border bg-white p-4 shadow-dormly-card"
+            style={{ borderColor: colors.border }}
+        >
+            <View className={`h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${colors.tile}`}>
+                <Ionicons name={icon} size={23} color={colors.icon} accessible={false} />
+            </View>
+            <View className="ml-3 flex-1">
+                <Text className="font-bold text-slate-800">{title}</Text>
+                <Text className="mt-1 text-xs font-medium text-dormly-text-muted">{description}</Text>
+            </View>
+            <Ionicons name="arrow-forward-circle" size={27} color={colors.icon} accessible={false} />
+        </TouchableOpacity>
+    );
+}
+
 export default function RoomScreen() {
     const router = useRouter();
     const { data: roomOverview, isError, isLoading } = useStudentRoomOverview();
@@ -49,185 +83,33 @@ export default function RoomScreen() {
                         canvasColor="#FFFFFF"
                     />
                 </HeaderChrome>
-                <HeaderScrollView className="bg-white flex-1 relative">
-                    <SectionCard className="mt-2 mx-4">
-                        <View className="flex-row border-b border-gray-100 pb-3">
-                            <View className="h-20 w-20 rounded-full bg-blue-200 items-center justify-center">
-                                <Image
-                                    source={require('@/assets/icons/door-icon.png')}
-                                    style={{ width: '70%', height: '70%' }}
-                                    contentFit="cover"
-                                />
-                            </View>
-                            <View className="flex-row flex-1">
-                                <View className="flex-col ml-3 flex-1">
-                                    <Text className="text-gray-500 font-medium">
-                                        Current Room
-                                    </Text>
-                                    <Text className="font-bold text-xl">
-                                        {roomOverview?.roomName ??
-                                            (isLoading
-                                                ? 'Loading...'
-                                                : isError
-                                                  ? 'Room unavailable'
-                                                  : 'No room assigned')}
-                                    </Text>
-                                    <Text className="text-gray-400 font-medium">
-                                        Floor {roomOverview?.floor ?? '-'}
-                                        <Text className="font-bold">
-                                            {' '}
-                                            ·{' '}
-                                        </Text>{' '}
-                                        Block {roomOverview?.block ?? '-'}
-                                    </Text>
-                                </View>
-                                <LabeledButton
-                                    size="standard"
-                                    layoutClassName="self-center"
-                                    colorStyle="outline"
-                                    colorFamily="blue"
-                                    onPress={() => router.push('/student/requests/contract')}
-                                    className="justify-center items-center flex-row"
-                                >
-                                    {({ label: renderLabel }) => (
-                                        <>
-                                            {renderLabel({
-                                                children: <>Stay &amp; contract</>,
-                                            })}
-                                        </>
-                                    )}
-                                </LabeledButton>
-                            </View>
-                        </View>
-                        <View className="flex-row pt-4">
-                            <View className="flex-row w-1/2 items-center">
-                                <View className="w-14 h-14 justify-center items-center bg-blue-50 rounded-full">
-                                    <MaterialIcons
-                                        name="groups"
-                                        size={26}
-                                        color="#2365E7"
-                                    />
-                                </View>
-                                <View className="ml-3">
-                                    <Text className="text-[#64748B] font-medium text-sm mb-0.5">
-                                        Occupancy
-                                    </Text>
+                <HeaderScrollView
+                    className="bg-white flex-1 relative"
+                    contentContainerStyle={{ paddingBottom: DormlySpacing[24] }}
+                >
+                    <StudentCurrentRoomCard
+                        room={roomOverview}
+                        occupancy={occupancy}
+                        loading={isLoading}
+                        error={isError}
+                        onOpenStay={() => router.push('/student/requests/contract')}
+                    />
 
-                                    <Text className="text-xl">
-                                        <Text className="text-blue-600 font-bold">
-                                            {occupancy ?? '-'}
-                                        </Text>
-                                        <Text className="text-gray-400 font-medium">
-                                            {' '}
-                                            /{' '}
-                                        </Text>
-                                        <Text className="text-[#475569] font-bold">
-                                            {capacity ?? '-'}
-                                        </Text>
-                                    </Text>
-                                </View>
-                            </View>
-                            <View className="flex-row w-1/2 items-center">
-                                <View className="w-14 h-14 justify-center items-center bg-green-50 rounded-full">
-                                    <Foundation
-                                        name="dollar"
-                                        size={30}
-                                        color="#5F9648"
-                                    />
-                                </View>
-                                <View className="ml-3">
-                                    <Text className="text-[#64748B] font-medium text-sm mb-0.5">
-                                        Billing
-                                    </Text>
-                                    <LabeledButton
-                                        colorStyle="outline"
-                                        colorFamily="blue"
-                                        size="standard"
-                                        accessibilityRole="button"
-                                        onPress={() =>
-                                            router.push('/student/services/invoices')
-                                        }
-                                    >
-                                        {({ label: renderLabel }) => (
-                                            <>{renderLabel({ children: <>My invoices</> })}</>
-                                        )}
-                                    </LabeledButton>
-                                </View>
-                            </View>
-                        </View>
-                    </SectionCard>
+                    <RoomActionCard
+                        title="Create issue ticket"
+                        description="Select a category and send details to dormitory management."
+                        icon="construct-outline"
+                        tone="orange"
+                        onPress={() => router.push('/student/requests/issue')}
+                    />
 
-                    <SectionCard className="mx-4 mt-4">
-                        <View className="flex-row items-center">
-                            <View className="rounded-xl w-10 h-10 bg-orange-100 justify-center items-center">
-                                <Ionicons
-                                    name="construct-outline"
-                                    size={20}
-                                    color="#EA580C"
-                                />
-                            </View>
-                            <View className="ml-3 flex-1">
-                                <Text className="font-bold text-[#1E293B]">
-                                    Create issue ticket
-                                </Text>
-                                <Text className="text-[#64748B] text-xs font-medium mt-0.5">
-                                    Select a category and send details to
-                                    dormitory management.
-                                </Text>
-                            </View>
-                        </View>
-                        <LabeledButton
-                            size="standard"
-                            layoutClassName="mt-4"
-                            colorStyle="outline"
-                            colorFamily="amber"
-                            onPress={() => router.push('/student/requests/issue')}
-                            className="flex-row items-center justify-center"
-                        >
-                            {({ label: renderLabel, icon: renderIcon }) => (
-                                <>
-                                    {renderLabel({ children: <>Choose ticket category</> })}
-                                    {renderIcon((color) => (
-                                        <Ionicons
-                                            name="arrow-forward"
-                                            size={17}
-                                            color={color}
-                                            style={{ marginLeft: 8 }}
-                                        />
-                                    ))}
-                                </>
-                            )}
-                        </LabeledButton>
-                    </SectionCard>
-
-                    <TouchableOpacity
-                        activeOpacity={0.75}
-                        onPress={() =>
-                            router.push('/student/requests/transfers')
-                        }
-                        className="mx-4 mt-4 bg-white rounded-2xl p-4 border border-blue-100 flex-row items-center shadow-dormly-card"
-                    >
-                        <View className="rounded-2xl w-12 h-12 bg-blue-100 justify-center items-center">
-                            <Ionicons
-                                name="swap-horizontal"
-                                size={23}
-                                color="#2563EB"
-                            />
-                        </View>
-                        <View className="ml-3 flex-1">
-                            <Text className="font-bold text-[#1E293B]">
-                                My transfer requests
-                            </Text>
-                            <Text className="text-[#64748B] text-xs font-medium mt-1">
-                                Track requests or submit a new room change.
-                            </Text>
-                        </View>
-                        <Ionicons
-                            name="arrow-forward-circle"
-                            size={27}
-                            color="#2563EB"
-                        />
-                    </TouchableOpacity>
+                    <RoomActionCard
+                        title="My transfer requests"
+                        description="Track requests or submit a new room change."
+                        icon="swap-horizontal"
+                        tone="blue"
+                        onPress={() => router.push('/student/requests/transfers')}
+                    />
 
                     <SectionCard className="mx-4 mt-4">
                         <View className="flex-row items-center">

@@ -3,7 +3,7 @@ const loadQueryKeyModule = require('./helpers/query-key-modules.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { newestFirst } = require('../src/features/account/student-services.utils.ts');
-const { invoiceStatus, invoiceTotal } = require('../src/features/invoices/invoice-billing.utils.ts');
+const { invoiceStatus, invoiceTotal, roomBillingTotal } = require('../src/features/invoices/invoice-billing.utils.ts');
 const { studentProfileDraft, studentProfileInput } = require('../src/features/account/student-profile-form.utils.ts');
 const { parseNotificationPriority } = require('../src/features/notifications/app-notifications.utils.ts');
 const fs = require('node:fs');
@@ -22,6 +22,19 @@ test('invoice status derives overdue only for unpaid records with an elapsed due
 test('outstanding balance excludes paid invoices and handles JSON decimal strings', () => {
     assert.equal(invoiceTotal([{ status: 'PAID', amount: 300 }, { status: 'UNPAID', amount: '800000.00' }, { status: 'OVERDUE', amount: 50000 }]), 850000);
     assert.equal(invoiceTotal([]), 0);
+});
+
+test('room billing totals all charges for the current assignment and billing month', () => {
+    const invoices = [
+        { roomAssignmentId: 'active', month: '2026-12', amount: '200000.00', status: 'PAID' },
+        { roomAssignmentId: 'active', month: '2026-12', amount: 50000, status: 'UNPAID' },
+        { roomAssignmentId: 'active', month: '2026-11', amount: 90000 },
+        { roomAssignmentId: 'previous', month: '2026-12', amount: 110000 },
+        { roomAssignmentId: 'active', month: '2027-01', amount: 0 },
+    ];
+    assert.equal(roomBillingTotal(invoices, 'active', '2026-12'), 250000);
+    assert.equal(roomBillingTotal(invoices, 'active', '2027-01'), 0);
+    assert.equal(roomBillingTotal(invoices, 'active', '2027-02'), null);
 });
 
 test('announcements normalize real priority and sort dates without mutating missing values', () => {

@@ -21,7 +21,72 @@ function load(file, mocks) {
     return exports;
 }
 const dates = require('../src/features/reports/report-dates.utils.ts');
-const utils = load('src/features/incidents/incidents.utils.ts', { '@/features/reports/report-dates.utils': dates });
+const dateInputs = require('../src/utils/date-time-input.ts');
+const utils = load('src/features/incidents/incidents.utils.ts', {
+    '@/features/reports/report-dates.utils': dates,
+    '@/utils/date-time-input': dateInputs,
+});
+
+test('publish input validation reports all fields and preserves the backend date and length boundaries', () => {
+    const now = Date.parse('2026-12-05T17:00:00Z');
+    const invalid = utils.validateIncidentPublishInputs({
+        detected: { date: '06/12/2026', time: '00:01' },
+        message: ' short ',
+        due: { date: '06/12/2026', time: '00:00' },
+        estimate: { date: '30/02/2026', time: '08:00' },
+        workaround: 'w'.repeat(2001),
+    }, now);
+    assert.equal(invalid.details, null);
+    assert.match(invalid.errors.detected.time, /future/);
+    assert.match(invalid.errors.message, /10–4000/);
+    assert.match(invalid.errors.due.time, /future/);
+    assert.match(invalid.errors.estimate.date, /valid calendar date/);
+    assert.match(invalid.errors.workaround, /2000/);
+
+    const inputs = {
+        detected: { date: '06/12/2026', time: '00:00' },
+        message: '  Water supply outage  ',
+        due: { date: '06/12/2026', time: '01:00' },
+        estimate: { date: '06/12/2026', time: '00:30' },
+        workaround: ' ',
+    };
+    const valid = utils.validateIncidentPublishInputs(inputs, now);
+    assert.deepEqual(valid.errors, {});
+    assert.deepEqual(valid.details, {
+        detectedAt: '2026-12-05T17:00:00.000Z',
+        message: 'Water supply outage',
+        nextUpdateDueAt: '2026-12-05T18:00:00.000Z',
+        estimatedRestoreAt: '2026-12-05T17:30:00.000Z',
+        workaround: null,
+    });
+    const empty = { date: '', time: '' };
+    const blank = utils.validateIncidentPublishInputs({ ...inputs, detected: empty, due: empty, estimate: empty }, now);
+    assert.deepEqual(Object.keys(blank.errors), ['detected', 'due']);
+    const noEstimate = utils.validateIncidentPublishInputs({ ...inputs, estimate: empty }, now);
+    assert.equal(noEstimate.details.estimatedRestoreAt, null);
+});
+
+test('incident date and time masks preserve numeric order, calendar dates and 24-hour limits', () => {
+    assert.equal(dateInputs.formatDateInput('14122026'), '14/12/2026');
+    assert.equal(dateInputs.formatDateInput('14/1'), '14/1');
+    assert.equal(dateInputs.formatTimeInput('0930'), '09:30');
+    assert.equal(dateInputs.formatTimeInput('09:'), '09');
+    for (const partial of ['1', '14', '14/1', '14/12', '14/12/2', '14/12/2026']) {
+        assert.equal(dateInputs.dateInputFromIso(dateInputs.dateInputToIso(partial)), partial);
+    }
+    assert.equal(dateInputs.joinDateTimeInput('14/12/2026', ''), '2026-12-14');
+    assert.equal(dateInputs.joinDateTimeInput('', '09:30'), 'T09:30');
+    assert.equal(dateInputs.monthInputFromIso(dateInputs.monthInputToIso('122026')), '12/2026');
+    assert.equal(dateInputs.monthInputToIso('12/2026'), '2026-12');
+    assert.equal(utils.validateIncidentDateTime({ date: '29/02/2028', time: '23:59' }, true).value,
+        '2028-02-29T16:59:00.000Z');
+    for (const date of ['29/02/2026', '31/04/2026', '00/12/2026', '15/13/2026']) {
+        assert.match(utils.validateIncidentDateTime({ date, time: '12:00' }, true).errors.date, /calendar/);
+    }
+    assert.match(utils.validateIncidentDateTime({ date: '14/12/2026', time: '24:00' }, true).errors.time, /23:59/);
+    assert.match(utils.validateIncidentDateTime({ date: '14/12/2026', time: '12:60' }, true).errors.time, /23:59/);
+    assert.match(utils.validateIncidentDateTime({ date: '', time: '12:00' }, false).errors.date, /DD\/MM\/YYYY/);
+});
 
 test('Vietnam full-day windows include the selected through date and validate impossible dates', () => {
     assert.equal(dates.reportDate('2026-12-05'), '2026-12-04T17:00:00.000Z');

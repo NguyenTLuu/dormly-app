@@ -20,7 +20,7 @@ export function ticketVersion(ticket: TicketWorkflowState) {
 }
 export function deadlineInput(value: string) {
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))
-        throw new Error('Use YYYY-MM-DDTHH:mm in your local time.');
+        throw new Error('Enter both date (DD/MM/YYYY) and time (HH:mm) in your local time.');
     const date = new Date(value);
     if (
         !Number.isFinite(date.getTime()) ||

@@ -1,6 +1,7 @@
 import { roomAssignmentKeys } from '@/features/room-assignments/room-assignments.keys';
 import { transferKeys } from '@/features/transfers/transfers.keys';
 import { LabeledButton } from '@/components/ui/ActionButton';
+import DomainStatusBadge from '@/components/data-display/DomainStatusBadge';
 import { getMyTransfer } from '@/features/transfers/transfer.api';
 import { getStayLocations } from '@/features/room-assignments/student-stay.api';
 import { useAuth } from '@/providers/AuthProvider';
@@ -12,9 +13,11 @@ import { useStudentServiceQuery } from '@/features/account/hooks/useStudentServi
 import { serviceTime } from '@/features/account/student-services.utils';
 import { stayLocation } from '@/features/room-assignments/student-stay.utils';
 import { transferExecutionLabel } from '@/features/transfers/transfer-review.utils';
+import { ReviewCard, ReviewFact, ReviewHeading } from '@/features/transfers/components/TransferReviewPresentation';
+import { DormlyTypography } from '@/theme/theme';
+import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
-import { TransferBadge } from './MyTransfersScreen';
 
 export default function StudentTransferDetailScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,6 +38,9 @@ export default function StudentTransferDetailScreen() {
     const room = item?.fromRoomId
         ? stayLocation(item.fromRoomId, locations.data ?? [])
         : null;
+    const originLabel = room
+        ? [room.location, room.room].filter(Boolean).join(' / ')
+        : 'Not recorded';
     return (
         <ServicePage
             title="Transfer request"
@@ -61,91 +67,95 @@ export default function StudentTransferDetailScreen() {
                 />
             ) : null}
             {item ? (
-                <View className="bg-white border border-slate-200 rounded-2xl p-4 gap-4 shadow-dormly-card">
-                    <TransferBadge status={item.status} />
-                    <Text className="text-slate-800 text-lg font-bold">
-                        Your reason
-                    </Text>
-                    <Text selectable className="text-slate-700 leading-6">
-                        {item.reason}
-                    </Text>
-                    <Text className="text-slate-600">
-                        Submitted: {serviceTime(item.createdAt)}
-                    </Text>
-                    <Text className="text-slate-600">
-                        Origin room: {room?.room || 'Not recorded'}
-                    </Text>
-                    {room?.location ? (
-                        <Text className="text-slate-600">{room.location}</Text>
-                    ) : null}
-                    {locations.isError ? (
-                        <Text className="text-slate-500 text-xs">
-                            Room names are unavailable. Request details are
-                            still shown.
+                <>
+                    <ReviewCard>
+                        <View className="flex-row flex-wrap justify-between gap-dormly-8">
+                            <View className="min-w-[160px] flex-1">
+                                <ReviewHeading icon="swap-horizontal-outline" title="Room transfer request" />
+                            </View>
+                            <DomainStatusBadge domain="transfer" value={item.status} />
+                        </View>
+                        <View className="gap-dormly-8 border-t border-dormly-border-decorative pt-dormly-8">
+                            <ReviewFact icon="business-outline" label="From room" value={originLabel} emphasized />
+                            <ReviewFact icon="calendar-outline" label="Requested" value={serviceTime(item.createdAt)} emphasized />
+                        </View>
+                        {locations.isError ? (
+                            <Text style={DormlyTypography.caption} className="text-dormly-text-secondary">
+                                Room names are unavailable. Request details are still shown.
+                            </Text>
+                        ) : null}
+                        <Text selectable style={DormlyTypography.caption} className="text-dormly-text-secondary">
+                            Reference: {item.id}
                         </Text>
-                    ) : null}
-                    {item.status === 'PENDING' ? (
-                        <FeatureInfo>
-                            Management has not completed review of this request.
-                        </FeatureInfo>
-                    ) : (
-                        <>
-                            <Text className="text-slate-800 font-bold">
-                                Review result
-                            </Text>
-                            <Text className="text-slate-600">
-                                Reviewed: {serviceTime(item.reviewedAt)}
-                            </Text>
-                            <Text className="text-slate-600">
-                                Reviewed by: {item.reviewedBy || 'Not recorded'}
-                            </Text>
-                            <Text
-                                selectable
-                                className="text-slate-700 leading-6"
-                            >
-                                {item.reviewNote || 'No review note provided.'}
-                            </Text>
-                            {execution ? (
-                                <>
-                                    <FeatureInfo>{execution}</FeatureInfo>
-                                    {item.toRoomId ? (
-                                        <Text className="text-slate-600">
-                                            Destination: {destination
-                                                ? [destination.location, destination.room].filter(Boolean).join(' / ')
-                                                : 'Room name unavailable'}
-                                        </Text>
-                                    ) : null}
-                                    {item.executedAt ? (
-                                        <Text className="text-slate-600">
-                                            Last attempt: {serviceTime(item.executedAt)}
-                                        </Text>
-                                    ) : null}
-                                    {item.executionStatus === 'FAILED' && item.failureReason ? (
-                                        <Text selectable className="text-slate-700">
-                                            {item.failureReason}
-                                        </Text>
-                                    ) : null}
-                                </>
-                            ) : null}
-                        </>
-                    )}
-                    <Text selectable className="text-slate-500 text-xs">
-                        Reference: {item.id}
-                    </Text>
-                </View>
+                    </ReviewCard>
+                    <ReviewCard>
+                        <ReviewHeading icon="chatbubble-outline" title="Your reason" />
+                        <TransferNote>{item.reason || 'No reason provided'}</TransferNote>
+                    </ReviewCard>
+                    <ReviewCard>
+                        <ReviewHeading icon="checkmark-done-outline" title="Review outcome" />
+                        {item.status === 'PENDING' ? (
+                            <FeatureInfo>
+                                Management has not completed review of this request.
+                            </FeatureInfo>
+                        ) : (
+                            <>
+                                <ReviewFact icon="calendar-outline" label="Reviewed" value={serviceTime(item.reviewedAt)} />
+                                <ReviewFact icon="person-outline" label="Reviewed by" value={item.reviewedBy || 'Not recorded'} />
+                                <TransferNote>{item.reviewNote || 'No review note provided.'}</TransferNote>
+                                {execution ? (
+                                    <>
+                                        <ReviewFact icon="swap-horizontal-outline" label="Room transfer" value={execution} />
+                                        {item.toRoomId ? (
+                                            <ReviewFact
+                                                icon="bed-outline"
+                                                label="Destination"
+                                                emphasized
+                                                value={destination
+                                                    ? [destination.location, destination.room].filter(Boolean).join(' / ')
+                                                    : 'Room name unavailable'}
+                                            />
+                                        ) : null}
+                                        {item.executedAt ? (
+                                            <ReviewFact icon="time-outline" label="Last attempt" value={serviceTime(item.executedAt)} />
+                                        ) : null}
+                                        {item.executionStatus === 'FAILED' && item.failureReason ? (
+                                            <TransferNote>{item.failureReason}</TransferNote>
+                                        ) : null}
+                                    </>
+                                ) : null}
+                            </>
+                        )}
+                    </ReviewCard>
+                </>
             ) : null}
             <LabeledButton
-                colorStyle="outline"
+                colorStyle="primary"
                 colorFamily="blue"
-                size="compact"
+                size="form"
                 accessibilityRole="button"
+                accessibilityLabel="View current room"
                 onPress={() => router.push('/student/room')}
-                className="items-center"
+                layoutClassName="self-end"
+                className="flex-row items-center gap-dormly-8"
             >
-                {({ label: renderLabel }) => (
-                    <>{renderLabel({ children: <>View current room</> })}</>
+                {({ label, icon }) => (
+                    <>
+                        {label({ children: 'View current room' })}
+                        {icon((color) => <Ionicons name="arrow-forward-outline" size={18} color={color} />)}
+                    </>
                 )}
             </LabeledButton>
         </ServicePage>
+    );
+}
+
+function TransferNote({ children }: { children: string }) {
+    return (
+        <View className="rounded-dormly-control bg-dormly-surface-subtle p-[10px]">
+            <Text selectable style={DormlyTypography.supporting} className="text-dormly-text-secondary">
+                {children}
+            </Text>
+        </View>
     );
 }

@@ -217,6 +217,7 @@ export default function TransferReviewScreen() {
                                     <ReviewFact
                                         icon="business-outline"
                                         label="From room"
+                                        emphasized
                                         value={
                                             fromRoom
                                                 ? nodePath(fromRoom, data)
@@ -227,6 +228,7 @@ export default function TransferReviewScreen() {
                                     <ReviewFact
                                         icon="location-outline"
                                         label="Current room"
+                                        emphasized
                                         value={
                                             currentRoom
                                                 ? nodePath(currentRoom, data)
@@ -236,16 +238,26 @@ export default function TransferReviewScreen() {
                                     <ReviewFact
                                         icon="calendar-outline"
                                         label="Requested"
+                                        emphasized
                                         value={formatDate(request.createdAt)}
                                     />
                                 </View>
                             </ReviewCard>
-                            <DetailTextBlock
-                                title="Resident reason"
-                                icon="chatbubble-outline"
-                                text={request.reason || 'No reason provided'}
-                                style={{ marginBottom: 0 }}
-                            />
+                            <ReviewCard>
+                                <ReviewHeading
+                                    title="Resident reason"
+                                    icon="chatbubble-outline"
+                                />
+                                <View className="rounded-dormly-control bg-dormly-surface-subtle p-[10px]">
+                                    <Text
+                                        selectable
+                                        style={DormlyTypography.supporting}
+                                        className="text-dormly-text-secondary"
+                                    >
+                                        {request.reason || 'No reason provided'}
+                                    </Text>
+                                </View>
+                            </ReviewCard>
                             {request.status === 'PENDING' ? (
                                 <ReviewCard>
                                     <ReviewHeading
@@ -393,6 +405,7 @@ export default function TransferReviewScreen() {
                                             <ReviewFact
                                                 icon="bed-outline"
                                                 label="Destination"
+                                                emphasized
                                                 value={
                                                     destination
                                                         ? nodePath(

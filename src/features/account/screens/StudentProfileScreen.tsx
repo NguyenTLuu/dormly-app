@@ -1,5 +1,6 @@
 import { accountKeys } from '@/features/account/account.keys';
 import { LabeledButton } from '@/components/ui/ActionButton';
+import LogoutButton from '@/features/account/components/LogoutButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -122,7 +123,7 @@ export default function ProfileScreen() {
                         canvasColor="#FFFFFF"
                     />
                 </HeaderChrome>
-                <HeaderScrollView className="bg-white flex-1 relative">
+                <HeaderScrollView className="bg-white flex-1 relative" keyboardShouldPersistTaps="handled">
                     <View className="mx-4 p-4 bg-white mt-2 border-gray-900 flex-row items-center rounded-2xl shadow-dormly-card">
                         <View className="w-28 h-28 rounded-full items-center justify-center relative">
                             <Image
@@ -306,6 +307,7 @@ export default function ProfileScreen() {
                         <View className="px-2">
                             <ActionRow
                                 label="My tickets"
+                                chevronColor="black"
                                 onPress={() =>
                                     router.push(
                                         '/student/requests/tickets'
@@ -315,12 +317,13 @@ export default function ProfileScreen() {
                                 <MaterialCommunityIcons
                                     name="ticket-outline"
                                     size={20}
-                                    color="#2563EB"
+                                    color="black"
                                     style={{ marginRight: 10 }}
                                 />
                             </ActionRow>
                             <ActionRow
                                 label="My transfers"
+                                chevronColor="black"
                                 onPress={() =>
                                     router.push(
                                         '/student/requests/transfers'
@@ -330,11 +333,12 @@ export default function ProfileScreen() {
                                 <MaterialCommunityIcons
                                     name="swap-horizontal"
                                     size={20}
-                                    color="#2563EB"
+                                    color="black"
                                 />
                             </ActionRow>
                             <ActionRow
                                 label="Stay & contract"
+                                chevronColor="black"
                                 onPress={() =>
                                     router.push(
                                         '/student/requests/contract'
@@ -344,11 +348,12 @@ export default function ProfileScreen() {
                                 <MaterialCommunityIcons
                                     name="file-document-outline"
                                     size={20}
-                                    color="#2563EB"
+                                    color="black"
                                 />
                             </ActionRow>
                             <ActionRow
                                 label="My invoices"
+                                chevronColor="black"
                                 onPress={() =>
                                     router.push('/student/services/invoices')
                                 }
@@ -356,11 +361,12 @@ export default function ProfileScreen() {
                                 <MaterialCommunityIcons
                                     name="receipt"
                                     size={20}
-                                    color="#2563EB"
+                                    color="black"
                                 />
                             </ActionRow>
                             <ActionRow
                                 label="Noticeboard"
+                                chevronColor="black"
                                 onPress={() =>
                                     router.push(
                                         '/student/services/announcements'
@@ -370,11 +376,12 @@ export default function ProfileScreen() {
                                 <MaterialCommunityIcons
                                     name="bullhorn-outline"
                                     size={20}
-                                    color="#2563EB"
+                                    color="black"
                                 />
                             </ActionRow>
                             <ActionRow
                                 label="Student profile & preferences"
+                                chevronColor="black"
                                 onPress={() =>
                                     router.push(
                                         '/student/account/academic'
@@ -384,11 +391,13 @@ export default function ProfileScreen() {
                                 <MaterialCommunityIcons
                                     name="account-edit-outline"
                                     size={20}
-                                    color="#2563EB"
+                                    color="black"
                                 />
                             </ActionRow>
                             <ActionRow
                                 label="Change Password"
+                                chevronColor="black"
+                                isLast
                                 onPress={() =>
                                     router.push(
                                         '/student/account/change-password'
@@ -402,49 +411,20 @@ export default function ProfileScreen() {
                                     style={{ marginRight: 10 }}
                                 />
                             </ActionRow>
-                            <LabeledButton
-                                size="standard"
-                                colorStyle="saturated"
-                                colorFamily="red"
-                                className="flex-row items-center"
-                                onPress={() => void signOut()}
-                            >
-                                {({ label: renderLabel, icon: renderIcon }) => (
-                                    <>
-                                        <View className="w-8 items-start justify-center">
-                                            {renderIcon((color) => (
-                                                <MaterialCommunityIcons
-                                                    name="logout"
-                                                    size={20}
-                                                    color={color}
-                                                />
-                                            ))}
-                                        </View>
-                                        {renderLabel({
-                                            className: 'flex-1',
-                                            children: <>Log out</>,
-                                        })}
-                                        {renderIcon((color) => (
-                                            <Entypo
-                                                name="chevron-right"
-                                                size={20}
-                                                color={color}
-                                            />
-                                        ))}
-                                    </>
-                                )}
-                            </LabeledButton>
                         </View>
                     </SectionCard>
-                    <StudentProfileEditModal
-                        visible={isEditModalVisible}
-                        form={isEditModalVisible ? editForm : profileData}
-                        onChange={setEditForm}
-                        onClose={() => setEditModalVisible(false)}
-                        onSave={() => updateProfile.mutate()}
-                        pending={updateProfile.isPending}
-                    />
+                    <View className="px-4 pt-4 pb-8">
+                        <LogoutButton onSignOut={signOut} />
+                    </View>
                 </HeaderScrollView>
+                <StudentProfileEditModal
+                    visible={isEditModalVisible}
+                    form={isEditModalVisible ? editForm : profileData}
+                    onChange={setEditForm}
+                    onClose={() => setEditModalVisible(false)}
+                    onSave={() => updateProfile.mutate()}
+                    pending={updateProfile.isPending}
+                />
             </>
         </ScrollHeaderScope>
     );

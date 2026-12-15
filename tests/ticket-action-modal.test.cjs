@@ -47,6 +47,7 @@ function harness(
             Text: 'Text',
             TouchableOpacity: 'Button',
             Image: 'Image',
+            useWindowDimensions: () => ({ width: 390, fontScale: 1 }),
         },
     };
     const module = { exports: {} };
@@ -62,6 +63,9 @@ function harness(
         exports: module.exports,
         require(name) {
             if (name === 'react/jsx-runtime') return require(name);
+            if (name === '@/utils/date-time-input') return require('../src/utils/date-time-input.ts');
+            if (name === '@/components/forms/DateTimeFields')
+                return { __esModule: true, default: harness('src/components/forms/DateTimeFields.tsx').default };
             assert.ok(name in mocks, name);
             return mocks[name];
         },
@@ -78,7 +82,9 @@ function harness(
 }
 const nodes = (node) =>
     React.isValidElement(node)
-        ? [node, ...React.Children.toArray(node.props.children).flatMap(nodes)]
+        ? node.type?.name === 'DateTimeFields'
+            ? nodes(node.type(node.props))
+            : [node, ...React.Children.toArray(node.props.children).flatMap(nodes)]
         : [];
 const text = (node) =>
     typeof node === 'string' || typeof node === 'number'
@@ -344,7 +350,7 @@ test('SLA split fields keep empty deadlines untouched and produce the original v
     tree = response();
     nodes(tree)
         .find((n) => n.props.label === 'Date')
-        .props.onChangeText('2099-12-01');
+        .props.onChangeText('01122099');
     assert.equal(responseValue, '2099-12-01T09:30');
     assert.equal(
         policy.deadlineInput(responseValue),
@@ -387,7 +393,7 @@ test('SLA fields expose unique accessible labels and preserve partial values whi
         new Set(fields.map((n) => n.props.accessibilityLabel)).size,
         4
     );
-    assert.ok(fields.every((n) => n.props.editable === false));
-    assert.equal(fields[0].props.value, '2099-12-01');
+    assert.ok(fields.every((n) => n.props.disabled === true));
+    assert.equal(fields[0].props.value, '01/12/2099');
     assert.equal(fields[1].props.value, '');
 });

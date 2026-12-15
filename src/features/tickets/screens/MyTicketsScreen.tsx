@@ -17,13 +17,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-    RefreshControl,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
-import TicketBadge from '@/features/tickets/components/TicketBadge';
+import { RefreshControl, Text, TouchableOpacity, View } from 'react-native';
+import SectionCard from '@/components/ui/SectionCard';
+import TicketCardContent from '@/features/tickets/components/TicketCardContent';
+import { DormlyColors as colors } from '@/theme/theme';
 import TicketFeedback from '@/features/tickets/components/TicketFeedback';
 
 export default function MyTicketsScreen() {
@@ -81,15 +78,23 @@ export default function MyTicketsScreen() {
                                 colorFamily="blue"
                                 size="form"
                                 accessibilityRole="button"
-                                onPress={() => router.push('/student/requests/issue')}
+                                onPress={() =>
+                                    router.push('/student/requests/issue')
+                                }
                                 className="flex-row items-center justify-center gap-2"
                             >
                                 {({ label: renderLabel, icon: renderIcon }) => (
                                     <>
                                         {renderIcon((color) => (
-                                            <Ionicons name="add" color={color} size={22} />
+                                            <Ionicons
+                                                name="add"
+                                                color={color}
+                                                size={22}
+                                            />
                                         ))}
-                                        {renderLabel({ children: <>Create ticket</> })}
+                                        {renderLabel({
+                                            children: <>Create ticket</>,
+                                        })}
                                     </>
                                 )}
                             </LabeledButton>
@@ -103,7 +108,6 @@ export default function MyTicketsScreen() {
                                 placeholderTextColor="#64748B"
                                 value={search}
                                 onChangeText={setSearch}
-
                             />
                             <ScrollHeaderFilters>
                                 <ScrollView
@@ -166,47 +170,61 @@ export default function MyTicketsScreen() {
                         )
                     }
                     renderItem={({ item }) => (
-                        <TouchableOpacity
-                            accessibilityRole="button"
-                            onPress={() =>
-                                router.push({
-                                    pathname:
-                                        '/student/requests/tickets/[id]',
-                                    params: { id: item.id },
-                                })
-                            }
-                            className="bg-white border border-slate-200 rounded-2xl p-4 gap-2 shadow-dormly-card"
-                        >
-                            <View className="flex-row items-center gap-2">
-                                <Text className="text-blue-700 text-xs font-bold flex-1">
-                                    {item.code}
-                                </Text>
-                                <Ionicons
-                                    name="chevron-forward"
-                                    size={18}
-                                    color="#64748B"
-                                />
-                            </View>
-                            <Text
-                                className="text-slate-800 text-base font-bold"
-                                numberOfLines={2}
+                        <SectionCard variant="grouped" style={{ padding: 0 }}>
+                            <TouchableOpacity
+                                accessibilityRole="button"
+                                onPress={() =>
+                                    router.push({
+                                        pathname:
+                                            '/student/requests/tickets/[id]',
+                                        params: { id: item.id },
+                                    })
+                                }
+                                className="min-h-[48px] gap-dormly-8 overflow-hidden rounded-dormly-card border border-dormly-border-decorative p-dormly-16"
                             >
-                                {item.title}
-                            </Text>
-                            <View className="flex-row flex-wrap gap-2">
-                                <TicketBadge value={item.status} />
-                                <TicketBadge value={item.priority} />
-                            </View>
-                            <Text className="text-slate-600 text-xs">
-                                {ticketLabel(item.category)} ·{' '}
-                                {ticketTime(item.createdAt)}
-                            </Text>
-                            {item.dueDate ? (
-                                <Text className="text-slate-600 text-xs">
-                                    Due: {item.dueDate}
-                                </Text>
-                            ) : null}
-                        </TouchableOpacity>
+                                <TicketCardContent
+                                    item={item}
+                                    categoryLabel={ticketLabel(item.category)}
+                                >
+                                    <View className="max-w-full flex-row items-center gap-dormly-4">
+                                        <Ionicons
+                                            name="calendar-outline"
+                                            size={14}
+                                            color={colors.text.secondary}
+                                            accessible={false}
+                                        />
+                                        <Text
+                                            className="shrink text-dormly-text-secondary"
+                                            style={{
+                                                fontSize: 12,
+                                                lineHeight: 16,
+                                            }}
+                                        >
+                                            {ticketTime(item.createdAt)}
+                                        </Text>
+                                    </View>
+                                    {item.dueDate ? (
+                                        <View className="max-w-full flex-row items-center gap-dormly-4">
+                                            <Ionicons
+                                                name="alarm-outline"
+                                                size={14}
+                                                color={colors.text.secondary}
+                                                accessible={false}
+                                            />
+                                            <Text
+                                                className="shrink text-dormly-text-secondary"
+                                                style={{
+                                                    fontSize: 12,
+                                                    lineHeight: 16,
+                                                }}
+                                            >
+                                                Due: {item.dueDate}
+                                            </Text>
+                                        </View>
+                                    ) : null}
+                                </TicketCardContent>
+                            </TouchableOpacity>
+                        </SectionCard>
                     )}
                 />
             </View>
