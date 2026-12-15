@@ -54,9 +54,10 @@ app-example
 /ios
 /android
 
-# Keep reports, working notes, and agent Markdown local.
+# Keep reports, working notes, and generated Markdown local.
 *.md
 !README.md
+!/AGENTS.md
 /.docs-archive/
 
 # Dormly architecture, UI standards, and feature requirements
