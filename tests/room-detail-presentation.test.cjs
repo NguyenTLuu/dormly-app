@@ -219,6 +219,7 @@ function harness() {
         },
         '@/features/buildings/components/BuildingNodeEditor': 'NodeEditor',
         '@/features/room-assignments/components/RoomAssignmentEditor': 'AssignmentEditor',
+        '@/components/forms/DateTimeFields': 'DateTimeFields',
         '@/components/forms/ManagementFormControls': {
             ManagementButton: 'ManagementButton',
             ManagementChoice: 'ManagementChoice',

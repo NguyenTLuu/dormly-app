@@ -1,5 +1,6 @@
 import { accountKeys } from '@/features/account/account.keys';
 import { LabeledButton } from '@/components/ui/ActionButton';
+import DomainStatusBadge from '@/components/data-display/DomainStatusBadge';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
@@ -15,6 +16,7 @@ import {
     studentDocumentUploadError,
 } from '@/features/account/student-documents.utils';
 import { serviceTime } from '@/features/account/student-services.utils';
+import { DormlyColors as colors } from '@/theme/theme';
 import { useFocusEffect } from 'expo-router';
 import type {
     StudentDocument,
@@ -219,59 +221,67 @@ function DocumentUploadCard({
 }) {
     const status = document?.status || 'MISSING';
     const rejected = status === 'REJECTED';
+    const approved = status === 'APPROVED';
+    const fileName = document?.fileUrl.split(/[?#]/)[0].split('/').pop();
 
     return (
-        <View className="bg-white rounded-3xl p-4 border border-slate-100 mt-4 shadow-dormly-card">
-            <View className="flex-row items-start">
-                <View className="w-12 h-12 rounded-2xl bg-blue-100 items-center justify-center">
+        <View
+            className="mt-dormly-16 gap-dormly-12 rounded-dormly-card border border-dormly-border-decorative bg-white p-dormly-12"
+            style={{ boxShadow: '0px 5px 16px rgba(29, 78, 216, 0.12)' }}
+        >
+            <View className="flex-row items-start gap-dormly-8">
+                <View className="h-[36px] w-[36px] shrink-0 items-center justify-center rounded-dormly-control bg-dormly-action-secondary">
                     <Ionicons
                         name={definition.icon}
-                        size={23}
-                        color="#2563EB"
+                        size={22}
+                        color={colors.action.primary}
+                        accessible={false}
                     />
                 </View>
-                <View className="ml-3 flex-1">
-                    <Text className="text-[#1E293B] text-base font-bold">
-                        {definition.title}
-                    </Text>
-                    <Text className="text-[#64748B] text-xs font-medium leading-5 mt-1">
+                <View className="min-w-0 flex-1 gap-dormly-4 border-l border-dormly-border-decorative pl-dormly-8">
+                    <View className="flex-row flex-wrap items-start justify-between gap-dormly-4">
+                        <Text accessibilityRole="header" className="grow shrink text-[16px] leading-[22px] font-bold text-dormly-text-primary">
+                            {definition.title}
+                        </Text>
+                        <DomainStatusBadge domain="document" value={status} />
+                    </View>
+                    <Text className="text-[12px] leading-[16px] font-medium text-dormly-text-secondary">
                         {definition.description}
                     </Text>
                 </View>
-                <StatusPill status={status} />
             </View>
 
             {document ? (
-                <View className="bg-slate-50 rounded-2xl p-3 flex-row items-center mt-4">
+                <View className="flex-row items-center gap-dormly-8 rounded-dormly-control bg-dormly-status-info p-dormly-12">
                     <Ionicons
                         name="document-attach-outline"
                         size={19}
-                        color="#64748B"
+                        color={colors.text.secondary}
+                        accessible={false}
                     />
                     <Text
-                        className="text-[#475569] text-xs font-bold ml-2 flex-1"
-                        numberOfLines={1}
+                        className="min-w-0 flex-1 border-l border-dormly-action-secondary pl-dormly-8 text-[12px] leading-[16px] font-semibold text-dormly-text-primary"
                     >
-                        {document.fileUrl.split('/').pop() || 'Uploaded file'}
+                        {fileName || 'Uploaded file'}
                     </Text>
                     <Ionicons
                         name={
-                            document.status === 'APPROVED'
+                            approved
                                 ? 'checkmark-circle'
-                                : 'time-outline'
+                                : rejected ? 'close-circle-outline' : 'time-outline'
                         }
                         size={18}
                         color={
-                            document.status === 'APPROVED'
-                                ? '#16A34A'
-                                : '#D97706'
+                            approved ? colors.status.onSuccess : rejected
+                                ? colors.status.onDanger : colors.status.onWarning
                         }
+                        accessible={false}
                     />
                 </View>
             ) : null}
 
             {rejected && document?.rejectReason ? (
-                <View className="bg-red-50 rounded-2xl p-3 flex-row items-start mt-3">
+                <View className="bg-red-50 rounded-2xl p-3 flex-row items-start">
                     <Ionicons
                         name="information-circle-outline"
                         size={18}
@@ -284,17 +294,26 @@ function DocumentUploadCard({
             ) : null}
 
             {document ? (
-                <>
-                    <Text className="text-slate-500 text-xs mt-2">
+                <View className="flex-row items-center gap-dormly-8">
+                    <View className="h-[28px] w-[28px] shrink-0 items-center justify-center rounded-[8px] bg-dormly-status-info">
+                        <Ionicons name="time-outline" size={18} color={colors.action.primary} accessible={false} />
+                    </View>
+                    <Text className="min-w-0 flex-1 text-[12px] leading-[16px] text-dormly-text-secondary">
                         Last updated:{' '}
-                        {serviceTime(document.updatedAt || document.createdAt)}
+                        <Text className="font-semibold text-dormly-text-primary">
+                            {serviceTime(document.updatedAt || document.createdAt)}
+                        </Text>
                     </Text>
+                </View>
+            ) : null}
+            <View className="gap-dormly-4 border-t border-dormly-border-decorative pt-dormly-8">
+                {document ? (
                     <LabeledButton
                         colorStyle="outline"
                         colorFamily="blue"
-                        size="compact"
-                        layoutClassName="mt-3"
+                        size="standard"
                         accessibilityRole="button"
+                        accessibilityLabel="View submitted document"
                         onPress={onView}
                         className="items-center"
                     >
@@ -302,66 +321,31 @@ function DocumentUploadCard({
                             <>{renderLabel({ children: <>View submitted document</> })}</>
                         )}
                     </LabeledButton>
-                </>
-            ) : null}
+                ) : null}
 
-            <LabeledButton
-                size="form"
-                layoutClassName="mt-4"
-                colorStyle="primary"
-                colorFamily="blue"
-                disabled={busy}
-                onPress={onUpload}
-                className="items-center flex-row justify-center"
-            >
-                {({ label: renderLabel, icon: renderIcon }) => (
-                    <>
-                        {busy
-                            ? renderIcon((color) => (
-                                  <ActivityIndicator color={color} size="small" />
-                              ))
-                            : renderIcon((color) => (
-                                  <Ionicons
-                                      name="cloud-upload-outline"
-                                      size={18}
-                                      color={color}
-                                  />
-                              ))}
-                        {renderLabel({
-                            className: 'ml-2',
-                            children: busy
-                                ? 'Uploading...'
-                                : document
-                                  ? 'Replace document'
-                                  : 'Upload document',
-                        })}
-                    </>
-                )}
-            </LabeledButton>
-        </View>
-    );
-}
-
-function StatusPill({
-    status,
-}: {
-    status: StudentDocument['status'] | 'MISSING';
-}) {
-    const styles = {
-        APPROVED: 'bg-green-100 text-green-700',
-        PENDING: 'bg-amber-100 text-amber-700',
-        REJECTED: 'bg-red-100 text-red-700',
-        MISSING: 'bg-slate-100 text-slate-600',
-    }[status];
-    const label =
-        status === 'MISSING'
-            ? 'Missing'
-            : `${status[0]}${status.slice(1).toLowerCase()}`;
-    return (
-        <View className={`rounded-full px-3 py-1.5 ${styles.split(' ')[0]}`}>
-            <Text className={`text-[10px] font-bold ${styles.split(' ')[1]}`}>
-                {label}
-            </Text>
+                <LabeledButton
+                    size="standard"
+                    colorStyle="primary"
+                    colorFamily="blue"
+                    disabled={busy}
+                    onPress={onUpload}
+                    className="items-center flex-row justify-center gap-dormly-8"
+                >
+                    {({ label, icon }) => (
+                        <>
+                            {icon((color) => busy
+                                ? <ActivityIndicator color={color} size="small" />
+                                : <Ionicons name="cloud-upload-outline" size={18} color={color} />
+                            )}
+                            {label({
+                                children: busy
+                                    ? 'Uploading...'
+                                    : document ? 'Replace document' : 'Upload document',
+                            })}
+                        </>
+                    )}
+                </LabeledButton>
+            </View>
         </View>
     );
 }

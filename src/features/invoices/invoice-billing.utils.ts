@@ -25,3 +25,15 @@ export function invoiceTotal(items: { amount: number; status: string }[]) {
             0
         );
 }
+
+export function roomBillingTotal(
+    items: { roomAssignmentId: string; month: string; amount: number | string }[],
+    assignmentId: string,
+    month: string
+) {
+    const invoices = items.filter((item) =>
+        item.roomAssignmentId === assignmentId && item.month === month
+    );
+    if (!invoices.length) return null;
+    return invoices.reduce((total, item) => total + Number(item.amount), 0);
+}

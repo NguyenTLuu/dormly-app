@@ -3,6 +3,7 @@ import { userKeys } from '@/features/users/users.keys';
 import { updateResidentContact } from '@/features/residents/resident-profile.api';
 import { useRefreshRoomManagement } from '@/features/rooms/hooks/useRoomManagement';
 import type { AdminUser } from '@/features/users/admin-user.types';
+import { dateInputError, dateInputFromIso, isoDateInputProps } from '@/utils/date-time-input';
 import {
     profileBirthDate,
     residentContactError,
@@ -108,9 +109,9 @@ export default function ResidentContactEditor({
                 />
                 <ManagementInput
                     {...inputPresentation}
-                    label="Birth date (YYYY-MM-DD)"
-                    value={birthDate}
-                    onChangeText={setBirthDate}
+                    label="Birth date"
+                    {...isoDateInputProps(birthDate, setBirthDate)}
+                    error={dateInputError(dateInputFromIso(birthDate))}
                     autoCapitalize="none"
                 />
             </RoomEditorSection>

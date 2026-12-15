@@ -1,8 +1,24 @@
-import type { ManagedNode, RoomManagementData } from '@/features/rooms/room-management.types';
-import { activeAssignment, effectiveGender, nodeAncestors, nodePath, nodeTypeKind } from '@/features/rooms/room-management.utils';
+import { DormlySpacing } from '@/theme/theme';
+import type {
+    ManagedNode,
+    RoomManagementData,
+} from '@/features/rooms/room-management.types';
+import {
+    activeAssignment,
+    effectiveGender,
+    nodeAncestors,
+    nodePath,
+    nodeTypeKind,
+} from '@/features/rooms/room-management.utils';
 import type { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
-import { ManagementLocationCard, ManagementResidentCard, ManagementRoomCard } from './ManagementCards';
+import {
+    ManagementLocationCard,
+    ManagementResidentCard,
+    ManagementRoomCard,
+} from './ManagementCards';
+
+const cardSpacing = { gap: DormlySpacing[12] };
 
 export type ManagementView = 'rooms' | 'residents' | 'locations';
 
@@ -29,80 +45,96 @@ export function ManagementResults({
         <>
             {view === 'rooms' ? (
                 <>
-                    <View className="flex-row flex-wrap justify-between gap-y-3">
-                        {visibleRooms.map((room) => {
-                            const occupied =
-                                data.assignments.filter(
-                                    (assignment) =>
-                                        assignment.roomNodeId ===
-                                            room.id &&
-                                        activeAssignment(
-                                            assignment,
-                                            data.asOf
-                                        )
-                                ).length;
-                            return (
-                                <ManagementRoomCard
-                                    key={room.id}
-                                    name={room.name}
-                                    location={
-                                        nodeAncestors(
-                                            room,
-                                            data.nodes
-                                        )
-                                            .reverse()
-                                            .map(
-                                                (item) =>
-                                                    item.name
-                                            )
-                                            .join(' / ') ||
-                                        'No parent'
-                                    }
-                                    occupied={occupied}
-                                    capacity={room.maxCapacity}
-                                    gender={
-                                        effectiveGender(
-                                            room,
-                                            data
-                                        ) || 'Any gender'
-                                    }
-                                    status={
-                                        room.status ||
-                                        'No status'
-                                    }
-                                    onPress={() =>
-                                        router.push({
-                                            pathname:
-                                                '/operations/details/room/[code]',
-                                            params: {
-                                                code: room.id,
-                                            },
-                                        })
-                                    }
-                                />
-                            );
-                        })}
+                    <View style={cardSpacing}>
+                        {Array.from(
+                            { length: Math.ceil(visibleRooms.length / 2) },
+                            (_, index) => {
+                                const rooms = visibleRooms.slice(
+                                    index * 2,
+                                    index * 2 + 2
+                                );
+                                return (
+                                    <View
+                                        key={rooms[0].id}
+                                        style={{
+                                            flexDirection: 'row',
+                                            ...cardSpacing,
+                                        }}
+                                    >
+                                        {rooms.map((room) => {
+                                            const occupied =
+                                                data.assignments.filter(
+                                                    (assignment) =>
+                                                        assignment.roomNodeId ===
+                                                            room.id &&
+                                                        activeAssignment(
+                                                            assignment,
+                                                            data.asOf
+                                                        )
+                                                ).length;
+                                            return (
+                                                <ManagementRoomCard
+                                                    key={room.id}
+                                                    name={room.name}
+                                                    location={
+                                                        nodeAncestors(
+                                                            room,
+                                                            data.nodes
+                                                        )
+                                                            .reverse()
+                                                            .map(
+                                                                (item) =>
+                                                                    item.name
+                                                            )
+                                                            .join(' / ') ||
+                                                        'No parent'
+                                                    }
+                                                    occupied={occupied}
+                                                    capacity={room.maxCapacity}
+                                                    gender={
+                                                        effectiveGender(
+                                                            room,
+                                                            data
+                                                        ) || 'Any gender'
+                                                    }
+                                                    status={
+                                                        room.status ||
+                                                        'No status'
+                                                    }
+                                                    onPress={() =>
+                                                        router.push({
+                                                            pathname:
+                                                                '/operations/details/room/[code]',
+                                                            params: {
+                                                                code: room.id,
+                                                            },
+                                                        })
+                                                    }
+                                                />
+                                            );
+                                        })}
+                                        {rooms.length === 1 ? (
+                                            <View style={{ flex: 1 }} />
+                                        ) : null}
+                                    </View>
+                                );
+                            }
+                        )}
                     </View>
                     {!visibleRooms.length ? (
                         <EmptyText text="No rooms match these filters. Add a building, floor, and room to get started." />
                     ) : null}
                 </>
             ) : view === 'residents' ? (
-                <>
+                <View style={cardSpacing}>
                     {residents.map((user) => {
-                        const assignment =
-                            data.assignments.find(
-                                (item) =>
-                                    item.userId === user.id &&
-                                    activeAssignment(
-                                        item,
-                                        data.asOf
-                                    )
-                            );
-                        const room = data.nodes.find(
+                        const assignment = data.assignments.find(
                             (item) =>
-                                item.id ===
-                                assignment?.roomNodeId
+                                item.userId === user.id &&
+                                activeAssignment(item, data.asOf)
+                        );
+                        const room = data.nodes.find(
+                            (item) => item.id === assignment?.roomNodeId
                         );
                         return (
                             <ManagementResidentCard
@@ -113,15 +145,9 @@ export function ManagementResults({
                                 room={room?.name}
                                 location={
                                     room
-                                        ? nodeAncestors(
-                                              room,
-                                              data.nodes
-                                          )
+                                        ? nodeAncestors(room, data.nodes)
                                               .reverse()
-                                              .map(
-                                                  (item) =>
-                                                      item.name
-                                              )
+                                              .map((item) => item.name)
                                               .join(' / ')
                                         : undefined
                                 }
@@ -138,9 +164,9 @@ export function ManagementResults({
                     {!residents.length ? (
                         <EmptyText text="No residents match this search." />
                     ) : null}
-                </>
+                </View>
             ) : (
-                <>
+                <View style={cardSpacing}>
                     {data.nodes
                         .filter((item) =>
                             nodePath(item, data)
@@ -149,56 +175,35 @@ export function ManagementResults({
                         )
                         .map((node) => {
                             const type = data.nodeTypes.find(
-                                (item) =>
-                                    item.id === node.nodeTypeId
+                                (item) => item.id === node.nodeTypeId
                             );
                             const kind = type
-                                ? nodeTypeKind(
-                                      type,
-                                      data.nodeTypes
-                                  )
+                                ? nodeTypeKind(type, data.nodeTypes)
                                 : 'other';
                             return (
                                 <ManagementLocationCard
                                     key={node.id}
                                     name={node.name}
                                     location={
-                                        nodeAncestors(
-                                            node,
-                                            data.nodes
-                                        )
+                                        nodeAncestors(node, data.nodes)
                                             .reverse()
-                                            .map(
-                                                (item) =>
-                                                    item.name
-                                            )
-                                            .join(' / ') ||
-                                        'Top-level location'
+                                            .map((item) => item.name)
+                                            .join(' / ') || 'Top-level location'
                                     }
-                                    type={
-                                        type?.name ||
-                                        'Unknown type'
-                                    }
-                                    status={
-                                        node.status ||
-                                        'No status'
-                                    }
+                                    type={type?.name || 'Unknown type'}
+                                    status={node.status || 'No status'}
                                     icon={
                                         kind === 'room'
                                             ? 'bed-outline'
                                             : kind === 'floor'
                                               ? 'layers-outline'
-                                              : kind ===
-                                                  'building'
+                                              : kind === 'building'
                                                 ? 'business-outline'
                                                 : 'location-outline'
                                     }
                                     onEdit={
                                         isAdmin
-                                            ? () =>
-                                                  setEditor(
-                                                      node
-                                                  )
+                                            ? () => setEditor(node)
                                             : undefined
                                     }
                                     onDetails={() =>
@@ -216,7 +221,7 @@ export function ManagementResults({
                     {!data.nodes.length ? (
                         <EmptyText text="No locations yet. Add a building first, then its floors and rooms." />
                     ) : null}
-                </>
+                </View>
             )}
         </>
     );

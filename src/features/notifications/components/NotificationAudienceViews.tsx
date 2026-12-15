@@ -17,6 +17,7 @@ const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
     room: 'bed-outline',
     floor: 'layers-outline',
     building: 'business-outline',
+    ticket: 'ticket-outline',
     users: 'people-outline',
     team: 'shield-checkmark-outline',
 };
@@ -114,6 +115,7 @@ export function AudienceOptions({
     disabled,
     onSelect,
     selectionRole = 'button',
+    rowAction = kind === 'people' ? 'add' : 'select',
 }: {
     options: [string, { label: string; detail?: string }][];
     kind: string;
@@ -121,7 +123,9 @@ export function AudienceOptions({
     disabled: boolean;
     onSelect: (id: string) => void;
     selectionRole?: 'button' | 'radio';
+    rowAction?: 'add' | 'select' | 'remove';
 }) {
+    const actionLabel = { add: 'Add', select: 'Select', remove: 'Remove' }[rowAction];
     return (
         <View
             style={{
@@ -137,7 +141,7 @@ export function AudienceOptions({
                     <TouchableOpacity
                         key={id}
                         accessibilityRole={selectionRole}
-                        accessibilityLabel={`${kind === 'people' ? 'Add' : 'Select'} ${option.detail ? `${option.detail}, ` : ''}${option.label}`}
+                        accessibilityLabel={`${actionLabel} ${option.detail ? `${option.detail}, ` : ''}${option.label}`}
                         accessibilityState={{
                             selected,
                             disabled,
@@ -204,17 +208,21 @@ export function AudienceOptions({
                         </View>
                         <Ionicons
                             name={
-                                kind === 'people'
-                                    ? 'add-circle-outline'
-                                    : selected
-                                      ? 'checkmark-circle'
-                                      : 'ellipse-outline'
+                                rowAction === 'remove'
+                                    ? 'close-circle-outline'
+                                    : rowAction === 'add'
+                                      ? 'add-circle-outline'
+                                      : selected
+                                        ? 'checkmark-circle'
+                                        : 'ellipse-outline'
                             }
                             size={20}
                             color={
-                                selected || kind === 'people'
-                                    ? colors.action.primary
-                                    : colors.text.muted
+                                rowAction === 'remove'
+                                    ? colors.action.destructive
+                                    : selected || rowAction === 'add'
+                                      ? colors.action.primary
+                                      : colors.text.muted
                             }
                             accessible={false}
                         />

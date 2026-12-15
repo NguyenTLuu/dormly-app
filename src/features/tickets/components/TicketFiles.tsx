@@ -22,11 +22,13 @@ export default function TicketFiles({
     onChanged,
     canDelete = () => true,
     presentation = 'legacy',
+    previewNonImages = presentation === 'compact',
 }: {
     files: AdminTicketAttachment[];
     onChanged: (deletedId?: string) => void;
     canDelete?: (file: AdminTicketAttachment) => boolean;
     presentation?: 'legacy' | 'compact';
+    previewNonImages?: boolean;
 }) {
     const [preview, setPreview] = useState<string | null>(null);
     const [previewFile, setPreviewFile] =
@@ -43,7 +45,7 @@ export default function TicketFiles({
             const uri = await getTicketAttachmentDataUrl(file.url);
             if (
                 !download &&
-                (presentation === 'compact' ||
+                (previewNonImages ||
                     file.contentType?.startsWith('image/'))
             ) {
                 setPreviewFile(file);

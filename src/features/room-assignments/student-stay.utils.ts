@@ -13,6 +13,25 @@ export function contractLink(value?: string | null): string | null {
     }
 }
 
+const stayDate = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+});
+const stayTime = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+});
+
+export function formatStayDateTime(value: string) {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime())
+        ? `${stayTime.format(date)} ${stayDate.format(date)}`
+        : 'Not recorded';
+}
+
 export function stayStatus(
     stay: { startDate: string; endDate?: string | null },
     now = Date.now()

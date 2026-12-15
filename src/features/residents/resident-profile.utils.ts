@@ -31,6 +31,6 @@ export function residentContactError(
     if (hadBirthDate && !birthDate.trim())
         return 'This API cannot clear an existing birth date.';
     if (birthDate.trim() && !profileBirthDate(birthDate.trim(), now))
-        return 'Enter a valid past birth date (YYYY-MM-DD).';
+        return 'Enter a valid past birth date (DD/MM/YYYY).';
     return null;
 }

@@ -13,10 +13,11 @@ function load(file, mocks = {}) {
         vm.runInNewContext(source, { module, exports: module.exports, FormData, Blob, fetch: async () => ({ok: true, blob: async () => new Blob(['evidence'], {type: 'image/png'})}), require(name) {
             if (name in mocks) return mocks[name];
             if (name === '@/components/forms/FormSheet') return {__esModule: true, default: ({title, children, footer}) => React.createElement('section', {'data-modal': title}, children, footer)};
-            if (name === '@/components/ui/ActionButton') return {__esModule: true, LabeledButton: function LabeledButton({onPress, children, disabled}) { return React.createElement('button', {onClick: onPress, disabled}, require('./helpers/labeled-button-mock.cjs').labeledChildren(children, React.Fragment)); }, ButtonLabel: ({children}) => children, default: ({label, onPress, disabled}) => React.createElement('button', {onClick: onPress, disabled}, label)};
+            if (name === '@/components/ui/ActionButton') return {__esModule: true, LabeledButton: function LabeledButton({onPress, children, disabled}) { return React.createElement('button', {onClick: onPress, disabled}, require('./helpers/labeled-button-mock.cjs').labeledChildren(children, React.Fragment)); }, ButtonLabel: ({children}) => children, default: ({label, onPress, disabled, colorFamily, colorStyle}) => React.createElement('button', {onClick: onPress, disabled, 'data-family': colorFamily, 'data-style': colorStyle}, label)};
             if (name === '@/components/forms/FormField') return {__esModule: true, default: ({label, value}) => React.createElement('label', null, label, React.createElement('textarea', {value, readOnly: true}))};
 
             if (name === '@expo/vector-icons') return {Ionicons: () => null};
+            if (name === 'react-native-svg') return {__esModule: true, default: () => null, Path: () => null};
             if (name === '@/theme/theme') { const tokens = require('../src/theme/dormly-tokens'); return {...tokens, DormlyTypography: tokens.DormlyTypographyPlatforms.default}; }
             if (name === '@/services/api/axiosClient') { if (mocks['@/services/api/axiosClient']) return mocks['@/services/api/axiosClient']; throw Error('Real transport forbidden in tests'); }
             if (name.startsWith('@/') || name.startsWith('.')) {
@@ -156,7 +157,7 @@ function workflowUI(role, allowedActions, callbacks = {}) {
         '@tanstack/react-query': {useQuery: () => ({data: []}), useMutation: options => {mutation = options; return {isPending: false};}},
         'react-native': native, 'sonner-native': {toast: {error: () => {}, success: () => {}}},
     });
-    const html = renderToStaticMarkup(React.createElement(Panel, {ticket: {id: 'ticket', status: 'RESOLVED', version: 7, phase3EnabledAt: callbacks.legacy ? null : '2026-11-16T00:00:00Z', allowedActions, cycleNo: callbacks.cycleNo}, reporter: role === 'USER', presentation: callbacks.presentation, onChanged: callbacks.changed || (() => {})}));
+    const html = renderToStaticMarkup(React.createElement(Panel, {ticket: {id: 'ticket', status: 'RESOLVED', version: 7, phase3EnabledAt: callbacks.legacy ? null : '2026-11-16T00:00:00Z', allowedActions, cycleNo: callbacks.cycleNo, ...callbacks.ticket}, reporter: role === 'USER', presentation: callbacks.presentation, onChanged: callbacks.changed || (() => {})}));
     return {html, mutation};
 }
 test('actual workflow UI obeys allowedActions and never exposes admin controls to Staff', () => {
@@ -166,6 +167,21 @@ test('actual workflow UI obeys allowedActions and never exposes admin controls t
     assert.ok(admin.html.includes('Assign staff')); assert.ok(admin.html.includes('Change priority')); assert.ok(!admin.html.includes('Submit resolution'));
     const student = workflowUI('USER', ['CONFIRM', 'REQUEST_REWORK']);
     assert.ok(student.html.includes('Confirm completed work')); assert.ok(student.html.includes('Request rework')); assert.ok(!student.html.includes('Request reopening'));
+    const studentDetail = workflowUI('USER', ['CONFIRM', 'REQUEST_REWORK'], { presentation: 'student' });
+    assert.ok(studentDetail.html.includes('Confirm completed work'));
+    assert.ok(studentDetail.html.includes('Request rework'));
+    assert.match(studentDetail.html, /data-family="blue" data-style="primary">Confirm completed work/);
+    assert.match(studentDetail.html, /data-family="blue" data-style="outline">Request rework/);
+    const waiting = workflowUI('USER', [], {
+        presentation: 'student',
+        cycleNo: 1,
+        ticket: { status: 'OPEN', needsReassignment: true, responseDueAt: '2026-12-14T06:58:51' },
+    });
+    assert.match(waiting.html, /06:58:51 14\/12\/2026/);
+    assert.ok(waiting.html.includes('An active staff assignment is required.'));
+    assert.ok(waiting.html.includes('No workflow actions are currently available'));
+    assert.ok(!studentDetail.html.includes('Request reopening'));
+    assert.ok(!studentDetail.html.includes('Assign staff'));
 });
 test('ticket 409 reloads current permissions without blindly retrying a changed command', async () => {
     let refreshed = 0;

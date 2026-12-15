@@ -1,6 +1,6 @@
 import { ticketKeys } from '@/features/tickets/tickets.keys';
 import { queryScope } from '@/providers/queryScope';
-import { LabeledButton } from '@/components/ui/ActionButton';
+import ActionButton, { LabeledButton } from '@/components/ui/ActionButton';
 import { getAdminUsers } from '@/features/users/admin-user.api';
 import {
     executeTicketCommand,
@@ -8,7 +8,10 @@ import {
 } from '@/features/tickets/ticket-workflow.api';
 import { useAuth } from '@/providers/AuthProvider';
 import type { TicketAttachment } from '@/features/tickets/ticket.types';
-import type { TicketAction, TicketWorkflowState } from '@/features/tickets/ticket-workflow.types';
+import type {
+    TicketAction,
+    TicketWorkflowState,
+} from '@/features/tickets/ticket-workflow.types';
 import { workflowCommand } from '@/features/tickets/ticket-command.utils';
 import {
     allowsTicket,
@@ -23,10 +26,19 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { toast } from 'sonner-native';
 import { Ionicons } from '@expo/vector-icons';
 import TicketActionModal from './TicketActionModal';
+import StudentTicketActionOverview from './StudentTicketActionOverview';
 import { TicketWorkflowFields } from './TicketWorkflowFields';
-import { DormlyShadow, DormlyColors as colors, DormlyTypography, type ButtonColorFamily } from '@/theme/theme';
+import {
+    DormlyShadow,
+    DormlyColors as colors,
+    DormlyTypography,
+    type ButtonColorFamily,
+} from '@/theme/theme';
 
-function ticketConfirmationFamily(action: TicketAction | null, decision: 'APPROVE' | 'REJECT'): ButtonColorFamily {
+function ticketConfirmationFamily(
+    action: TicketAction | null,
+    decision: 'APPROVE' | 'REJECT'
+): ButtonColorFamily {
     switch (action) {
         case 'RESOLVE':
         case 'CONFIRM':
@@ -90,9 +102,11 @@ export default function TicketWorkflowPanel({
 }: {
     ticket: WorkflowTicket;
     reporter?: boolean;
-    presentation?: 'legacy' | 'manager';
+    presentation?: 'legacy' | 'manager' | 'student';
     onChanged: () => unknown | Promise<unknown>;
 }) {
+    const student = presentation === 'student';
+    const redesigned = student || presentation === 'manager';
     const { hasRole, session } = useAuth();
     const scope = queryScope(session);
     const admin = hasRole('ADMIN');
@@ -108,8 +122,11 @@ export default function TicketWorkflowPanel({
     const [files, setFiles] = useState<TicketAttachment[]>([]);
     const [formError, setFormError] = useState('');
     const previous = useRef<TicketCommand | null>(null);
-    const [previousColor, setPreviousColor] = useState<ButtonColorFamily>('blue');
-    const confirmationFamily = ticketConfirmationFamily(action, decision);
+    const [previousColor, setPreviousColor] =
+        useState<ButtonColorFamily>('blue');
+    const confirmationFamily = student && action === 'REQUEST_REWORK'
+        ? 'blue'
+        : ticketConfirmationFamily(action, decision);
     const sending = useRef(false);
     const actorActions: TicketAction[] = reporter
         ? ['CONFIRM', 'REQUEST_REWORK', 'REQUEST_REOPEN']
@@ -148,7 +165,12 @@ export default function TicketWorkflowPanel({
         enabled: needStaff,
     });
     const reopens = useQuery({
-        queryKey: ticketKeys.reopensVersion(session?.userId, reporter, ticket.id, ticket.version),
+        queryKey: ticketKeys.reopensVersion(
+            session?.userId,
+            reporter,
+            ticket.id,
+            ticket.version
+        ),
         queryFn: () => getTicketReopens(ticket.id, reporter),
         enabled: action === 'REVIEW_REOPEN' && permitted('REVIEW_REOPEN'),
     });
@@ -301,6 +323,16 @@ export default function TicketWorkflowPanel({
             ) : null}
         </View>
     );
+    const selectAction = (value: TicketAction) => {
+        setAction(value);
+        setFormError('');
+        setReason('');
+        setFiles([]);
+        setPriority(ticket.priority ?? 'MEDIUM');
+        setAssigneeIds(ticket.assignees?.map((user) => user.id) ?? []);
+        setRequestId('');
+        previous.current = null;
+    };
     const formFields = action ? (
         <TicketWorkflowFields
             action={action}
@@ -331,12 +363,12 @@ export default function TicketWorkflowPanel({
     return (
         <View
             className={
-                presentation === 'manager'
+                redesigned
                     ? 'bg-white rounded-2xl p-3 gap-3 mb-4'
                     : 'bg-white rounded-2xl border border-slate-200 p-4 gap-3 mb-4'
             }
             style={
-                presentation === 'manager'
+                redesigned
                     ? {
                           borderWidth: 1,
                           borderColor: colors.status.info,
@@ -345,229 +377,283 @@ export default function TicketWorkflowPanel({
                     : undefined
             }
         >
-            {presentation === 'manager' ? (
-                <View className="flex-row items-start gap-dormly-8">
-                    <View className="h-8 w-8 rounded-xl items-center justify-center bg-blue-100">
-                        <Ionicons
-                            name="settings-outline"
-                            size={20}
-                            color={colors.action.primary}
-                            accessible={false}
-                        />
-                    </View>
-                    <View className="min-w-0 flex-1 gap-dormly-4">
-                        <Text
-                            style={[
-                                DormlyTypography.body,
-                                {
-                                    color: colors.text.primary,
-                                    fontWeight: '700',
-                                },
-                            ]}
-                        >
+            {student ? (
+                <StudentTicketActionOverview
+                    ticket={ticket}
+                    hasActions={actions.length > 0}
+                />
+            ) : (
+                <>
+                    {presentation === 'manager' ? (
+                        <View className="flex-row items-start gap-dormly-8">
+                            <View className="h-8 w-8 rounded-xl items-center justify-center bg-blue-100">
+                                <Ionicons
+                                    name="settings-outline"
+                                    size={20}
+                                    color={colors.action.primary}
+                                    accessible={false}
+                                />
+                            </View>
+                            <View className="min-w-0 flex-1 gap-dormly-4">
+                                <Text
+                                    style={[
+                                        DormlyTypography.body,
+                                        {
+                                            color: colors.text.primary,
+                                            fontWeight: '700',
+                                        },
+                                    ]}
+                                >
+                                    Ticket actions
+                                </Text>
+                                {ticket.cycleNo != null ? (
+                                    <Text
+                                        style={[
+                                            DormlyTypography.caption,
+                                            { color: colors.text.secondary },
+                                        ]}
+                                    >
+                                        Processing cycle: {ticket.cycleNo}
+                                    </Text>
+                                ) : null}
+                            </View>
+                        </View>
+                    ) : (
+                        <Text className="text-slate-800 text-lg font-bold">
                             Ticket actions
                         </Text>
-                        {ticket.cycleNo != null ? (
-                            <Text
-                                style={[
-                                    DormlyTypography.caption,
-                                    { color: colors.text.secondary },
-                                ]}
-                            >
-                                Processing cycle: {ticket.cycleNo}
-                            </Text>
-                        ) : null}
-                    </View>
-                </View>
-            ) : (
-                <Text className="text-slate-800 text-lg font-bold">
-                    Ticket actions
-                </Text>
-            )}
-            {!ticket.phase3EnabledAt && (
-                <Text className="text-amber-800">
-                    {reporter
-                        ? 'Resolution tracking for this older ticket is not available yet. Contact the dormitory office if you need help confirming or reopening it.'
-                        : 'This ticket needs Phase 3 data activation before workflow actions are available. Admin can still correct assignments for migration preflight.'}
-                </Text>
-            )}
+                    )}
+                    {!ticket.phase3EnabledAt && (
+                        <Text className="text-amber-800">
+                            {reporter
+                                ? 'Resolution tracking for this older ticket is not available yet. Contact the dormitory office if you need help confirming or reopening it.'
+                                : 'This ticket needs Phase 3 data activation before workflow actions are available. Admin can still correct assignments for migration preflight.'}
+                        </Text>
+                    )}
 
-            {reporter && ticket.status === 'RESOLVED' && (
-                <Text className="text-slate-700">
-                    Work is resolved and awaiting your confirmation. Confirm
-                    after checking, or request rework.
-                </Text>
-            )}
-            {ticket.confirmationDueAt && ticket.status === 'RESOLVED' && (
-                <Text className="text-amber-800">
-                    Automatic close deadline:{' '}
-                    {ticketTime(ticket.confirmationDueAt)}
-                </Text>
-            )}
-            {ticket.confirmationRemindedAt && ticket.status === 'RESOLVED' && (
-                <Text className="text-amber-800">
-                    Please review the completed work before the confirmation
-                    deadline.
-                </Text>
-            )}
-            {ticket.responseDueAt && (
-                <Text className="text-slate-600">
-                    First response due: {ticketTime(ticket.responseDueAt)}
-                </Text>
-            )}
-            {ticket.resolutionDueAt && (
-                <Text className="text-slate-600">
-                    Resolution due: {ticketTime(ticket.resolutionDueAt)}
-                </Text>
-            )}
-            {presentation !== 'manager' && ticket.cycleNo != null && (
-                <Text className="text-slate-600">
-                    Processing cycle: {ticket.cycleNo}
-                </Text>
-            )}
-            {ticket.closeReason && (
-                <Text className="text-slate-600">
-                    Closed: {ticket.closeReason.replaceAll('_', ' ')}
-                </Text>
-            )}
-            {ticket.reopenEligibleUntil && (
-                <Text className="text-slate-600">
-                    Reopening eligibility ends:{' '}
-                    {ticketTime(ticket.reopenEligibleUntil)}
-                </Text>
-            )}
-            {ticket.pendingReopenRequest && (
-                <Text className="text-amber-800">
-                    Reopening requested — awaiting management review.
-                </Text>
-            )}
-            {ticket.needsReassignment && (
-                <Text className="text-amber-800">
-                    An active staff assignment is required.
-                </Text>
+                    {reporter && ticket.status === 'RESOLVED' && (
+                        <Text className="text-slate-700">
+                            Work is resolved and awaiting your confirmation.
+                            Confirm after checking, or request rework.
+                        </Text>
+                    )}
+                    {ticket.confirmationDueAt &&
+                        ticket.status === 'RESOLVED' && (
+                            <Text className="text-amber-800">
+                                Automatic close deadline:{' '}
+                                {ticketTime(ticket.confirmationDueAt)}
+                            </Text>
+                        )}
+                    {ticket.confirmationRemindedAt &&
+                        ticket.status === 'RESOLVED' && (
+                            <Text className="text-amber-800">
+                                Please review the completed work before the
+                                confirmation deadline.
+                            </Text>
+                        )}
+                    {ticket.responseDueAt && (
+                        <Text className="text-slate-600">
+                            First response due:{' '}
+                            {ticketTime(ticket.responseDueAt)}
+                        </Text>
+                    )}
+                    {ticket.resolutionDueAt && (
+                        <Text className="text-slate-600">
+                            Resolution due: {ticketTime(ticket.resolutionDueAt)}
+                        </Text>
+                    )}
+                    {!redesigned && ticket.cycleNo != null && (
+                        <Text className="text-slate-600">
+                            Processing cycle: {ticket.cycleNo}
+                        </Text>
+                    )}
+                    {ticket.closeReason && (
+                        <Text className="text-slate-600">
+                            Closed: {ticket.closeReason.replaceAll('_', ' ')}
+                        </Text>
+                    )}
+                    {ticket.reopenEligibleUntil && (
+                        <Text className="text-slate-600">
+                            Reopening eligibility ends:{' '}
+                            {ticketTime(ticket.reopenEligibleUntil)}
+                        </Text>
+                    )}
+                    {ticket.pendingReopenRequest && (
+                        <Text className="text-amber-800">
+                            Reopening requested — awaiting management review.
+                        </Text>
+                    )}
+                    {ticket.needsReassignment && (
+                        <Text className="text-amber-800">
+                            An active staff assignment is required.
+                        </Text>
+                    )}
+                </>
             )}
             {presentation !== 'manager' || !action ? recovery : null}
-            <View className="flex-row flex-wrap gap-2">
-                {actions.map((value) => (
-                    <TouchableOpacity
-                        key={value}
-                        disabled={busy}
-                        accessibilityRole="button"
-                        onPress={() => {
-                            setAction(value);
-                            setFormError('');
-                            setReason('');
-                            setFiles([]);
-                            setPriority(ticket.priority ?? 'MEDIUM');
-                            setAssigneeIds(
-                                ticket.assignees?.map((user) => user.id) ?? []
-                            );
-                            setRequestId('');
-                            previous.current = null;
-                        }}
-                        accessibilityState={
-                            presentation === 'manager'
-                                ? { disabled: busy, selected: action === value }
-                                : undefined
-                        }
-                        activeOpacity={
-                            presentation === 'manager' ? 0.7 : undefined
-                        }
-                        style={
-                            presentation === 'manager'
-                                ? {
-                                      flexBasis:
-                                          value === 'UPDATE_DEADLINES'
-                                              ? '100%'
-                                              : '46%',
-                                      flexGrow: 1,
-                                      minWidth: 140,
-                                      minHeight: 48,
-                                      paddingHorizontal: 12,
-                                      paddingVertical: 6,
-                                      borderRadius: 12,
-                                      borderWidth: 1,
-                                      borderColor:
-                                          value === 'REJECT'
-                                              ? '#FCA5A5'
-                                              : value === 'START' ||
-                                                  action === value
-                                                ? '#93C5FD'
-                                                : colors.border.control,
-                                      flexDirection: 'row',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      gap: 8,
-                                      backgroundColor:
-                                          value === 'REJECT'
-                                              ? action === value
-                                                  ? '#FECACA'
-                                                  : colors.status.danger
-                                              : action === value
-                                                ? '#BFDBFE'
-                                                : value === 'START'
-                                                  ? colors.selection.background
-                                                  : colors.surface.default,
-                                      opacity: busy ? 0.6 : 1,
-                                  }
-                                : undefined
-                        }
-                        className={
-                            presentation === 'manager'
-                                ? undefined
-                                : `rounded-xl p-3 ${action === value ? 'bg-blue-600' : 'bg-blue-50'}`
-                        }
-                    >
-                        {presentation === 'manager' ? (
-                            <Ionicons
-                                name={actionIcons[value] ?? 'settings-outline'}
-                                size={18}
-                                color={
-                                    value === 'REJECT'
-                                        ? colors.status.onDanger
-                                        : colors.selection.foreground
-                                }
-                                accessible={false}
-                            />
-                        ) : null}
-                        <Text
+            {student && actions.length > 0 ? (
+                <View className="flex-row flex-wrap gap-dormly-8">
+                    {actions.map((value) => (
+                        <ActionButton
+                            key={value}
+                            label={labels[value] || value}
+                            size="standard"
+                            colorStyle={
+                                value === 'REQUEST_REWORK'
+                                    ? 'outline'
+                                    : 'primary'
+                            }
+                            colorFamily="blue"
+                            style={{
+                                flexGrow: 1,
+                                flexBasis:
+                                    value === 'CONFIRM'
+                                        ? 176
+                                        : value === 'REQUEST_REWORK'
+                                          ? 128
+                                          : '100%',
+                                maxWidth: '100%',
+                            }}
+                            accessibilityState={{ selected: action === value }}
+                            disabled={busy}
+                            onPress={() => selectAction(value)}
+                            icon={value === 'CONFIRM' || value === 'REQUEST_REWORK' ? undefined : (color) => (
+                                <Ionicons
+                                    name={
+                                        actionIcons[value] ?? 'settings-outline'
+                                    }
+                                    size={18}
+                                    color={color}
+                                />
+                            )}
+                        />
+                    ))}
+                </View>
+            ) : !student ? (
+                <View className="flex-row flex-wrap gap-2">
+                    {actions.map((value) => (
+                        <TouchableOpacity
+                            key={value}
+                            disabled={busy}
+                            accessibilityRole="button"
+                            onPress={() => selectAction(value)}
+                            accessibilityState={
+                                presentation === 'manager'
+                                    ? {
+                                          disabled: busy,
+                                          selected: action === value,
+                                      }
+                                    : undefined
+                            }
+                            activeOpacity={
+                                presentation === 'manager' ? 0.7 : undefined
+                            }
                             style={
                                 presentation === 'manager'
-                                    ? [
-                                          DormlyTypography.caption,
-                                          {
-                                              color:
-                                                  value === 'REJECT'
-                                                      ? colors.status.onDanger
-                                                      : colors.selection
-                                                            .foreground,
-                                              fontWeight: '600',
-                                              textAlign: 'center',
-                                              flexShrink: 1,
-                                          },
-                                      ]
+                                    ? {
+                                          flexBasis:
+                                              value === 'UPDATE_DEADLINES'
+                                                  ? '100%'
+                                                  : '46%',
+                                          flexGrow: 1,
+                                          minWidth: 140,
+                                          minHeight: 48,
+                                          paddingHorizontal: 12,
+                                          paddingVertical: 6,
+                                          borderRadius: 12,
+                                          borderWidth: 1,
+                                          borderColor:
+                                              value === 'REJECT'
+                                                  ? '#FCA5A5'
+                                                  : value === 'START' ||
+                                                      action === value
+                                                    ? '#93C5FD'
+                                                    : colors.border.control,
+                                          flexDirection: 'row',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          gap: 8,
+                                          backgroundColor:
+                                              value === 'REJECT'
+                                                  ? action === value
+                                                      ? '#FECACA'
+                                                      : colors.status.danger
+                                                  : action === value
+                                                    ? '#BFDBFE'
+                                                    : value === 'START'
+                                                      ? colors.selection
+                                                            .background
+                                                      : colors.surface.default,
+                                          opacity: busy ? 0.6 : 1,
+                                      }
                                     : undefined
                             }
                             className={
                                 presentation === 'manager'
                                     ? undefined
-                                    : action === value
-                                      ? 'text-white font-bold'
-                                      : 'text-blue-700 font-bold'
+                                    : `rounded-xl p-3 ${action === value ? 'bg-blue-600' : 'bg-blue-50'}`
                             }
                         >
-                            {labels[value]}
-                        </Text>
-                    </TouchableOpacity>
-                ))}
-            </View>
-            {actions.length === 0 && (
+                            {presentation === 'manager' ? (
+                                <Ionicons
+                                    name={
+                                        actionIcons[value] ?? 'settings-outline'
+                                    }
+                                    size={18}
+                                    color={
+                                        value === 'REJECT'
+                                            ? colors.status.onDanger
+                                            : colors.selection.foreground
+                                    }
+                                    accessible={false}
+                                />
+                            ) : null}
+                            <Text
+                                style={
+                                    presentation === 'manager'
+                                        ? [
+                                              DormlyTypography.caption,
+                                              {
+                                                  color:
+                                                      value === 'REJECT'
+                                                          ? colors.status
+                                                                .onDanger
+                                                          : colors.selection
+                                                                .foreground,
+                                                  fontWeight: '600',
+                                                  textAlign: 'center',
+                                                  flexShrink: 1,
+                                              },
+                                          ]
+                                        : undefined
+                                }
+                                className={
+                                    presentation === 'manager'
+                                        ? undefined
+                                        : action === value
+                                          ? 'text-white font-bold'
+                                          : 'text-blue-700 font-bold'
+                                }
+                            >
+                                {labels[value]}
+                            </Text>
+                        </TouchableOpacity>
+                    ))}
+                </View>
+            ) : null}
+            {!student && actions.length === 0 && (
                 <Text className="text-slate-500">
                     No workflow actions are currently available to your account.
                 </Text>
             )}
             {presentation !== 'manager' && action && permitted(action) && (
-                <View className="gap-3 border-t border-slate-100 pt-3">
+                <View
+                    className={
+                        student
+                            ? 'gap-dormly-12 rounded-dormly-control border border-dormly-border-decorative bg-dormly-background-canvas p-dormly-12'
+                            : 'gap-3 border-t border-slate-100 pt-3'
+                    }
+                >
                     <Text className="text-slate-800 font-bold">
                         {labels[action]}
                     </Text>
@@ -586,7 +672,8 @@ export default function TicketWorkflowPanel({
                                 {renderLabel({
                                     children: busy
                                         ? 'Submitting…'
-                                        : 'Submit ' + labels[action]?.toLowerCase(),
+                                        : 'Submit ' +
+                                          labels[action]?.toLowerCase(),
                                 })}
                             </>
                         )}

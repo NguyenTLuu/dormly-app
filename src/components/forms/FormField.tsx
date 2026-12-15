@@ -90,6 +90,7 @@ export interface FormFieldProps
     leadingIcon?: ReactNode;
     restingBorderColor?: string;
     labelStyle?: TextProps['style'];
+    renderLabel?: (labelId: string) => ReactNode;
     helperTextStyle?: TextProps['style'];
     containerProps?: ViewProps;
     passwordVisibility?: { visible: boolean; onToggle: () => void };
@@ -106,6 +107,7 @@ export default function FormField({
     leadingIcon,
     restingBorderColor = colors.border.decorative,
     labelStyle,
+    renderLabel,
     helperTextStyle,
     passwordVisibility,
     containerProps,
@@ -128,12 +130,14 @@ export default function FormField({
             {...containerProps}
             style={[{ gap: DormlySpacing[8] }, containerProps?.style]}
         >
-            <FieldLabel
-                label={label}
-                requirement={requirement}
-                nativeID={labelId}
-                style={labelStyle}
-            />
+            {renderLabel ? renderLabel(labelId) : (
+                <FieldLabel
+                    label={label}
+                    requirement={requirement}
+                    nativeID={labelId}
+                    style={labelStyle}
+                />
+            )}
             <View
                 className={leadingIcon || passwordVisibility ? 'dormly-input-icon-row' : undefined}
                 style={{

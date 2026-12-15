@@ -12,6 +12,8 @@ function home({
     fontScale = 1,
     transferError = false,
     inboxError = false,
+    readReady = true,
+    readIds = [],
 } = {}) {
     const calls = [],
         options = [],
@@ -51,6 +53,8 @@ function home({
     const inbox = {
         items: [notice],
         unread: 3,
+        readReady,
+        readIds,
         loading: false,
         error: inboxError,
         refresh: () => {
@@ -59,15 +63,27 @@ function home({
         },
     };
     const mocks = {
-        '@/features/incidents/screens/StudentIncidents': { ActiveStudentIncidents: () => null },
+        '@/features/incidents/screens/StudentIncidents': {
+            ActiveStudentIncidents: (props) => React.createElement('ActiveStudentIncidents', props),
+        },
         react: {
             ...React,
+            useId: () => 'home-test',
             useState: (initial) => [
                 typeof initial === 'function' ? initial() : initial,
                 (value) => stateChanges.push(value),
             ],
             useCallback: (callback) => callback,
             useEffect: (callback) => effects.push(callback),
+        },
+        'react-native-svg': {
+            __esModule: true,
+            default: 'Svg',
+            Defs: 'Defs',
+            LinearGradient: 'LinearGradient',
+            Path: 'Path',
+            Rect: 'Rect',
+            Stop: 'Stop',
         },
         '@/theme/theme': {
             ...tokens,
@@ -250,13 +266,15 @@ test('A1 preserves all six ordered shortcuts and their actual destinations inclu
     assert.equal(state.calls[5], `tel:${dormitoryHotline.replace(/\s/g, '')}`);
 });
 
-test('A1 shortcuts keep the exact responsive grid rule, wrapping labels and pressed feedback', () => {
-    for (const [width, fontScale] of [
-        [320, 1],
-        [320, 2],
-        [360, 1.3],
-        [390, 1],
-        [411, 2],
+test('Home shortcuts use white navigation cards, tinted icons and an adaptive layout', () => {
+    const { resolveButtonColors } = require('../src/theme/button-colors.ts');
+    const tones = ['blue', 'green', 'purple', 'amber', 'slate', 'red'];
+    for (const [width, fontScale, expectedWidth] of [
+        [320, 1, '100%'],
+        [360, 1, '48.5%'],
+        [360, 1.3, '100%'],
+        [390, 1, '48.5%'],
+        [411, 2, '100%'],
     ]) {
         const { nodes } = home({ width, fontScale });
         const shortcuts = nodes.filter(
@@ -264,34 +282,26 @@ test('A1 shortcuts keep the exact responsive grid rule, wrapping labels and pres
                 node.type === 'Pressable' &&
                 quickLabels.includes(node.props.accessibilityLabel)
         );
-        for (const node of shortcuts) {
-            const normal = node.props.style({ pressed: false }),
-                pressed = node.props.style({ pressed: true });
+        assert.equal(shortcuts.length, tones.length);
+        for (const [index, node] of shortcuts.entries()) {
+            const normal = node.props.style({ pressed: false });
+            const pressed = node.props.style({ pressed: true });
+            const iconColors = tones[index] === 'purple'
+                ? { background: '#F3E8FF', iconColor: '#7E22CE' }
+                : resolveButtonColors('borderless', tones[index]);
+            const [iconTile, label, chevron] = React.Children.toArray(node.props.children);
             assert.equal(node.props.cssInterop, false);
-            assert.equal(normal.alignItems, 'center');
-            assert.equal(
-                normal.width,
-                width < 360 && fontScale > 1.2 ? '48%' : '31%'
-            );
+            assert.equal(normal.flexDirection, 'row');
+            assert.equal(normal.width, expectedWidth);
             assert.ok(normal.minHeight >= 48);
-            assert.notEqual(normal.backgroundColor, pressed.backgroundColor);
-            const icon = (pressed) =>
-                React.Children.toArray(
-                    node.props.children({ pressed, hovered: false }).props
-                        .children
-                )[0].props.style.backgroundColor;
-            assert.equal(
-                icon(false),
-                node.props.accessibilityLabel === 'Emergency'
-                    ? tokens.DormlyColors.status.danger
-                    : tokens.DormlyColors.action.secondary
-            );
-            assert.notEqual(icon(true), pressed.backgroundColor);
-            if (node.props.accessibilityLabel !== 'Emergency')
-                assert.equal(
-                    icon(true),
-                    tokens.DormlyColors.action.secondaryPressed
-                );
+            assert.equal(normal.borderWidth, 1);
+            assert.equal(normal.backgroundColor, tokens.DormlyColors.surface.default);
+            assert.equal(pressed.backgroundColor, tokens.DormlyColors.surface.subtle);
+            assert.equal(iconTile.props.style.backgroundColor, iconColors.background);
+            assert.equal(iconTile.props.children.props.color, iconColors.iconColor);
+            assert.equal(label.props.children, quickLabels[index]);
+            assert.equal(chevron.props.name, 'chevron-forward');
+            assert.equal(chevron.props.accessible, false);
         }
         for (const node of nodes.filter(
             (node) =>
@@ -383,6 +393,94 @@ test('A1 names header actions with actual unread count and uses 48-unit touch ta
     );
 });
 
+test('Home notification previews distinguish unread items after local read status is ready', () => {
+    for (const [options, expectedLabel] of [
+        [{}, 'Unread, Thông báo mới'],
+        [{ readReady: false }, undefined],
+        [{ readIds: ['notice'] }, undefined],
+    ]) {
+        const { nodes } = home(options);
+        const title = nodes.find(
+            (node) => node.type === 'Text' && node.props.children === 'Thông báo mới'
+        );
+        assert.equal(title.props.accessibilityLabel, expectedLabel);
+        assert.ok(nodes.some((node) => node.props.accessibilityLabel === '3 unread notifications'));
+        assert.ok(nodes.some((node) => node.props.accessibilityLabel === 'View all notifications'));
+    }
+});
+
+test('Your status gives awaiting work its own tile and opens the ticket list for review', () => {
+    const state = home();
+    const incidents = state.nodes.find((node) => node.type === 'ActiveStudentIncidents');
+    assert.equal(incidents.props.homeAction, true);
+    const nodes = state.render(
+        'src/features/dashboard/components/HomeTicketsStatus.tsx',
+        {
+            query: {
+                data: [{ status: 'OPEN' }, { status: 'RESOLVED' }],
+                isError: false,
+                isPending: false,
+                refetch() {},
+            },
+        }
+    );
+    const texts = nodes.filter((node) => node.type === 'Text').map((node) => node.props.children);
+    for (const label of ['Active', 'Awaiting confirmation', 'Closed', 'Rejected']) {
+        assert.ok(texts.includes(label));
+    }
+    assert.ok(nodes.some((node) =>
+        node.type === 'View' &&
+        node.props.style?.width === '48.5%' &&
+        node.props.style.backgroundColor === `${tokens.DormlyColors.status.warning}99`
+    ));
+    const myTickets = nodes.find(
+        (node) => node.props.accessibilityLabel === 'View my tickets'
+    );
+    assert.ok(myTickets);
+    myTickets.props.onPress();
+    const review = nodes.find(
+        (node) => node.props.accessibilityLabel === 'Check the completed work'
+    );
+    assert.ok(review);
+    const recipe = require('../src/theme/button-colors.ts').resolveButtonColors('saturated', 'blue');
+    assert.ok(review.props.style.some((style) => style?.backgroundColor === recipe.background));
+    assert.ok(review.props.style.some((style) => style?.borderColor === recipe.border));
+    review.props.onPress();
+    assert.deepEqual(state.calls, ['/student/requests/tickets', '/student/requests/tickets']);
+});
+
+test('Home room separates assigned-room facts and uses outlined and primary Standard actions', () => {
+    const state = home();
+    const nodes = state.render('src/features/dashboard/components/HomeRoomCard.tsx', {
+        query: {
+            data: { hasCurrentRoom: true, roomName: 'A-304', block: 'A', floor: '3' },
+            isError: false,
+            isPending: false,
+            refetch() {},
+        },
+        occupancy: 3,
+    });
+    const labels = nodes.filter((node) => node.type === 'Text').map((node) => node.props.children);
+    assert.ok(labels.includes('A-304'));
+    assert.ok(labels.includes('Block A'));
+    assert.ok(labels.includes('Floor 3'));
+    assert.ok(labels.includes('3 residents'));
+    assert.ok(nodes.some(
+        (node) => node.type === 'View' &&
+            node.props.pointerEvents === 'none' &&
+            node.props.accessibilityElementsHidden === true
+    ));
+    const contract = nodes.find((node) => node.props.accessibilityLabel === 'Stay & contract');
+    const room = nodes.find((node) => node.props.accessibilityLabel === 'View room details');
+    const standardHeight = tokens.DormlyButton.sizes.standard.minHeight;
+    assert.ok(contract.props.style.some((style) => style?.minHeight === standardHeight));
+    assert.ok(room.props.style.some((style) => style?.minHeight === standardHeight));
+    assert.ok(room.props.style.some((style) => style?.backgroundColor === tokens.DormlyColors.action.primary));
+    contract.props.onPress();
+    room.props.onPress();
+    assert.deepEqual(state.calls, ['/student/requests/contract', '/student/room']);
+});
+
 test('A1 invoice presentation preserves full VND amounts, unknown due date and formatter-driven status', () => {
     const state = home();
     const amount = 123456789012;
@@ -429,4 +527,63 @@ test('A1 invoice presentation preserves full VND amounts, unknown due date and f
     invoice.props.onPress();
     assert.equal(state.calls[0].pathname, '/student/services/invoices/[id]');
     assert.equal(state.calls[0].params.id, 'invoice');
+});
+
+test('Home highlights overdue bills and links to the priority invoice', () => {
+    const state = home();
+    const nodes = state.render('src/features/dashboard/components/HomeBills.tsx', {
+        query: {
+            data: [
+                {
+                    id: 'upcoming',
+                    feeCategory: 'RENT',
+                    amount: 1000,
+                    status: 'UNPAID',
+                    dueDate: '2026-12-15',
+                },
+                {
+                    id: 'overdue',
+                    feeCategory: 'RENT',
+                    amount: 2000,
+                    status: 'UNPAID',
+                    dueDate: '2026-12-09',
+                },
+            ],
+            isError: false,
+            isPending: false,
+            refetch() {},
+        },
+        now: Date.parse('2026-12-12T12:00:00Z'),
+    });
+    assert.ok(
+        nodes.some(
+            (node) =>
+                node.type === 'View' &&
+                node.props.style?.backgroundColor === tokens.DormlyColors.status.danger
+        )
+    );
+    assert.ok(
+        nodes.some(
+            (node) => node.type === 'Text' && node.props.children === 'Overdue'
+        )
+    );
+    const texts = nodes
+        .filter((node) => node.type === 'Text')
+        .map((node) => node.props.children);
+    assert.ok(texts.includes('Total due'));
+    assert.ok(texts.includes('2 unpaid invoices'));
+    assert.ok(texts.includes('1 overdue'));
+    assert.ok(texts.includes(`Due ${new Date('2026-12-09').toLocaleDateString()}`));
+    const invoice = nodes.find(
+        (node) => node.props.accessibilityLabel === 'View Rent invoice'
+    );
+    assert.ok(invoice);
+    invoice.props.onPress();
+    assert.equal(state.calls[0].params.id, 'overdue');
+    const allInvoices = nodes.find(
+        (node) => node.props.accessibilityLabel === 'View all invoices'
+    );
+    assert.ok(allInvoices);
+    allInvoices.props.onPress();
+    assert.equal(state.calls[1], '/student/services/invoices');
 });

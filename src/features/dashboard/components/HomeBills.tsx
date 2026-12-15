@@ -1,10 +1,13 @@
-import { LabeledButton } from '@/components/ui/ActionButton';
+import ActionButton from '@/components/ui/ActionButton';
 import { DormlyColors as colors, DormlyTypography } from '@/theme/theme';
 import SectionCard from '@/components/ui/SectionCard';
 import SemanticBadge from '@/components/ui/SemanticBadge';
 import type { StudentInvoice } from '@/features/invoices/student-invoice.types';
 import { homeInvoiceSummary } from '@/features/dashboard/student-home.utils';
-import { formatVnd, serviceLabel } from '@/features/account/student-services.utils';
+import {
+    formatVnd,
+    serviceLabel,
+} from '@/features/account/student-services.utils';
 import { invoiceStatus } from '@/features/invoices/invoice-billing.utils';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -24,71 +27,112 @@ export default function HomeBills({
             ? homeInvoiceSummary(query.data, now)
             : null;
     const next = summary?.next;
+    const hasOverdue = (summary?.overdue ?? 0) > 0;
+    const nextIsOverdue = next && invoiceStatus(next, now) === 'OVERDUE';
+    const dueDate = next?.dueDate;
+    const deadline =
+        dueDate && Number.isFinite(Date.parse(dueDate))
+            ? `Due ${new Date(dueDate).toLocaleDateString()}`
+            : 'Due date not provided';
+
     return (
-        <View className="gap-dormly-12">
+        <View className="gap-dormly-8">
             <View className="flex-row flex-wrap items-center justify-between gap-dormly-8">
-                <Text
-                    accessibilityRole="header"
-                    className="text-dormly-section font-bold text-dormly-text-primary"
-                >
-                    Bills & deadlines
-                </Text>
-                <LabeledButton
+                <View className="min-w-0 flex-1 flex-row items-center gap-dormly-8">
+                    <View className="h-7 w-7 items-center justify-center rounded-lg bg-dormly-action-secondary">
+                        <Ionicons
+                            name="receipt-outline"
+                            size={16}
+                            color={colors.action.onSecondary}
+                            accessible={false}
+                        />
+                    </View>
+                    <Text
+                        accessibilityRole="header"
+                        className="min-w-0 flex-1 text-[14px] leading-5 font-semibold text-dormly-text-primary"
+                    >
+                        Bills & deadlines
+                    </Text>
+                </View>
+                <ActionButton
+                    label="View all"
+                    accessibilityLabel="View all invoices"
                     colorStyle="ghost"
                     colorFamily="blue"
                     size="compact"
-                    accessibilityRole="button"
                     onPress={() => router.push('/student/services/invoices')}
-                    className="justify-center"
-                >
-                    {({ label: renderLabel }) => (
-                        <>
-                            {renderLabel({
-                                className: 'text-dormly-supporting',
-                                children: <>View all</>,
-                            })}
-                        </>
-                    )}
-                </LabeledButton>
+                />
             </View>
             <SectionCard
                 variant="grouped"
-                style={{ padding: 0, overflow: 'hidden' }}
+                className="gap-dormly-12"
+                style={{ padding: 12 }}
             >
                 {query.isError || query.isPending || !summary ? (
-                    <View className="px-dormly-screen">
-                        <HomeQueryFeedback
-                            variant="everyday"
-                            error={query.isError}
-                            label="invoices"
-                            retry={query.refetch}
-                        />
-                    </View>
+                    <HomeQueryFeedback
+                        variant="everyday"
+                        error={query.isError}
+                        label="invoices"
+                        retry={query.refetch}
+                    />
                 ) : next ? (
                     <>
-                        <View className="flex-row flex-wrap items-center justify-between gap-dormly-12 bg-dormly-status-info px-dormly-screen py-dormly-16">
-                            <View className="flex-row items-center gap-dormly-8">
-                                <Ionicons
-                                    name="receipt-outline"
-                                    size={20}
-                                    color={colors.action.primary}
-                                />
-                                <Text className="text-dormly-supporting font-semibold text-dormly-status-on-info">
-                                    {summary.count} unpaid
-                                </Text>
+                        <View
+                            className="gap-dormly-8 rounded-dormly-control p-dormly-12"
+                            style={{
+                                backgroundColor: hasOverdue
+                                    ? colors.status.danger
+                                    : colors.status.info,
+                            }}
+                        >
+                            <View className="flex-row items-start gap-dormly-8">
+                                <View className="min-w-0 flex-1 gap-dormly-4">
+                                    <Text className="text-[13px] leading-[18px] font-semibold text-dormly-text-secondary">
+                                        Total due
+                                    </Text>
+                                    <Text
+                                        style={[
+                                            DormlyTypography.numeric,
+                                            {
+                                                color: hasOverdue
+                                                    ? colors.status.onDanger
+                                                    : colors.status.onInfo,
+                                            },
+                                        ]}
+                                    >
+                                        {formatVnd(summary.total)}
+                                    </Text>
+                                </View>
+                                <View className="h-9 w-9 items-center justify-center rounded-[10px] bg-dormly-surface-default">
+                                    <Ionicons
+                                        name="wallet-outline"
+                                        size={20}
+                                        color={
+                                            hasOverdue
+                                                ? colors.status.onDanger
+                                                : colors.status.onInfo
+                                        }
+                                        accessible={false}
+                                    />
+                                </View>
                             </View>
-                            <Text
-                                style={[
-                                    DormlyTypography.numeric,
-                                    {
-                                        color: colors.text.primary,
-                                        flexShrink: 1,
-                                    },
-                                ]}
-                            >
-                                {formatVnd(summary.total)}
-                            </Text>
+                            <View className="flex-row flex-wrap items-center gap-dormly-8">
+                                <Text className="shrink text-[12px] leading-4 font-medium text-dormly-text-secondary">
+                                    {`${summary.count} unpaid ${summary.count === 1 ? 'invoice' : 'invoices'}`}
+                                </Text>
+                                {hasOverdue && (
+                                    <SemanticBadge
+                                        label={`${summary.overdue} overdue`}
+                                        tone="danger"
+                                        style={{
+                                            backgroundColor:
+                                                colors.surface.default,
+                                        }}
+                                    />
+                                )}
+                            </View>
                         </View>
+
                         <TouchableOpacity
                             accessibilityRole="button"
                             accessibilityLabel={`View ${serviceLabel(next.feeCategory)} invoice`}
@@ -98,71 +142,59 @@ export default function HomeBills({
                                     params: { id: next.id },
                                 })
                             }
-                            className="gap-dormly-12 p-dormly-card"
+                            activeOpacity={0.7}
+                            className="min-h-[48px] gap-dormly-8 rounded-dormly-control border border-dormly-border-decorative p-dormly-12"
                         >
-                            <View className="flex-row flex-wrap items-center justify-between gap-dormly-8">
-                                <Text className="min-w-0 flex-1 text-dormly-body font-bold text-dormly-text-primary">
-                                    {serviceLabel(next.feeCategory)}
-                                </Text>
-                                <SemanticBadge
-                                    label={
-                                        invoiceStatus(next, now) === 'OVERDUE'
-                                            ? 'Overdue'
-                                            : 'Unpaid'
-                                    }
-                                    tone={
-                                        invoiceStatus(next, now) === 'OVERDUE'
-                                            ? 'danger'
-                                            : 'warning'
-                                    }
+                            <View className="flex-row items-start gap-dormly-8">
+                                <View className="min-w-0 flex-1 gap-dormly-4">
+                                    <Text className="text-[14px] leading-5 font-semibold text-dormly-text-primary">
+                                        {serviceLabel(next.feeCategory)}
+                                    </Text>
+                                    <Text className="text-[13px] leading-[18px] font-semibold text-dormly-text-primary">
+                                        {formatVnd(next.amount)}
+                                    </Text>
+                                </View>
+                                <Ionicons
+                                    name="chevron-forward"
+                                    size={16}
+                                    color={colors.text.muted}
+                                    accessible={false}
                                 />
                             </View>
-                            <View className="flex-row flex-wrap items-center justify-between gap-dormly-8">
-                                <Text className="text-dormly-supporting text-dormly-text-secondary">
-                                    {next.dueDate &&
-                                    Number.isFinite(Date.parse(next.dueDate))
-                                        ? `Due ${new Date(next.dueDate).toLocaleDateString()}`
-                                        : 'Due date not provided'}
-                                </Text>
-                                <Text
-                                    style={{ flexShrink: 1, maxWidth: '100%' }}
-                                    className="text-dormly-supporting font-semibold text-dormly-text-primary"
-                                >
-                                    {formatVnd(next.amount)}
-                                </Text>
-                            </View>
-                            <View className="flex-row items-center justify-between border-t border-dormly-border-decorative pt-dormly-12">
-                                <Text className="text-dormly-supporting font-semibold text-dormly-action-on-secondary">
-                                    View invoice
-                                </Text>
-                                <Ionicons
-                                    name="arrow-forward"
-                                    size={19}
-                                    color={colors.action.primary}
+                            <View className="flex-row flex-wrap items-center gap-dormly-8 rounded-lg bg-dormly-surface-subtle p-dormly-8">
+                                <View className="min-w-0 flex-1 flex-row items-center gap-dormly-4">
+                                    <Ionicons
+                                        name="calendar-outline"
+                                        size={16}
+                                        color={colors.text.secondary}
+                                        accessible={false}
+                                    />
+                                    <Text className="min-w-0 flex-1 text-[12px] leading-4 font-medium text-dormly-text-secondary">
+                                        {deadline}
+                                    </Text>
+                                </View>
+                                <SemanticBadge
+                                    label={nextIsOverdue ? 'Overdue' : 'Unpaid'}
+                                    tone={nextIsOverdue ? 'danger' : 'warning'}
                                 />
                             </View>
                         </TouchableOpacity>
-                        {summary.overdue > 0 && (
-                            <Text className="px-dormly-screen pb-4 text-dormly-caption text-dormly-status-on-danger">
-                                {summary.overdue} overdue{' '}
-                                {summary.overdue === 1 ? 'invoice' : 'invoices'}
-                            </Text>
-                        )}
                     </>
                 ) : (
-                    <View className="flex-row items-center gap-dormly-12 p-dormly-card">
-                        <View className="h-[48px] w-[48px] items-center justify-center rounded-full bg-emerald-50">
+                    <View className="flex-row items-center gap-dormly-8 rounded-dormly-control bg-dormly-status-success p-dormly-12">
+                        <View className="h-9 w-9 items-center justify-center rounded-[10px] bg-dormly-surface-default">
                             <Ionicons
-                                name="checkmark-done-outline"
-                                size={23}
+                                name="checkmark-circle-outline"
+                                size={20}
                                 color={colors.status.onSuccess}
+                                accessible={false}
                             />
                         </View>
-                        <View className="flex-1 gap-dormly-4">
-                            <Text className="text-dormly-body font-semibold text-dormly-text-primary">
+                        <View className="min-w-0 flex-1 gap-dormly-4">
+                            <Text className="text-[14px] leading-5 font-semibold text-dormly-status-on-success">
                                 Nothing due
                             </Text>
-                            <Text className="text-dormly-supporting text-dormly-text-secondary">
+                            <Text className="text-[13px] leading-[18px] text-dormly-text-secondary">
                                 No unpaid invoices right now.
                             </Text>
                         </View>

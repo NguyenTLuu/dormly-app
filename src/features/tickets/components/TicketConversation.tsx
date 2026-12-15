@@ -1,4 +1,5 @@
 import { ticketKeys } from '@/features/tickets/tickets.keys';
+import { DormlyColors as colors } from '@/theme/theme';
 import { LabeledButton } from '@/components/ui/ActionButton';
 import { allowsTicket } from '@/features/tickets/ticket-workflow.utils';
 import { addMyTicketComment } from '@/features/tickets/ticket.api';
@@ -7,7 +8,10 @@ import TicketFiles from '@/features/tickets/components/TicketFiles';
 import FeatureInfo from '@/components/feedback/FeatureInfo';
 import AttachmentPicker from '@/features/tickets/components/AttachmentPicker';
 import { useRefreshTicketQueries } from '@/features/tickets/hooks/useMyTickets';
-import type { TicketAttachment, TicketDetail } from '@/features/tickets/ticket.types';
+import type {
+    TicketAttachment,
+    TicketDetail,
+} from '@/features/tickets/ticket.types';
 import {
     ownsTicketFile,
     ticketTime,
@@ -37,6 +41,7 @@ export default function TicketConversation({
     const refresh = useRefreshTicketQueries();
     const [body, setBody] = useState('');
     const [files, setFiles] = useState<TicketAttachment[]>([]);
+    const [pickingFiles, setPickingFiles] = useState(false);
     const comment = useMutation({
         mutationFn: () => addMyTicketComment(ticket.id, body, files),
         onSuccess: (saved) => {
@@ -68,7 +73,7 @@ export default function TicketConversation({
         },
     });
     const send = () => {
-        if (comment.isPending) return;
+        if (comment.isPending || pickingFiles) return;
         if (!allowsTicket(ticket, 'COMMENT')) {
             toast.error('This ticket no longer accepts messages.');
             return;
@@ -92,11 +97,8 @@ export default function TicketConversation({
         );
     return (
         <View className="gap-3">
-            <Text className="text-slate-800 font-bold text-lg">
-                Conversation ({comments.length})
-            </Text>
             {comments.length === 0 ? (
-                <Text className="text-slate-600 py-2">
+                <Text className="text-[13px] leading-[18px] text-dormly-text-secondary py-2">
                     No messages yet. Send a message below if you have more
                     details.
                 </Text>
@@ -104,23 +106,25 @@ export default function TicketConversation({
             {comments.map((item) => (
                 <View
                     key={item.id}
-                    className={`rounded-2xl p-4 gap-2 ${item.authorId === session?.userId ? 'bg-blue-50' : 'bg-white border border-slate-200'}`}
+                    className={`rounded-dormly-control p-dormly-12 gap-dormly-8 ${item.authorId === session?.userId ? 'bg-blue-50' : 'bg-white border border-slate-200'}`}
                 >
                     <View className="gap-1">
-                        <Text className="text-slate-800 font-bold">
+                        <Text className="text-[13px] leading-[18px] font-semibold text-dormly-text-primary">
                             {item.authorId === session?.userId
                                 ? 'You'
                                 : item.authorName || 'Dormitory management'}
                         </Text>
-                        <Text className="text-slate-500 text-xs">
+                        <Text className="text-[12px] leading-[16px] text-dormly-text-muted">
                             {ticketTime(item.createdAt)}
                         </Text>
                     </View>
-                    <Text selectable className="text-slate-700 leading-6">
+                    <Text selectable className="text-[13px] leading-[18px] text-dormly-text-secondary">
                         {item.body}
                     </Text>
                     <TicketFiles
                         files={item.attachments ?? []}
+                        presentation="compact"
+                        previewNonImages={false}
                         canDelete={(file) =>
                             ownsTicketFile(file, session?.userId)
                         }
@@ -128,8 +132,8 @@ export default function TicketConversation({
                     />
                 </View>
             ))}
-            <View className="bg-white border border-slate-200 rounded-2xl p-4 gap-3">
-                <Text className="text-slate-800 font-bold">
+            <View className="border border-dormly-border-decorative rounded-dormly-control p-dormly-12 gap-dormly-8">
+                <Text className="text-[13px] leading-[18px] font-semibold text-dormly-text-primary">
                     Message management
                 </Text>
                 {!allowsTicket(ticket, 'COMMENT') ? (
@@ -161,8 +165,10 @@ export default function TicketConversation({
                     <AttachmentPicker
                         attachments={files}
                         onChange={setFiles}
-                        accentColor="#2563EB"
-                        accentBg="#EFF6FF"
+                        presentation="issue"
+                        onPickingChange={setPickingFiles}
+                        accentColor={colors.action.primary}
+                        accentBg={colors.status.info}
                         disabled={
                             comment.isPending ||
                             !allowsTicket(ticket, 'COMMENT')
@@ -175,7 +181,10 @@ export default function TicketConversation({
                     size="form"
                     accessibilityRole="button"
                     disabled={
-                        comment.isPending || !allowsTicket(ticket, 'COMMENT') || !body.trim()
+                        comment.isPending ||
+                        pickingFiles ||
+                        !allowsTicket(ticket, 'COMMENT') ||
+                        !body.trim()
                     }
                     onPress={send}
                     className="items-center"
@@ -183,7 +192,9 @@ export default function TicketConversation({
                     {({ label: renderLabel }) => (
                         <>
                             {renderLabel({
-                                children: comment.isPending ? 'Sending...' : 'Send message',
+                                children: comment.isPending
+                                    ? 'Sending...'
+                                    : 'Send message',
                             })}
                         </>
                     )}

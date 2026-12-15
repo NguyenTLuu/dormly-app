@@ -4,7 +4,7 @@ import { getIncidentOwners } from '@/features/incidents/incident.api';
 import { getStayLocations } from '@/features/room-assignments/student-stay.api';
 import { useAuth } from '@/providers/AuthProvider';
 import ActionButton from '@/components/ui/ActionButton';
-import FormField from '@/components/forms/FormField';
+import DateTimeFields from '@/components/forms/DateTimeFields';
 import FormSheet from '@/components/forms/FormSheet';
 import { FilterChip, filterChipGap } from '@/components/forms/SelectionControls';
 import { ManagementChoice } from '@/components/forms/ManagementFormControls';
@@ -193,30 +193,21 @@ export default function MetricFilters({
             }
         >
             <FilterSection title="Date range">
-                <View
-                    style={{ flexDirection: stack ? 'column' : 'row', gap: 8 }}
-                >
+                <View style={{ gap: 12 }}>
                     {(['from', 'to'] as const).map((key) => (
-                        <FormField
+                        <DateTimeFields
                             key={key}
                             label={key === 'from' ? 'From' : 'To'}
                             value={draft[key]}
-                            onChangeText={(value) => update(key, value)}
-                            placeholder="YYYY-MM-DD"
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            focusAppearance="border"
-                            labelStyle={labelStyle}
-                            style={fieldStyle}
-                            containerProps={{
-                                style: { flex: stack ? undefined : 1 },
-                            }}
+                            onChange={(value) => update(key, value)}
+                            timeOptional
+                            inputProps={{ labelStyle, style: fieldStyle }}
                         />
                     ))}
                 </View>
                 <Text style={[captionStyle, { color: colors.text.muted }]}>
-                    Vietnam time. The end date includes the full day. Leave
-                    dates blank for all dates.
+                    Vietnam time. A date without a time includes the full day.
+                    Leave the fields blank for all dates.
                 </Text>
             </FilterSection>
             <FilterSection title="Ticket details">

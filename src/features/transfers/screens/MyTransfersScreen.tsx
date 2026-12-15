@@ -1,7 +1,7 @@
 import { transferKeys } from '@/features/transfers/transfers.keys';
 import { LabeledButton } from '@/components/ui/ActionButton';
 import OperationalSearchField from '@/components/OperationalSearchField';
-import { transferExecutionLabel } from '@/features/transfers/transfer-review.utils';
+import TransferRequestCard from '@/features/transfers/components/TransferRequestCard';
 import { getMyTransfers } from '@/features/transfers/transfer.api';
 import { useAuth } from '@/providers/AuthProvider';
 import FeatureInfo from '@/components/feedback/FeatureInfo';
@@ -10,20 +10,9 @@ import ServicePage, {
     ServiceState,
 } from '@/features/account/components/ServicePage';
 import { useStudentServiceQuery } from '@/features/account/hooks/useStudentServiceQuery';
-import { serviceLabel, serviceTime } from '@/features/account/student-services.utils';
+import { serviceLabel } from '@/features/account/student-services.utils';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text, TouchableOpacity } from 'react-native';
-
-export function TransferBadge({ status }: { status: string }) {
-    return (
-        <Text
-            className={`self-start rounded-full px-3 py-1 text-xs font-bold ${status === 'APPROVED' ? 'bg-green-100 text-green-800' : status === 'REJECTED' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800'}`}
-        >
-            {serviceLabel(status)}
-        </Text>
-    );
-}
 
 export default function MyTransfersScreen() {
     const { session } = useAuth();
@@ -55,8 +44,9 @@ export default function MyTransfersScreen() {
             <LabeledButton
                 colorStyle="primary"
                 colorFamily="blue"
-                size="compact"
+                size="form"
                 accessibilityRole="button"
+                accessibilityLabel="New transfer request"
                 onPress={() => router.push('/student/requests/transfer')}
                 className="items-center"
             >
@@ -92,41 +82,17 @@ export default function MyTransfersScreen() {
                 />
             ) : null}
             {entries.map((item) => (
-                <TouchableOpacity
+                <TransferRequestCard
                     key={item.id}
-                    accessibilityRole="button"
+                    item={item}
+                    reviewNote={item.reviewNote}
                     onPress={() =>
                         router.push({
                             pathname: '/student/requests/transfers/[id]',
                             params: { id: item.id },
                         })
                     }
-                    className="bg-white rounded-2xl border border-slate-200 p-4 gap-3 shadow-dormly-card"
-                >
-                    <TransferBadge status={item.status} />
-                    {item.status === 'APPROVED' ? (
-                        <Text className="text-slate-600 text-sm">
-                            {transferExecutionLabel(item)}
-                        </Text>
-                    ) : null}
-                    <Text
-                        className="text-slate-800 text-base font-bold"
-                        numberOfLines={3}
-                    >
-                        {item.reason}
-                    </Text>
-                    <Text className="text-slate-500 text-xs">
-                        Submitted: {serviceTime(item.createdAt)}
-                    </Text>
-                    {item.reviewNote ? (
-                        <Text className="text-slate-600" numberOfLines={2}>
-                            {item.reviewNote}
-                        </Text>
-                    ) : null}
-                    <Text className="text-blue-700 font-bold text-sm">
-                        View request
-                    </Text>
-                </TouchableOpacity>
+                />
             ))}
             {!query.isLoading && !query.isError && !entries.length ? (
                 <ServiceState

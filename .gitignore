@@ -54,8 +54,21 @@ app-example
 /ios
 /android
 
-# Ignore Markdown files
+# Keep reports, working notes, and generated Markdown local.
 *.md
-
-# Keep README.md
 !README.md
+!/AGENTS.md
+/.docs-archive/
+
+# Dormly architecture, UI standards, and feature requirements
+!/docs/DORMLY_CONTEXT.md
+!/docs/SCREEN_REQUIREMENTS.md
+!/docs/UI_DECISIONS.md
+!/docs/architecture/ACCESS_CONTROL.md
+!/docs/architecture/API_CONTRACTS.md
+!/docs/architecture/ARCHITECTURE.md
+!/docs/architecture/DATA_MANAGEMENT.md
+!/docs/architecture/PROJECT_STRUCTURE.md
+!/docs/architecture/ROUTE_MAP.md
+!/docs/ui-ux/CURRENT-UI-WORKFLOW.md
+!/docs/ui-ux/button-color-system/BUTTON_COLOR_SYSTEM.md

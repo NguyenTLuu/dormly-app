@@ -71,6 +71,7 @@ export function ReviewHeading({
             </View>
             <View className="min-w-0 flex-1 gap-dormly-4">
                 <Text
+                    accessibilityRole="header"
                     style={[
                         DormlyTypography.body,
                         { color: colors.text.primary, fontWeight: '600' },
@@ -97,10 +98,12 @@ export function ReviewFact({
     icon,
     label,
     value,
+    emphasized = false,
 }: {
     icon: IconName;
     label: string;
     value: string;
+    emphasized?: boolean;
 }) {
     const { width, fontScale } = useWindowDimensions();
     const stacked = width < 360 || fontScale > 1.3;
@@ -148,6 +151,7 @@ export function ReviewFact({
                         DormlyTypography.supporting,
                         {
                             color: colors.text.primary,
+                            fontWeight: emphasized ? '600' : DormlyTypography.supporting.fontWeight,
                             flex: stacked ? undefined : 1,
                             minWidth: 0,
                         },
@@ -256,6 +260,7 @@ export function DestinationRooms({
                                         flex: 1,
                                         minWidth: 0,
                                         color: colors.text.primary,
+                                        fontWeight: '600',
                                     },
                                 ]}
                             >

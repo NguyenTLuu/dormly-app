@@ -10,18 +10,16 @@ import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 import { ScrollHeaderScope } from '@/components/layout/header/ScrollHeaderScope';
 import SectionCard from '@/components/ui/SectionCard';
 import ManagerHeader from '@/components/layout/header/ManagerHeader';
-import { ManagementChoice } from '@/components/forms/ManagementFormControls';
 import { stayLocation } from '@/features/room-assignments/student-stay.utils';
 import { ticketLabel, ticketTime } from '@/features/tickets/student-tickets.utils';
 import type {
     IncidentArea,
     IncidentSummary,
-    PublicIncidentUpdate,
 } from '@/features/incidents/incident.types';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import type { PropsWithChildren } from 'react';
-import { RefreshControl, Text, View } from 'react-native';
+import type { PropsWithChildren, Ref } from 'react';
+import { RefreshControl, Text, View, type ScrollViewInstance } from 'react-native';
 
 export const nextIncidentPage = (page: { number: number; last: boolean }) =>
     page.last ? undefined : page.number + 1;
@@ -85,6 +83,7 @@ export function IncidentPage({
     rightAction,
     refreshing = false,
     refresh,
+    scrollRef,
     children,
 }: PropsWithChildren<{
     title: string;
@@ -92,6 +91,7 @@ export function IncidentPage({
     rightAction?: React.ReactNode;
     refreshing?: boolean;
     refresh?: () => void;
+    scrollRef?: Ref<ScrollViewInstance>;
 }>) {
     const router = useRouter();
     return (
@@ -109,6 +109,7 @@ export function IncidentPage({
                     />
                 </HeaderChrome>
                 <HeaderScrollView
+                    ref={scrollRef}
                     keyboardAware
                     contentContainerStyle={{
                         padding: 16,
@@ -215,81 +216,5 @@ export function IncidentSummaryCard({
                 ) : null}
             </View>
         </SectionCard>
-    );
-}
-
-export function IncidentTimelineRow({
-    item,
-    note,
-}: {
-    item: PublicIncidentUpdate;
-    note?: string;
-}) {
-    return (
-        <SectionCard variant="grouped">
-            <Text className="font-semibold text-slate-900">
-                {ticketLabel(item.kind)}
-                {item.toStatus ? ' · ' + ticketLabel(item.toStatus) : ''}
-            </Text>
-            <Text className="text-xs text-slate-600">
-                {ticketTime(item.occurredAt)}
-                {note ? ' · ' + note : ''}
-            </Text>
-            <Text selectable className="mt-2 text-sm text-slate-800">
-                {item.message}
-            </Text>
-        </SectionCard>
-    );
-}
-
-export function IncidentMultiChoice({
-    label,
-    options,
-    values,
-    onChange,
-    disabled,
-    compact,
-}: {
-    label: string;
-    options: { value: string; label: string }[];
-    values: string[];
-    onChange: (values: string[]) => void;
-    disabled?: boolean;
-    compact?: boolean;
-}) {
-    return (
-        <View className="gap-2">
-            <ManagementChoice
-                focusAppearance="border"
-                variant="everyday"
-                compact={compact}
-                textStyle={compact ? incidentControlText : undefined}
-                label={label}
-                value=""
-                disabled={disabled || values.length >= 50}
-                options={options.filter(
-                    (option) => !values.includes(option.value)
-                )}
-                onChange={(value) => onChange([...values, value])}
-            />
-            {values.map((value) => (
-                <ActionButton
-                    size="compact"
-                    key={value}
-                    variant="outline"
-                    style={compact ? incidentButtonStyle : undefined}
-                    textStyle={compact ? incidentControlText : undefined}
-                    label={
-                        'Remove ' +
-                        (options.find((option) => option.value === value)
-                            ?.label ?? value)
-                    }
-                    disabled={disabled}
-                    onPress={() =>
-                        onChange(values.filter((id) => id !== value))
-                    }
-                />
-            ))}
-        </View>
     );
 }

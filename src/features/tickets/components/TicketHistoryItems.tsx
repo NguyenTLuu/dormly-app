@@ -22,7 +22,14 @@ function eventIcon(type: string): keyof typeof Ionicons.glyphMap {
     return 'time-outline';
 }
 
-export function HistoryEventItem({ entry }: { entry: TicketHistoryEntry }) {
+export function HistoryEventItem({
+    entry, detail, spacingAfter = 12, showActor = true,
+}: {
+    entry: TicketHistoryEntry;
+    detail?: string;
+    spacingAfter?: number;
+    showActor?: boolean;
+}) {
     return (
         <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ alignItems: 'center', width: 28 }}>
@@ -53,7 +60,7 @@ export function HistoryEventItem({ entry }: { entry: TicketHistoryEntry }) {
                     }}
                 />
             </View>
-            <View style={{ flex: 1, minWidth: 0, gap: 4, paddingBottom: 12 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4, paddingBottom: spacingAfter }}>
                 <View className="flex-row flex-wrap items-center gap-dormly-8">
                     <Text
                         style={[
@@ -84,8 +91,9 @@ export function HistoryEventItem({ entry }: { entry: TicketHistoryEntry }) {
                         { color: colors.text.secondary },
                     ]}
                 >
-                    {entry.actorName || 'System'} ·{' '}
+                    {showActor ? `${entry.actorName || 'System'} · ` : null}
                     {ticketTime(entry.occurredAt)}
+                    {detail ? ` · ${detail}` : ''}
                 </Text>
                 {entry.toStatus ? (
                     <View className="flex-row flex-wrap items-center gap-dormly-4">

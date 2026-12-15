@@ -1,4 +1,5 @@
 import { assignResident } from '@/features/room-assignments/room-assignment.api';
+import DateTimeFields from '@/components/forms/DateTimeFields';
 import { useAuth } from '@/providers/AuthProvider';
 import { useRefreshRoomManagement } from '@/features/rooms/hooks/useRoomManagement';
 import type {
@@ -293,38 +294,22 @@ export default function RoomAssignmentEditor({
     const dateFields = (
         <>
             {!automatic ? (
-                <ManagementInput
-                    {...inputPresentation}
-                    label={
-                        detailSheet
-                            ? 'Start date'
-                            : 'Start (YYYY-MM-DD or YYYY-MM-DDTHH:mm)'
-                    }
-                    helperText={
-                        detailSheet
-                            ? 'YYYY-MM-DD or YYYY-MM-DDTHH:mm'
-                            : undefined
-                    }
+                <DateTimeFields
+                    label="Start date"
                     value={start}
-                    onChangeText={setStart}
-                    autoCapitalize="none"
+                    onChange={setStart}
+                    timeOptional
+                    disabled={mutation.isPending}
+                    inputProps={inputPresentation}
                 />
             ) : null}
-            <ManagementInput
-                {...inputPresentation}
-                label={
-                    detailSheet
-                        ? 'End date (optional)'
-                        : 'End (optional, same format)'
-                }
-                helperText={
-                    detailSheet && automatic
-                        ? 'YYYY-MM-DD or YYYY-MM-DDTHH:mm'
-                        : undefined
-                }
+            <DateTimeFields
+                label="End date (optional)"
                 value={end}
-                onChangeText={setEnd}
-                autoCapitalize="none"
+                onChange={setEnd}
+                timeOptional
+                disabled={mutation.isPending}
+                inputProps={inputPresentation}
             />
         </>
     );

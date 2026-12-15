@@ -9,6 +9,7 @@ import { HeaderScrollView } from '@/components/layout/header/HeaderScrollView';
 
 import { getStaffProfile, updateStaffProfile } from '@/features/settings/staff-profile.api';
 import { useAuth } from '@/providers/AuthProvider';
+import LogoutButton from '@/features/account/components/LogoutButton';
 import ActionButton from '@/components/ui/ActionButton';
 import ManagerHeader from '@/components/layout/header/ManagerHeader';
 import {
@@ -18,6 +19,7 @@ import {
 } from '@/theme/theme';
 import type { AdminUser } from '@/features/users/admin-user.types';
 import { profileBirthDate } from '@/features/residents/resident-profile.utils';
+import { dateInputError, dateInputFromIso, isoDateInputProps } from '@/utils/date-time-input';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -101,6 +103,7 @@ export default function ManagerSettingScreen() {
         onError: () => toast.error('Could not update profile'),
     });
     const current = profile.data;
+    const birthDate = draft?.birthDate ?? current?.dateOfBirth?.slice(0, 10) ?? '';
     const editing = draft !== null;
     const name = current?.fullName || session?.fullName || session?.email || '';
     const roleNames = current?.roles ?? session?.roles ?? [];
@@ -136,7 +139,7 @@ export default function ManagerSettingScreen() {
         }
         const dateOfBirth = birthDate ? profileBirthDate(birthDate) : null;
         if (birthDate && !dateOfBirth) {
-            toast.error('Enter a valid past birth date (YYYY-MM-DD)');
+            toast.error('Enter a valid past birth date (DD/MM/YYYY)');
             return;
         }
         save.mutate({
@@ -289,20 +292,12 @@ export default function ManagerSettingScreen() {
                                             }
                                         />
                                         <ProfileField
-                                            label="Birth date (YYYY-MM-DD)"
-                                            value={
-                                                draft?.birthDate ??
-                                                current.dateOfBirth?.slice(
-                                                    0,
-                                                    10
-                                                ) ??
-                                                ''
-                                            }
+                                            label="Birth date"
                                             editable={
                                                 editing && !save.isPending
                                             }
-                                            placeholder="YYYY-MM-DD"
-                                            onChangeText={(value) =>
+                                            error={dateInputError(dateInputFromIso(birthDate))}
+                                            {...isoDateInputProps(birthDate, (value) =>
                                                 setDraft((previous) =>
                                                     previous
                                                         ? {
@@ -311,7 +306,7 @@ export default function ManagerSettingScreen() {
                                                           }
                                                         : previous
                                                 )
-                                            }
+                                            )}
                                         />
                                     </View>
                                     {editing ? (
@@ -381,22 +376,7 @@ export default function ManagerSettingScreen() {
                             </View>
                         </View>
 
-                        <ActionButton
-                            size="form"
-                            label="Log out"
-                            colorStyle="saturated"
-                            colorFamily="red"
-                            onPress={() => {
-                                void signOut();
-                            }}
-                            icon={() => (
-                                <Ionicons
-                                    name="log-out-outline"
-                                    size={18}
-                                    color={colors.status.onDanger}
-                                />
-                            )}
-                        />
+                        <LogoutButton onSignOut={signOut} />
                     </View>
                 </HeaderScrollView>
             </View>
@@ -514,10 +494,10 @@ const profileFieldIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
     'Full name': 'person-outline',
     Email: 'mail-outline',
     Phone: 'call-outline',
-    'Birth date (YYYY-MM-DD)': 'calendar-outline',
+    'Birth date': 'calendar-outline',
 };
 
-function ProfileField({ label, editable, ...props }: TextInputProps & { label: string }) {
+function ProfileField({ label, editable, error, ...props }: TextInputProps & { label: string; error?: string }) {
     const [focused, setFocused] = useState(false);
     return (
         <View className="gap-2">
@@ -555,6 +535,7 @@ function ProfileField({ label, editable, ...props }: TextInputProps & { label: s
                     className="dormly-input-text min-w-0 flex-1 text-[#1E293B]"
                 />
             </View>
+            {error ? <Text accessibilityRole="alert" className="text-xs text-red-700">{error}</Text> : null}
         </View>
     );
 }

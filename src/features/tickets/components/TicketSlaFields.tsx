@@ -1,6 +1,7 @@
-import FormField from '@/components/forms/FormField';
+import DateTimeFields from '@/components/forms/DateTimeFields';
 import { DormlyColors as colors, DormlyTypography } from '@/theme/theme';
 import { ticketTime } from '@/features/tickets/student-tickets.utils';
+import { splitDateTimeInput } from '@/utils/date-time-input';
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 
@@ -19,11 +20,7 @@ function DeadlineField({
     onChange: (value: string) => void;
     disabled: boolean;
 }) {
-    const separator = value.indexOf('T');
-    const date = separator < 0 ? value : value.slice(0, separator);
-    const time = separator < 0 ? '' : value.slice(separator + 1);
-    const change = (nextDate: string, nextTime: string) =>
-        onChange(nextDate || nextTime ? `${nextDate}T${nextTime}` : '');
+    const { date, time } = splitDateTimeInput(value);
     return (
         <View
             style={{
@@ -73,46 +70,17 @@ function DeadlineField({
             >
                 Current: {current ? ticketTime(current) : 'Not set'}
             </Text>
-            <View className="flex-row gap-dormly-8">
-                <View style={{ flex: 1.5, minWidth: 0 }}>
-                    <FormField
-                        label="Date"
-                        accessibilityLabel={`${title} date`}
-                        placeholder="YYYY-MM-DD"
-                        value={date}
-                        onChangeText={(next) => change(next, time)}
-                        editable={!disabled}
-                        maxLength={10}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        focusAppearance="border"
-                        labelStyle={DormlyTypography.caption}
-                        style={{
-                            ...DormlyTypography.supporting,
-                            minHeight: 48,
-                        }}
-                    />
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                    <FormField
-                        label="Time"
-                        accessibilityLabel={`${title} time`}
-                        placeholder="HH:mm"
-                        value={time}
-                        onChangeText={(next) => change(date, next)}
-                        editable={!disabled}
-                        maxLength={5}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        focusAppearance="border"
-                        labelStyle={DormlyTypography.caption}
-                        style={{
-                            ...DormlyTypography.supporting,
-                            minHeight: 48,
-                        }}
-                    />
-                </View>
-            </View>
+            <DateTimeFields
+                label={title}
+                showLabel={false}
+                value={value}
+                onChange={onChange}
+                disabled={disabled}
+                inputProps={{
+                    labelStyle: DormlyTypography.caption,
+                    style: { ...DormlyTypography.supporting, minHeight: 48 },
+                }}
+            />
             {Boolean(date) !== Boolean(time) ? (
                 <Text style={[DormlyTypography.caption, { color: colors.text.secondary }]}>
                     Enter both a date and a time to update this deadline.

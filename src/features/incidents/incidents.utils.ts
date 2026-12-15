@@ -1,5 +1,6 @@
 import type { IncidentDetail } from '@/features/incidents/incident.types';
 import { vietnamDateTime } from '@/features/reports/report-dates.utils';
+import { isCalendarDate, isClockTime } from '@/utils/date-time-input';
 
 export function incidentText(
     value: string,
@@ -11,12 +12,6 @@ export function incidentText(
     if (trimmed.length < min || trimmed.length > max)
         throw new Error(`${field} must contain ${min}–${max} characters.`);
     return trimmed;
-}
-export function incidentDetectedAt(value: string, now = Date.now()) {
-    const result = vietnamDateTime(value);
-    if (Date.parse(result) > now)
-        throw new Error('Detection time cannot be in the future.');
-    return result;
 }
 export function incidentSchedule(
     due: string,
@@ -41,6 +36,82 @@ export function incidentSchedule(
         workaround: incidentText(workaround, 'Workaround', 0, 2000) || null,
     };
 }
+
+export type IncidentDateTimeInput = { date: string; time: string };
+export type IncidentDateTimeErrors = Partial<Record<keyof IncidentDateTimeInput, string>>;
+export type IncidentPublishTimeField = 'detected' | 'due' | 'estimate';
+
+export function validateIncidentDateTime(
+    { date, time }: IncidentDateTimeInput,
+    required: boolean
+): { value: string | null; errors: IncidentDateTimeErrors } {
+    if (!required && !date && !time) return { value: null, errors: {} };
+
+    const errors: IncidentDateTimeErrors = {};
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date);
+    const calendarDate = match ? `${match[3]}-${match[2]}-${match[1]}` : '';
+    if (match) {
+        if (!isCalendarDate(date)) errors.date = 'Enter a valid calendar date.';
+    } else {
+        errors.date = 'Enter a date in DD/MM/YYYY format.';
+    }
+    if (!isClockTime(time))
+        errors.time = 'Enter a time between 00:00 and 23:59.';
+
+    return {
+        value: errors.date || errors.time ? null : vietnamDateTime(`${calendarDate}T${time}`),
+        errors,
+    };
+}
+
+export type IncidentPublishInputs = Record<IncidentPublishTimeField, IncidentDateTimeInput> & {
+    message: string;
+    workaround: string;
+};
+
+export type IncidentPublishErrors = Partial<Record<IncidentPublishTimeField, IncidentDateTimeErrors>> &
+    Partial<Record<'message' | 'workaround', string>>;
+
+export function validateIncidentPublishInputs(inputs: IncidentPublishInputs, now = Date.now()) {
+    const errors: IncidentPublishErrors = {};
+    function readText<T>(field: 'message' | 'workaround', validate: () => T) {
+        try {
+            return validate();
+        } catch (error) {
+            errors[field] = error instanceof Error ? error.message : 'Check this field.';
+            return undefined;
+        }
+    }
+    function readTime(field: IncidentPublishTimeField, label: string) {
+        const { value, errors: splitErrors } = validateIncidentDateTime(inputs[field], field !== 'estimate');
+        if (splitErrors.date || splitErrors.time) {
+            errors[field] = splitErrors;
+            return undefined;
+        }
+        if (!value) return null;
+        const timestamp = Date.parse(value);
+        if (field === 'detected' ? timestamp > now : timestamp <= now) {
+            errors[field] = { time: field === 'detected'
+                ? 'Detection time cannot be in the future.'
+                : `${label} must be in the future.` };
+            return undefined;
+        }
+        return value;
+    }
+
+    const detectedAt = readTime('detected', 'Detected at');
+    const message = readText('message', () => incidentText(inputs.message, 'Message'));
+    const nextUpdateDueAt = readTime('due', 'Next update');
+    const estimatedRestoreAt = readTime('estimate', 'Estimated restoration');
+    const workaround = readText('workaround', () => incidentText(inputs.workaround, 'Workaround', 0, 2000) || null);
+
+    const details = !detectedAt || message === undefined ||
+        !nextUpdateDueAt || estimatedRestoreAt === undefined || workaround === undefined
+        ? null
+        : { detectedAt, message, nextUpdateDueAt, estimatedRestoreAt, workaround };
+    return { details, errors };
+}
+
 export const incidentActionLabels = {
     POST_UPDATE: 'Publish update',
     ADD_INTERNAL_NOTE: 'Add internal note',

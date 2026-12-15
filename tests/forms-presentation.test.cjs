@@ -107,6 +107,17 @@ test('sheet title/header overrides are opt-in and retain keyboard scroll and bus
     );
 });
 
+test('centered sheets fade and can size to their content while existing sheets slide', () => {
+    const h = harness();
+    const Sheet = h.load('src/components/forms/FormSheet.tsx').default;
+    const props = { title: 'Incident action', onClose() {} };
+    assert.equal(h.render(Sheet, props).props.animationType, 'slide');
+    const popup = h.render(Sheet, { ...props, centered: true });
+    assert.equal(popup.props.animationType, 'fade');
+    assert.equal(style(popup.props.children.props.style).justifyContent, 'center');
+    assert.equal(style(nodes(popup).find((node) => node.props.accessibilityViewIsModal).props.style).height, undefined);
+});
+
 test('ticket-style sheets raise the footer on iOS and use the window resize on Android', () => {
     for (const platform of ['ios', 'android']) {
         const h = harness(platform);
@@ -530,6 +541,14 @@ test('Choice legacy/Everyday retain exact search, selection and callback contrac
                 (node) => node.type === 'TextInput'
             );
             assert.equal(rowStyle.minHeight, 52);
+            assert.equal(rowStyle.borderColor, tokens.DormlyColors.border.control);
+            const outlined = h.render(ManagementChoice, {
+                ...props,
+                selectedBorder: true,
+            });
+            const outlinedRow = nodes(outlined).find((node) => node.props.accessibilityRole === 'radio');
+            assert.equal(outlinedRow.props.style({ pressed: false }).borderColor, tokens.DormlyColors.selection.foreground);
+            assert.equal(outlinedRow.props.style({ pressed: true }).borderColor, tokens.DormlyColors.selection.foreground);
             assert.equal(
                 compactRow.props.style({ pressed: false }).minHeight,
                 48
@@ -543,6 +562,14 @@ test('Choice legacy/Everyday retain exact search, selection and callback contrac
                     .paddingVertical,
                 14
             );
+            const custom = h.render(ManagementChoice, {
+                ...props,
+                renderOptions: (options, onSelect) =>
+                    React.createElement('CustomChoices', { options, onSelect }),
+            });
+            const customRows = nodes(custom).find((node) => node.type === 'CustomChoices');
+            assert.deepEqual(customRows.props.options, [props.options[2]]);
+            assert.equal(customRows.props.onSelect, props.onChange);
         }
     }
 });

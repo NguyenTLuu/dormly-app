@@ -1,15 +1,16 @@
 import { previewIncidentRecipients } from '@/features/incidents/incident.api';
+import IncidentPublishAudience from '@/features/incidents/components/IncidentPublishAudience';
+import IncidentPublishDetails from '@/features/incidents/components/IncidentPublishDetails';
+import IncidentPublishFields from '@/features/incidents/components/IncidentPublishFields';
+import IncidentRecipientPreview from '@/features/incidents/components/IncidentRecipientPreview';
 import ActionButton from '@/components/ui/ActionButton';
 import AsyncState from '@/components/feedback/AsyncState';
 import SectionCard from '@/components/ui/SectionCard';
-import {
-    ManagementChoice,
-    ManagementInput,
-} from '@/components/forms/ManagementFormControls';
+import FormSheet from '@/components/forms/FormSheet';
+import DateTimeFields from '@/components/forms/DateTimeFields';
+import { ManagementInput } from '@/components/forms/ManagementFormControls';
 import { useIncidentCommand } from '@/features/incidents/hooks/useIncidentCommand';
 import {
-    incidentSeverities,
-    incidentTypes,
     type IncidentAction,
     type IncidentCommand,
     type IncidentDetail,
@@ -19,25 +20,25 @@ import {
 import {
     incidentActionLabels,
     incidentActionFamily,
-    incidentDetectedAt,
     incidentDetailPatch,
     incidentSchedule,
     incidentStatusForAction,
     incidentText,
+    validateIncidentPublishInputs,
 } from '@/features/incidents/incidents.utils';
 import { vietnamTimeInput } from '@/features/reports/report-dates.utils';
+import { joinDateTimeInput, splitDateTimeInput } from '@/utils/date-time-input';
+import { DormlyColors as colors } from '@/theme/theme';
+import { Ionicons } from '@expo/vector-icons';
 import { useMutation } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import {
-    areaName,
-    IncidentMultiChoice,
     IncidentState,
     incidentButtonStyle,
     incidentControlText,
     incidentInputStyle,
-    incidentOptions,
     useIncidentReferences,
 } from './IncidentControls';
 
@@ -70,9 +71,11 @@ export default function IncidentForm({
     const [areaNodeIds, setAreas] = useState(
         detail?.areas.map((area) => area.nodeId) ?? []
     );
-    const [detected, setDetected] = useState(() =>
-        vietnamTimeInput(new Date().toISOString())
-    );
+    const [publishTimes, setPublishTimes] = useState(() => ({
+        detected: splitDateTimeInput(vietnamTimeInput(new Date().toISOString())),
+        due: { date: '', time: '' },
+        estimate: { date: '', time: '' },
+    }));
     const [due, setDue] = useState(vietnamTimeInput(detail?.nextUpdateDueAt));
     const [estimate, setEstimate] = useState(
         vietnamTimeInput(detail?.estimatedRestoreAt)
@@ -80,6 +83,11 @@ export default function IncidentForm({
     const [workaround, setWorkaround] = useState(detail?.workaround ?? '');
     const [message, setMessage] = useState('');
     const [validation, setValidation] = useState<string | null>(null);
+    const [showPublishErrors, setShowPublishErrors] = useState(false);
+    const publishInputs = { ...publishTimes, message, workaround };
+    const publishErrors = creating && showPublishErrors
+        ? validateIncidentPublishInputs(publishInputs).errors
+        : undefined;
     const write = useIncidentCommand((result) => {
         if (!Array.isArray(result)) onSaved(result.id);
     });
@@ -95,6 +103,7 @@ export default function IncidentForm({
     const locked = busy || write.uncertain;
     const submit = () => {
         setValidation(null);
+        if (creating) setShowPublishErrors(true);
         try {
             if (selectingAreas && !areaNodeIds.length)
                 throw new Error('Select at least one affected area.');
@@ -105,27 +114,23 @@ export default function IncidentForm({
                 );
             if (action && !detail?.allowedActions.includes(action))
                 throw new Error('This action is no longer available.');
-            const content = incidentText(
-                message,
-                editing ? 'Reason' : 'Message'
-            );
             let command: IncidentCommand;
             if (creating) {
-                const detectedAt = incidentDetectedAt(detected);
+                const { details } = validateIncidentPublishInputs(publishInputs);
+                if (!details) return;
                 command = {
                     action: 'create',
                     body: {
-                        ...incidentSchedule(due, estimate, workaround),
-                        detectedAt,
+                        ...details,
                         type,
                         severity,
                         title: incidentText(title, 'Title', 5, 200),
                         ownerId,
                         areaNodeIds,
-                        message: content,
                     },
                 };
             } else {
+                const content = incidentText(message, editing ? 'Reason' : 'Message');
                 const expectedVersion = detail.version;
                 if (editing)
                     command = {
@@ -210,78 +215,62 @@ export default function IncidentForm({
         : action
           ? incidentActionLabels[action]
           : 'Save';
-    return (
-        <SectionCard variant="grouped">
+    const formError = validation || write.failure || (
+        publishErrors && Object.keys(publishErrors).length ? 'Check the highlighted fields.' : null
+    );
+    const inModal = !creating && Boolean(onClose);
+    const compactModal = action === 'ADD_INTERNAL_NOTE' || action === 'RESTORE' || action === 'CANCEL';
+    const form = (
             <View className="gap-3">
-                <Text
-                    accessibilityRole="header"
-                    className={
-                        creating
-                            ? 'text-[14px] leading-[20px] font-semibold text-slate-900'
-                            : 'text-base font-bold text-slate-900'
-                    }
-                >
-                    {actionLabel}
-                </Text>
+                {creating ? (
+                    <View className="flex-row items-center gap-dormly-12">
+                        <View className="size-[36px] shrink-0 items-center justify-center rounded-dormly-control bg-dormly-status-info">
+                            <Ionicons name="megaphone-outline" size={20} color={colors.action.primary} accessible={false} />
+                        </View>
+                        <View className="min-w-0 flex-1 gap-dormly-4">
+                            <Text accessibilityRole="header" className="text-[16px] leading-[22px] font-bold text-dormly-text-primary">
+                                {actionLabel}
+                            </Text>
+                            <Text className="text-[12px] leading-[16px] text-dormly-text-secondary">
+                                Notify residents in affected areas about a service disruption.
+                            </Text>
+                        </View>
+                    </View>
+                ) : !inModal ? (
+                    <Text accessibilityRole="header" className="text-base font-bold text-slate-900">
+                        {actionLabel}
+                    </Text>
+                ) : null}
                 {(selectingAreas || selectingOwner) && references.error ? (
                     <IncidentState error retry={references.refresh} />
                 ) : null}
-                {creating ? (
-                    <ManagementChoice
-                        focusAppearance="border"
-                        variant="everyday"
-                        compact
-                        textStyle={incidentControlText}
-                        label="Type"
-                        value={type}
-                        onChange={(value) => setType(value as IncidentType)}
-                        options={incidentOptions(incidentTypes)}
+                {creating || editing ? (
+                    <IncidentPublishFields
+                        type={type}
+                        onTypeChange={setType}
+                        title={title}
+                        onTitleChange={setTitle}
+                        severity={severity}
+                        onSeverityChange={setSeverity}
                         disabled={locked}
+                        showType={creating}
                     />
                 ) : null}
-                {selectingOwner ? (
-                    <>
-                        {field('Title', title, setTitle)}
-                        <ManagementChoice
-                            focusAppearance="border"
-                            variant="everyday"
-                            label="Severity"
-                            compact={creating}
-                            textStyle={
-                                creating ? incidentControlText : undefined
-                            }
-                            value={severity}
-                            onChange={(value) =>
-                                setSeverity(value as IncidentSeverity)
-                            }
-                            options={incidentOptions(incidentSeverities)}
-                            disabled={locked}
-                        />
-                        <ManagementChoice
-                            focusAppearance="border"
-                            variant="everyday"
-                            label="Contact"
-                            compact={creating}
-                            textStyle={
-                                creating ? incidentControlText : undefined
-                            }
-                            value={ownerId}
-                            onChange={setOwner}
-                            options={references.owners}
-                            disabled={locked}
-                        />
-                    </>
+                {selectingOwner || selectingAreas ? (
+                    <IncidentPublishAudience
+                        contacts={references.owners}
+                        contactId={ownerId}
+                        onContactChange={setOwner}
+                        areas={references.areas}
+                        areaNodeIds={areaNodeIds}
+                        onAreasChange={setAreas}
+                        disabled={locked}
+                        showContact={selectingOwner}
+                        showAreas={selectingAreas}
+                    />
                 ) : null}
                 {selectingAreas ? (
                     <>
-                        <IncidentMultiChoice
-                            compact={creating}
-                            label="Add affected area"
-                            options={references.areas}
-                            values={areaNodeIds}
-                            onChange={setAreas}
-                            disabled={locked}
-                        />
                         <ActionButton
                             size="standard"
                             colorStyle="outline"
@@ -307,58 +296,57 @@ export default function IncidentForm({
                             </Text>
                         ) : null}
                         {matchesPreview && preview.data ? (
-                            <View className="gap-1">
-                                <Text
-                                    style={
-                                        creating
-                                            ? incidentControlText
-                                            : undefined
-                                    }
-                                    className="text-sm font-semibold text-slate-800"
-                                >
-                                    {preview.data.recipientCount} recipients ·{' '}
-                                    {preview.data.roomCount} rooms
-                                </Text>
-                                <Text
-                                    className={
-                                        creating
-                                            ? 'text-[12px] leading-[16px] font-medium text-slate-600'
-                                            : 'text-sm text-slate-600'
-                                    }
-                                >
-                                    {preview.data.areas
-                                        .map(areaName)
-                                        .join(' · ')}
-                                </Text>
-                            </View>
+                            <IncidentRecipientPreview preview={preview.data} />
                         ) : null}
                     </>
                 ) : null}
-                {creating
-                    ? field(
-                          'Detected at (YYYY-MM-DDTHH:mm, Vietnam time)',
-                          detected,
-                          setDetected
-                      )
-                    : null}
-                {field(
-                    editing ? 'Reason' : 'Message',
-                    message,
-                    setMessage,
-                    true
-                )}
-                {needsSchedule ? (
+                {creating ? (
+                    <IncidentPublishDetails
+                        values={publishInputs}
+                        errors={publishErrors}
+                        onChangeText={(name, value) => (name === 'message' ? setMessage : setWorkaround)(value)}
+                        onChangeTime={(name, part, value) => setPublishTimes((previous) => ({
+                            ...previous,
+                            [name]: { ...previous[name], [part]: value },
+                        }))}
+                        disabled={locked}
+                    />
+                ) : editing || selectingAreas ? (
+                    <IncidentPublishDetails
+                        mode={editing ? 'edit' : 'areas'}
+                        values={{
+                            detected: publishTimes.detected,
+                            due: splitDateTimeInput(due),
+                            estimate: splitDateTimeInput(estimate),
+                            message,
+                            workaround,
+                        }}
+                        onChangeText={(name, value) => (name === 'message' ? setMessage : setWorkaround)(value)}
+                        onChangeTime={(name, part, value) => {
+                            const setTime = name === 'due' ? setDue : setEstimate;
+                            setTime((previous) => {
+                                const next = { ...splitDateTimeInput(previous), [part]: value };
+                                return joinDateTimeInput(next.date, next.time);
+                            });
+                        }}
+                        disabled={locked}
+                    />
+                ) : field('Message', message, setMessage, true)}
+                {!creating && !selectingAreas && needsSchedule ? (
                     <>
-                        {field(
-                            'Next update (YYYY-MM-DDTHH:mm, Vietnam time)',
-                            due,
-                            setDue
-                        )}
-                        {field(
-                            'Estimated restoration (optional, same format)',
-                            estimate,
-                            setEstimate
-                        )}
+                        <Text className="text-dormly-text-secondary">Vietnam time</Text>
+                        <DateTimeFields
+                            label="Next update"
+                            value={due}
+                            onChange={setDue}
+                            disabled={locked}
+                        />
+                        <DateTimeFields
+                            label="Estimated restoration (optional)"
+                            value={estimate}
+                            onChange={setEstimate}
+                            disabled={locked}
+                        />
                         {field(
                             'Workaround (optional)',
                             workaround,
@@ -367,10 +355,10 @@ export default function IncidentForm({
                         )}
                     </>
                 ) : null}
-                {validation || write.failure ? (
+                {formError ? (
                     <AsyncState
                         kind="error"
-                        title={validation || write.failure || 'Could not save'}
+                        title={formError}
                         action={
                             write.uncertain
                                 ? {
@@ -395,17 +383,19 @@ export default function IncidentForm({
                     busy={write.pending}
                     onPress={submit}
                 />
-                {onClose ? (
-                    <ActionButton
-                        colorStyle="outline"
-                        colorFamily="slate"
-                        size="form"
-                        label="Close form"
-                        disabled={busy || write.uncertain}
-                        onPress={onClose}
-                    />
-                ) : null}
             </View>
-        </SectionCard>
     );
+    return inModal && onClose ? (
+        <FormSheet
+            title={actionLabel}
+            onClose={onClose}
+            busy={locked}
+            closeColorFamily="slate"
+            centered
+            fixedHeight={compactModal ? undefined : '88%'}
+            avoidKeyboard
+        >
+            {form}
+        </FormSheet>
+    ) : <SectionCard variant="grouped">{form}</SectionCard>;
 }

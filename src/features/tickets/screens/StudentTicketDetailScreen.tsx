@@ -1,3 +1,9 @@
+import ActionButton from '@/components/ui/ActionButton';
+import {
+    DetailAccordion,
+    DetailTextBlock,
+} from '@/features/tickets/components/TicketDetailSections';
+import TicketDetailSummary from '@/features/tickets/components/TicketDetailSummary';
 import { ticketKeys } from '@/features/tickets/tickets.keys';
 import LinkedIncidentButton from '@/features/incidents/components/LinkedIncidentButton';
 import HeaderChrome from '@/components/layout/header/HeaderChrome';
@@ -13,11 +19,7 @@ import FeatureInfo from '@/components/feedback/FeatureInfo';
 import StudentRequestHeader from '@/components/layout/header/StudentRequestHeader';
 import { useRefreshTicketQueries } from '@/features/tickets/hooks/useMyTickets';
 import type { TicketDetail } from '@/features/tickets/ticket.types';
-import {
-    ownsTicketFile,
-    ticketLabel,
-    ticketTime,
-} from '@/features/tickets/student-tickets.utils';
+import { ownsTicketFile } from '@/features/tickets/student-tickets.utils';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import {
@@ -27,8 +29,7 @@ import {
     useRouter,
 } from 'expo-router';
 import { useCallback } from 'react';
-import { RefreshControl, Text, TouchableOpacity, View } from 'react-native';
-import TicketBadge from '@/features/tickets/components/TicketBadge';
+import { RefreshControl, Text, View } from 'react-native';
 import TicketConversation from '@/features/tickets/components/TicketConversation';
 import TicketFeedback from '@/features/tickets/components/TicketFeedback';
 
@@ -103,9 +104,7 @@ export default function StudentTicketDetailScreen() {
                         onBack={() =>
                             router.canGoBack()
                                 ? router.back()
-                                : router.replace(
-                                      '/student/requests/tickets'
-                                  )
+                                : router.replace('/student/requests/tickets')
                         }
                     />
                 </HeaderChrome>
@@ -115,7 +114,7 @@ export default function StudentTicketDetailScreen() {
                     contentContainerStyle={{
                         padding: 16,
                         paddingBottom,
-                        gap: 20,
+                        gap: 8,
                     }}
                     refreshControl={
                         <RefreshControl
@@ -140,70 +139,45 @@ export default function StudentTicketDetailScreen() {
                             onRetry={() => void refetch()}
                         />
                     ) : null}
-                    {ticket?.linkedIncident && !inaccessible ? <LinkedIncidentButton item={ticket.linkedIncident} /> : null}
                     {ticket && !inaccessible ? (
                         <>
-                            <View className="bg-white rounded-2xl p-4 border border-slate-200 gap-3">
-                                <Text className="text-slate-800 text-xl font-bold">
-                                    {ticket.title}
-                                </Text>
-                                <View className="flex-row flex-wrap gap-2">
-                                    <TicketBadge value={ticket.status} />
-                                    <TicketBadge value={ticket.priority} />
-                                </View>
-                                <Text className="text-slate-600">
-                                    {ticketLabel(ticket.category)} ·{' '}
-                                    {ticket.buildingNodeName ||
-                                        'Location not specified'}
-                                </Text>
-                                <Text className="text-slate-500 text-xs">
-                                    Created: {ticketTime(ticket.createdAt)}
-                                </Text>
-                                <Text className="text-slate-600 text-sm">
-                                    Resolution due:{' '}
-                                    {ticket.resolutionDueAt
-                                        ? ticketTime(ticket.resolutionDueAt)
-                                        : ticket.dueDate
-                                          ? ticket.dueDate + ' (legacy)'
-                                          : 'Not set'}
-                                </Text>
-                                <Text className="text-slate-600 text-sm">
-                                    Assigned to:{' '}
-                                    {ticket.assignees
-                                        ?.map((person) => person.fullName)
-                                        .join(', ') || 'Awaiting assignment'}
-                                </Text>
-                                <Text className="text-slate-800 font-bold mt-1">
-                                    Description
-                                </Text>
-                                <Text
-                                    selectable
-                                    className="text-slate-700 leading-6"
-                                >
-                                    {ticket.description}
-                                </Text>
-                                {ticket.resolutionNote ? (
-                                    <FeatureInfo title="Management response">
-                                        {ticket.resolutionNote}
-                                    </FeatureInfo>
-                                ) : null}
-                                {ticket.resolvedAt ? (
-                                    <Text className="text-slate-600 text-xs">
-                                        Resolved:{' '}
-                                        {ticketTime(ticket.resolvedAt)}
-                                    </Text>
-                                ) : null}
-                                {ticket.closedAt ? (
-                                    <Text className="text-slate-600 text-xs">
-                                        Closed: {ticketTime(ticket.closedAt)}
-                                    </Text>
-                                ) : null}
-                            </View>
-                            <View className="gap-3">
-                                <Text className="text-slate-800 text-lg font-bold">
-                                    Ticket attachments (
-                                    {ticket.attachments?.length ?? 0})
-                                </Text>
+                            <TicketDetailSummary ticket={ticket} student />
+                            {ticket.linkedIncident ? (
+                                <LinkedIncidentButton
+                                    item={ticket.linkedIncident}
+                                />
+                            ) : null}
+                            <DetailTextBlock
+                                title="Description"
+                                highlightIcon
+                                icon="document-text-outline"
+                                text={
+                                    ticket.description ||
+                                    'No description provided.'
+                                }
+                            />
+                            {ticket.resolutionNote ? (
+                                <DetailTextBlock
+                                    title="Management response"
+                                    highlightIcon
+                                    icon="chatbubble-ellipses-outline"
+                                    text={ticket.resolutionNote}
+                                />
+                            ) : null}
+                            <TicketWorkflowPanel
+                                ticket={ticket}
+                                reporter
+                                presentation="student"
+                                onChanged={async () => {
+                                    refresh();
+                                    await refetch();
+                                }}
+                            />
+                            <DetailAccordion
+                                key={`attachments-${ticket.id}`}
+                                title={`Ticket attachments (${ticket.attachments?.length ?? 0})`}
+                                icon="attach-outline"
+                            >
                                 <FeatureInfo>
                                     View or download ticket files. Only files
                                     you uploaded have a Delete action. PDFs open
@@ -212,40 +186,45 @@ export default function StudentTicketDetailScreen() {
                                 </FeatureInfo>
                                 <TicketFiles
                                     files={ticket.attachments ?? []}
+                                    presentation="compact"
+                                    previewNonImages={false}
                                     onChanged={removed}
                                     canDelete={(file) =>
                                         ownsTicketFile(file, session?.userId)
                                     }
                                 />
                                 {!ticket.attachments?.length ? (
-                                    <Text className="text-slate-600">
+                                    <Text
+                                        className="text-dormly-text-secondary"
+                                        style={{ fontSize: 13, lineHeight: 18 }}
+                                    >
                                         No attachments on this ticket.
                                     </Text>
                                 ) : null}
-                            </View>
-                            <TicketWorkflowPanel
-                                ticket={ticket}
-                                reporter
-                                onChanged={async () => {
-                                    refresh();
-                                    await refetch();
-                                }}
-                            />
-                            <TicketHistory id={ticket.id} reporter />
-                            <TicketConversation
-                                key={ticket.id}
-                                ticket={ticket}
-                                onFileDeleted={removed}
-                            />
-                            <TouchableOpacity
-                                accessibilityRole="button"
-                                onPress={() => void refetch()}
-                                className="py-3 items-center"
+                            </DetailAccordion>
+                            <DetailAccordion
+                                key={`conversation-${ticket.id}`}
+                                title={`Conversation (${ticket.comments?.filter((comment) => !comment.internal).length ?? 0})`}
+                                icon="chatbubble-ellipses-outline"
                             >
-                                <Text className="text-blue-700 font-bold">
-                                    Refresh conversation
-                                </Text>
-                            </TouchableOpacity>
+                                <TicketConversation
+                                    ticket={ticket}
+                                    onFileDeleted={removed}
+                                />
+                                <ActionButton
+                                    label="Refresh conversation"
+                                    colorStyle="ghost"
+                                    colorFamily="blue"
+                                    size="compact"
+                                    onPress={() => void refetch()}
+                                />
+                            </DetailAccordion>
+                            <TicketHistory
+                                key={ticket.id}
+                                id={ticket.id}
+                                reporter
+                                presentation="compact"
+                            />
                         </>
                     ) : null}
                 </HeaderScrollView>

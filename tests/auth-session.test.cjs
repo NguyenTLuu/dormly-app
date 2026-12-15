@@ -274,6 +274,117 @@ test('logout invalidates a pending refresh before its response and orders the ne
     assert.equal(h.render().hasRole('ADMIN'), false);
 });
 
+test('Student Profile scrolls its logout button and the shared centered confirmation logs out once', async () => {
+    const h = authHarness(token('alex', ['USER']));
+    const auth = await h.mount();
+    const responsePending = deferred();
+    const logoutRequest = deferred();
+    let requests = 0;
+    h.publicAxios.defaults.adapter = async (config) => {
+        assert.equal(config.url, '/api/v1/auth/logout');
+        requests++;
+        logoutRequest.resolve();
+        await responsePending.promise;
+        return response(config);
+    };
+    const surfaceMocks = Object.fromEntries([
+        'layout/header/HeaderChrome', 'layout/header/DormlyHeader',
+        'data-display/ActionRow', 'data-display/InfoRow', 'data-display/StatusBadge',
+        'ui/SectionCard',
+    ].map((path) => ['@/components/' + path, { default: path.split('/').at(-1) }]));
+    const icons = Object.fromEntries([
+        'AntDesign', 'Entypo', 'Feather', 'FontAwesome', 'FontAwesome5', 'FontAwesome6',
+        'Ionicons', 'MaterialCommunityIcons', 'SimpleLineIcons',
+    ].map((name) => ['@expo/vector-icons/' + name, { default: name }]));
+    const screenState = [];
+    let stateIndex = 0;
+    const confirmed = { current: false };
+    const load = loadApp({
+        ...surfaceMocks,
+        ...icons,
+        react: {
+            useState(initial) {
+                const index = stateIndex++;
+                if (!(index in screenState)) screenState[index] = initial;
+                return [screenState[index], (next) => { screenState[index] = next; }];
+            },
+            useRef: () => confirmed,
+        },
+        'react-native': { StatusBar: 'StatusBar', Text: 'Text', TouchableOpacity: 'TouchableOpacity', View: 'View' },
+        'expo-image': { Image: 'Image' },
+        'expo-router': { Link: 'Link', useRouter: () => ({}) },
+        'sonner-native': {},
+        '@tanstack/react-query': { useQuery: () => ({}), useMutation: () => ({}), useQueryClient: () => ({}) },
+        '@/providers/AuthProvider': { useAuth: () => auth },
+        '@/components/ui/ActionButton': { __esModule: true, default: 'ActionButton', LabeledButton: 'LabeledButton' },
+        '@/components/forms/FormSheet': { __esModule: true, default: 'FormSheet' },
+        '@/features/account/components/LogoutButton': { __esModule: true, default: 'LogoutButton' },
+        '@/components/layout/header/HeaderScrollView': { HeaderScrollView: 'HeaderScrollView' },
+        '@/components/layout/header/ScrollHeaderScope': { ScrollHeaderScope: 'ScrollHeaderScope' },
+        '@/features/account/student-profile.api': {},
+        '@/features/account/student-contact.utils': {},
+        '@/features/account/components': { StudentProfileEditModal: 'StudentProfileEditModal' },
+        '@/features/room-assignments/hooks/useStudentRoomOverview': { useStudentRoomOverview: () => ({}) },
+        '@/assets/icons/user-icon.png': 1,
+        '@/assets/icons/door-icon.png': 2,
+    });
+    const ProfileScreen = load('src/features/account/screens/StudentProfileScreen.tsx').default;
+    const LogoutButton = load('src/features/account/components/LogoutButton.tsx').default;
+    function collect(tree) {
+        const nodes = [];
+        function visit(node) {
+            if (!React.isValidElement(node)) return;
+            nodes.push(node);
+            React.Children.forEach(node.props.children, visit);
+        }
+        visit(tree);
+        return nodes;
+    }
+    const nodes = collect(ProfileScreen());
+    const scroll = nodes.find((node) => node.type === 'HeaderScrollView');
+    assert.equal(scroll.props.keyboardShouldPersistTaps, 'handled');
+    const entry = collect(scroll).find((node) => node.type === 'LogoutButton');
+    assert.equal(entry.props.onSignOut, auth.signOut);
+    screenState.length = 0;
+    function renderLogout() {
+        stateIndex = 0;
+        return collect(LogoutButton(entry.props));
+    }
+    const logout = renderLogout().find((node) => node.type === 'ActionButton' && node.props.label === 'Log out');
+    assert.equal(logout.props.size, 'form');
+    assert.equal(logout.props.colorStyle, 'saturated');
+    assert.equal(logout.props.colorFamily, 'red');
+    function sheet() {
+        return renderLogout().find((node) => node.type === 'FormSheet');
+    }
+    logout.props.onPress();
+    let confirmation = sheet();
+    assert.equal(confirmation.props.title, 'Log out?');
+    assert.equal(confirmation.props.centered, true);
+    assert.equal(h.render().isAuthenticated, true);
+    const cancel = React.Children.toArray(confirmation.props.footer.props.children)
+        .find((node) => node.props.label === 'Cancel');
+    cancel.props.onPress();
+    assert.equal(sheet(), undefined);
+    assert.equal(requests, 0);
+    assert.equal(h.render().isAuthenticated, true);
+
+    logout.props.onPress();
+    confirmation = sheet();
+    const confirm = React.Children.toArray(confirmation.props.footer.props.children)
+        .find((node) => node.props.label === 'Log out');
+    try {
+        confirm.props.onPress();
+        confirm.props.onPress();
+        await logoutRequest.promise;
+        assert.equal(h.render().isAuthenticated, false);
+        assert.equal(h.stored().token, null);
+        assert.equal(requests, 1);
+    } finally {
+        responsePending.resolve();
+    }
+});
+
 test('late success or 401 from a previous account cannot update or refresh its replacement', async () => {
     const h = authHarness(token('alex', ['ADMIN']), { fullName: 'Alex' });
     const sent = deferred();
