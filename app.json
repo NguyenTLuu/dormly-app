@@ -4,18 +4,14 @@
         "slug": "dormly-app",
         "version": "1.0.0",
         "orientation": "portrait",
-        "icon": "./assets/dormly-logo.png",
+        "icon": "./assets/app-icon.png",
         "scheme": "dormlyapp",
         "userInterfaceStyle": "automatic",
-        "ios": {
-            "icon": "./assets/expo.icon"
-        },
         "android": {
             "adaptiveIcon": {
-                "backgroundColor": "#E6F4FE",
-                "foregroundImage": "./assets/images/icon.png",
-                "backgroundImage": "./assets/images/icon.png",
-                "monochromeImage": "./assets/images/icon.png"
+                "foregroundImage": "./assets/android-icon-foreground.png",
+                "backgroundImage": "./assets/android-icon-background.png",
+                "monochromeImage": "./assets/android-icon-monochrome.png"
             },
             "predictiveBackGestureEnabled": false,
             "softwareKeyboardLayoutMode": "resize"
@@ -31,10 +27,8 @@
                 "expo-splash-screen",
                 {
                     "backgroundColor": "#208AEF",
-                    "android": {
-                        "image": "./assets/images/splash-icon.png",
-                        "imageWidth": 76
-                    }
+                    "image": "./assets/splash-icon.png",
+                    "imageWidth": 76
                 }
             ],
             "expo-secure-store"

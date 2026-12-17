@@ -21,6 +21,7 @@
 
 ## Root and Authentication
 
+- App Icon iOS dùng icon chung `assets/app-icon.png`. Android Launcher Icon dùng ba lớp ảnh riêng trong `assets/`. Splash Android và Launch Screen iOS dùng chung `assets/splash-icon.png` trên nền `#208AEF`, với `imageWidth` bằng 76 trong `app.json`.
 - `/`: auth gate; actual root redirects both ADMIN and STAFF to `/(admin)/dashboard` (Admin Dashboard), USER to student Home, and unauthenticated sessions to Login. `/(admin-console)/dashboard` (Admin Overview) is separate and is not the current ADMIN landing. Preserve existing guards/role fallbacks.
 - `/(auth)/login`: login UI.
 - `/(auth)/register`: requests an email verification code, collects the code and required Citizen ID/student-card files, then submits the backend multipart student registration request.
