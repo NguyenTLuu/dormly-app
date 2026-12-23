@@ -7,13 +7,13 @@
 - Reanimated4.7.1: useAnimatedReaction trong header/filter không truyền dependency array trên native. Project Worklets Babel plugin tự capture closures; không suppress warning hoặc đổi scroll/filter logic.
 - All existing blue/wave DormlyHeader consumers use screen-local ScrollHeaderScope and HeaderScrollView/HeaderFlatList. Main headers stay outside scrolling content; existing Back/rightAction callbacks and safe areas remain.
 - Expanded giữ title/subtitle/wave hiện có; compact min content56/title20/26, subtitle/wave vẫn mounted với chiều cao0. Từ26/11/2026, collapse progress liên tục theo scrollY/chênh lệch chrome đo thực tế; không threshold, scroll lock hay timing theo event. HeaderChrome overlay với main viewport cố định và measured leading spacer. Offset âm clamp0; short/empty content chỉ phản ánh offset thực tế, không ép snap. Respect reduced motion; đo text/custom/actions/font scale, giữ safe area/status bar/keyboard host. Home giữ typography20/28→18/24 qua một title duy nhất.
-- Keep top tabs pinned for Requests, Manage, Resident, System administration and Console Tickets. Manage/Resident additionally keep search with a compact filter trigger matching the sketch; open filters have a bounded inner scroller on small viewports. Collapse hides presentation without discarding filter values/drafts. Other filter regions use ScrollHeaderFilters and can be reopened.
+- Keep top tabs pinned for Requests, Manage, Resident and System administration. Manage/Resident additionally keep search with a compact filter trigger matching the sketch; open filters have a bounded inner scroller on small viewports. Collapse hides presentation without discarding filter values/drafts. Other filter regions use ScrollHeaderFilters and can be reopened.
 - Resident Accounts/Documents have opt-in icons; Manage tabs remain text-only. Rooms filter has no Clear all; preserve All choices and building→floor dependency. Native/device acceptance remains pending.
 
 ## Refresh controls — 2026-11-26
 
 - Hiện hành27/11 compact correction: ListRefreshButton surface36×36/icon18 trong touch target48×48; tone/busy/refetch/sticky row giữ nguyên. Thay kích thước56×min48/icon24 ghi trong cập nhật trước dưới đây.
-- Cập nhật27/11: ListRefreshButton chỉ hiển thị refresh-outline24 hoặc busy spinner trong nút nền trắng56×min48/radius16; vẫn có accessible name/hint, disabled/busy và accent theo screen/category. Requests cards theo reference: ticket ribbon/icon/footer reporter-date; transfer icon/status/reason/calendar-date footer. Chỉ operational Requests, không thay các legacy Student/console cards.
+- Cập nhật27/11: ListRefreshButton chỉ hiển thị refresh-outline24 hoặc busy spinner trong nút nền trắng56×min48/radius16; vẫn có accessible name/hint, disabled/busy và accent theo screen/category. Requests cards theo reference: ticket ribbon/icon/footer reporter-date; transfer icon/status/reason/calendar-date footer.
 - Operational Requests, Manage and Resident do not attach RefreshControl to the main scroller. A Refresh button sits beside each current list heading; the whole title/count + Refresh row sticks below existing fixed controls once reached during scrolling. Keep original content order; use an opaque native sticky wrapper. Other screens retain pull-to-refresh.
 - Requests refreshes both ticket/transfer queries. Manage refetches useRoomManagement. Resident retains its existing four cache invalidations for users/documents/admin users/inactive accounts. Busy state disables repeated taps and shows progress. No new API endpoint or mutation is introduced.
 - Match existing category accents: blue default, orange Tickets and purple Documents. Preserve list labels/counts, read errors, Retry paths, filters and header behavior.
@@ -22,7 +22,7 @@
 ## Root and Authentication
 
 - App Icon iOS dùng icon chung `assets/app-icon.png`. Android Launcher Icon dùng ba lớp ảnh riêng trong `assets/`. Splash Android và Launch Screen iOS dùng chung `assets/splash-icon.png` trên nền `#208AEF`, với `imageWidth` bằng 76 trong `app.json`.
-- `/`: auth gate; actual root redirects both ADMIN and STAFF to `/(admin)/dashboard` (Admin Dashboard), USER to student Home, and unauthenticated sessions to Login. `/(admin-console)/dashboard` (Admin Overview) is separate and is not the current ADMIN landing. Preserve existing guards/role fallbacks.
+- `/`: auth gate; root redirects both ADMIN and STAFF to `/operations/dashboard` (Admin Dashboard), USER to student Home, and unauthenticated sessions to Login. Preserve existing guards and role fallbacks.
 - `/(auth)/login`: login UI.
 - `/(auth)/register`: requests an email verification code, collects the code and required Citizen ID/student-card files, then submits the backend multipart student registration request.
 - `/(auth)/forgot-pass`: requests a password-reset code for a registered email, then submits the code, new password, and confirmation to the backend. The code expires after 10 minutes.
@@ -30,16 +30,10 @@
 - Auth forms keep focused inputs reachable while the keyboard is visible and move to the next field from the keyboard action where applicable.
 - Shared keyboard infrastructure (2026-11-19): native forms/search and Student personal-info modal use the existing shared host backed by react-native-keyboard-controller/Reanimated. Preserve field state, Next/Done, pending/validation and navigation. Avoid duplicate keyboard-height avoidance. Login/Register Android checks passed; native Profile/Staff/Admin/iOS matrix remains pending; see docs/ui-ux/reports/PHASE-3-KEYBOARD-CONTROLLER-REPORT.md.
 
-## Admin Bottom Tabs
+## Admin management from Operations
 
-- Overview: keeps six real fields (users, activeUsers, openTickets, invoices, unpaidInvoices, announcements) in Everyday Accounts/Operations groups, responsive2→1 columns. Four quick-action routes/subtitles/order remain; unknown metrics show Not available and known zero remains zero. MetricTile Everyday is opt-in; legacy consumers unchanged.
-- Users: searches real users, toggles account activity, and deletes non-admin accounts.
-- Tickets: lists/filter-searches backend tickets and opens detail for permission-aware, versioned workflow actions. Do not blindly advance status or cycle priority from a card.
-- Invoices: lists all invoices and generates a new invoice from a selected backend room assignment, fee category, amount, month, and optional notes.
-- Notices: lists announcements and lets admins create or delete announcements with title, content, priority, and current-user author.
-- Admin screens support pull-to-refresh; successful API mutations invalidate the affected list and Overview totals.
-- The Overview notification bell opens the Notices tab.
-- Current Overview AdminHeader rightAction contains the Notices bell (literal badge3 retained, not a new unread count); A3 keeps header/auth/navigation behavior and only enlarges the bell target to48. Earlier documentation mentioning a Log out control is not reflected in this screen source. Data-loaded copy describes the latest successful response, not backend health.
+- Admin mở Account Requests, Activity Log và System Administration từ Operations. Residents hỗ trợ tìm tài khoản, kích hoạt/vô hiệu hóa và quản lý membership theo quyền hiện hành.
+- Requests hiển thị ticket backend và mở chi tiết có workflow theo quyền. Invoices hiển thị danh sách và tạo hóa đơn từ room assignment, fee category, amount, month và ghi chú tùy chọn. Noticeboard hỗ trợ xem thông báo và quyền Admin tạo hoặc xóa thông báo.
 
 ### Admin Ticket Detail
 
@@ -167,7 +161,7 @@ Manager SLA modal dùng hai thẻ First response và Resolution với hạn hi�
 ### Notifications
 
 - Dashboard notification bell opens the signed-in account's in-app inbox. The Notifications dashboard action opens sending/history separately.
-- Dashboard Noticeboard opens `/manager-dashboard-details/noticeboard` for Staff/Admin, separately from Notifications. Search title/content/author, filter priority, refresh on focus/pull, and open `/noticeboard/[id]` for full content. Admin creates at `/noticeboard/create` and confirms deletion in detail; Staff has read-only access. The console Notices tab reuses the shared list. Publishing does not automatically send a personal notification.
+- Dashboard Noticeboard opens `/manager-dashboard-details/noticeboard` for Staff/Admin, separately from Notifications. Search title/content/author, filter priority, refresh on focus/pull, and open `/noticeboard/[id]` for full content. Admin creates at `/noticeboard/create` and confirms deletion in detail; Staff has read-only access. Publishing does not automatically send a personal notification.
 - Admin submits title, message, priority, audience and compatible channels through the notification endpoints; Staff can inspect history. Preserve input on failure or zero recipients.
 - Admin Notifications separates Send notification/Send history with pinned tabs and mounted draft/filter state. Audience choices use a compact grid; people/location sub-pickers show explicit selection and full names/paths. Email preview keeps the full recipient list with group expand/collapse and separate per-person removal. Keep all recipient derivation/send contracts. Audience choices use compact48dp targets; channels/priority share a selection pattern, and Title/Message use consistent labeled fields with border-focus.
 - History uses server pagination and exact recipient/channel/status filters. Expanding an entry refreshes its full message, event ID, error, retries, source, and processing time.
@@ -227,13 +221,13 @@ Manager SLA modal dùng hai thẻ First response và Resolution với hạn hi�
 
 - Only USER, STAFF, and ADMIN grant app access; role names accept the backend ROLE_ prefix and case variations.
 - USER opens /(user)/home (formerly the student tab group). STAFF and ADMIN open /(admin)/dashboard (formerly the manager tab group), titled Admin Dashboard.
-- The separate pre-existing administration console is retained at /(admin-console) for ADMIN only. The admin-details ticket and invoice Stack routes are shared by STAFF and ADMIN. Notification publishing remains ADMIN-only.
+- Account Requests and Activity Log are ADMIN-only routes entered from Operations. The admin-details ticket and invoice Stack routes are shared by STAFF and ADMIN. Notification publishing remains ADMIN-only.
 - MANAGER and STUDENT no longer grant route access. Unsupported-role accounts see an explanation and a logout action.
 - Existing student-* and manager-* detail routes, feature folders, and backend student-profile contracts retain their technical names. Detail screens remain Stack routes.
 
 ## Shared Staff/Admin Tickets And Invoices
 
-- Staff/Admin open live ticket details from Requests and update status, priority, due date, assignees, and text comments. Refresh both shared and console queries after successful changes.
+- Staff/Admin open live ticket details from Requests and update status, priority, due date, assignees, and text comments. Refresh affected operational queries after successful changes.
 - Staff/Admin access invoices from Dashboard Billing; list/filter, create from a real room assignment, inspect details, and record received payment with confirmation. Show loading/error/retry states and retain Stack back navigation.
 
 ## Student Self-Service
@@ -302,7 +296,7 @@ Manager SLA modal dùng hai thẻ First response và Resolution với hạn hi�
 
 ## Operational Admin Dashboard — rollback (2026-11-23, current)
 
-The default ADMIN/STAFF operational Dashboard uses the exact legacy layout before A3 correction at the user's request. Original manager-tickets/manager-transfers summary,9 links, metrics/card/row styles, async presentation, refresh and actual unread bell→personal notification-inbox remain. Do not reapply the rejected Everyday operational layout. The separate Console Overview is unchanged by this rollback. Shared header numeric SVG offsets0.57 remain fixed; no visual header redesign. Native acceptance is user-owned.
+The default ADMIN/STAFF operational Dashboard uses the exact legacy layout before A3 correction at the user's request. Original manager-tickets/manager-transfers summary,9 links, metrics/card/row styles, async presentation, refresh and actual unread bell→personal notification-inbox remain. Do not reapply the rejected Everyday operational layout. Shared header numeric SVG offsets0.57 remain fixed; no visual header redesign. Native acceptance is user-owned.
 
 
 ## 2026-11-28 — Ticket Detail: history, files và visibility switch
@@ -413,7 +407,7 @@ Cập nhật quy cách của mục Assignment history và header chi tiết ở 
 
 ## Admin Dashboard — cập nhật cỡ chữ 2026-12-09
 
-Admin Dashboard `/(admin)/dashboard` áp dụng [chuẩn chữ theo vai trò](UI_DECISIONS.md#cỡ-chữ-admin-dashboard--2026-12-09) của Resident Detail và Room Detail cho nội dung. Màn này phục vụ Staff và Admin. Admin Overview thuộc nhóm `(admin-console)` có bố cục riêng.
+Admin Dashboard `/operations/dashboard` áp dụng [chuẩn chữ theo vai trò](UI_DECISIONS.md#cỡ-chữ-admin-dashboard--2026-12-09) của Resident Detail và Room Detail cho nội dung. Màn này phục vụ Staff và Admin.
 
 ## Monthly ticket activity — 2026-12-09
 

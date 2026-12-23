@@ -434,7 +434,7 @@ test('root stack and entry preserve guest, student, operator, admin and mixed-ro
     });
     const student = ['student', '(user)', 'student-request-details', 'student-profile-details', 'student-services'];
     const operations = ['operations', '(operator)/admin/system', 'dashboard', '(admin)', 'manager-details', 'manager-dashboard-details', 'manager-settings-details', 'admin-details'];
-    const admin = ['admin', '(admin-console)'];
+    const admin = ['admin'];
     const cases = [
         [null, ['(auth)'], '/(auth)/login'],
         [['ROLE_USER'], student, '/student/home'],

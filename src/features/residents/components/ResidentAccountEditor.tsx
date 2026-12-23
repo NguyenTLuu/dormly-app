@@ -1,4 +1,3 @@
-import { dashboardKeys } from '@/features/dashboard/dashboard.keys';
 import { notificationKeys } from '@/features/notifications/notifications.keys';
 import { residentKeys } from '@/features/residents/residents.keys';
 import { roomKeys } from '@/features/rooms/rooms.keys';
@@ -119,7 +118,6 @@ export default function ResidentAccountEditor({
                     residentKeys.documentsRoot,
                     userKeys.adminRegistryRoot,
                     notificationKeys.recipientResidentsRoot,
-                    dashboardKeys.adminRoot,
                     userKeys.activationsRoot,
                     roomKeys.managementRoot,
                     residentKeys.profileResource(saved.id),

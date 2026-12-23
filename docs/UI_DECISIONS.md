@@ -233,7 +233,7 @@ Header dùng chung nằm tại `src/components/layout/header/DormlyHeader.tsx`. 
 
 - Only USER, STAFF, and ADMIN grant app access; role names accept the backend ROLE_ prefix and case variations.
 - USER opens /(user)/home (formerly the student tab group). STAFF and ADMIN open /(admin)/dashboard (formerly the manager tab group), titled Admin Dashboard.
-- The separate pre-existing administration console is retained at /(admin-console) for ADMIN only. The admin-details ticket and invoice Stack routes are shared by STAFF and ADMIN. Notification publishing remains ADMIN-only.
+- Account Requests and Activity Log are ADMIN-only routes entered from Operations. The admin-details ticket and invoice Stack routes are shared by STAFF and ADMIN. Notification publishing remains ADMIN-only.
 - MANAGER and STUDENT no longer grant route access. Unsupported-role accounts see an explanation and a logout action.
 - Existing student-* and manager-* detail routes, feature folders, and backend student-profile contracts retain their technical names. Detail screens remain Stack routes.
 
@@ -272,7 +272,7 @@ Header dùng chung nằm tại `src/components/layout/header/DormlyHeader.tsx`. 
 ## Operational Noticeboard
 
 - Dashboard Administration separates Notifications (personal messages/send history) from Noticeboard (public announcements). Do not describe Notifications as publishing public announcements.
-- Staff/Admin share a searchable, priority-filtered Noticeboard list with newest-first entries, semantic priority backgrounds/badges and full detail Stack screens. Admin sees Create announcement and confirmed Delete in detail; Staff sees concise read-only guidance. The console Notices tab uses the same list.
+- Staff/Admin share a searchable, priority-filtered Noticeboard list with newest-first entries, semantic priority backgrounds/badges and full detail Stack screens. Admin sees Create announcement and confirmed Delete in detail. Staff sees concise read-only guidance.
 - Creation uses a keyboard-aware Stack form, not a modal. Preserve failed drafts, require title/content/priority/author, and respect the 500-character title and 200-character author storage limits. Protect the create route and mutation handlers for Admin. Announcements have no edit API, so no Edit action is offered.
 
 ## Extended Administration
@@ -421,7 +421,7 @@ Header dùng chung nằm tại `src/components/layout/header/DormlyHeader.tsx`. 
 - SearchField is controlled, forwards native ref/events/selection, never normalizes/debounces/fetches, and only shows Clear when caller supplies onClear. RequestSearchBar preserves scoped labels, onChange('') and default submit Keyboard.dismiss; ManagementSearchBar keeps its filter callback/count and adds no Clear. Legacy remains default.
 - GroupTabs owns no selected state and uses tab/tablist semantics; FilterChip is an attribute radio control. Shared item presentation does not merge group/filter behavior. Unknown/null counts are omitted; supplied zero is rendered. Wrapping/optional horizontal scrolling and48 targets are opt-in infrastructure.
 - SemanticBadge is display-only and defaults neutral. DomainStatusBadge maps canonical values explicitly per ticket/status, ticket priority, document, invoice, transfer and notification priority. No normalization or query-state inference. Everyday RESOLVED is warning/Awaiting confirmation; CLOSED success; LOW neutral; missing/unknown input neutral/Not recorded, never inferred Missing. Legacy helpers/defaults remain unchanged.
-- Generic StatusBadge retains legacy default-success after reviewing Profile callers (all four set type explicitly); Everyday omission is neutral. TicketBadge Everyday requires explicit domain; undefined NotificationPriorityBadge remains null. Operator InvoiceStatusBadge gains opt-in mapping; student invoice/transfer and console inline badges stay legacy. Report/QA: docs/ui-ux/reports/PHASE-3-I06-REPORT.md.
+- Generic StatusBadge retains legacy default-success after reviewing Profile callers (all four set type explicitly); Everyday omission is neutral. TicketBadge Everyday requires explicit domain; undefined NotificationPriorityBadge remains null. Operator InvoiceStatusBadge gains opt-in mapping; student invoice/transfer badges stay legacy. Report/QA: docs/ui-ux/reports/PHASE-3-I06-REPORT.md.
 
 
 ## Dormly Everyday I07 decisions (2026-11-18)
@@ -461,17 +461,13 @@ Supersede riêng blue/purple group colors sau rollback: Tickets orange#F97316, T
 
 Icon tile phải khác vùng button đang được chọn/nhấn: selected Tickets orange200#FED7AA trên orange100, Transfers blue200#BFDBFE trên blue100; inactive không đổi. Home5 blue actions chỉ darken icon sang action.secondaryPressed khi pressed; native Pressable render children đồng bộ cùng state container, không thêm measurement/state/effect. Emergency đã khác nền nên giữ nguyên. Glyph/text/layout không đổi.
 
-## Admin Overview Everyday A3 — 2026-11-23
-
-Giữ6 backend metrics; Accounts2 và Operations4 cells trong grouped surfaces, không decorative cards cho từng field. MetricTile.presentation everyday opt-in render full numeric/labels/captions bằng shared roles, không clamp/shrink; legacy variants/defaults giữ nguyên. Width<360 hoặc fontScale>1.3 về1 cột.4 quick actions giữ labels/subtitles/routes, compact icon28 và full target≥48; raw inline Pressable bypass interop, icon pressed blue200 khác container blue100. Thay Backend connected bằng Dashboard data loaded theo successful response; không monitor endpoint/health guarantee. Bell literal3 không thành unread mới; header chỉ target slot48, global concept vẫn hoãn. Không ảnh hưởng Requests/Home refinements.
-
 ## Dashboard identity / A3 correction — 2026-11-23
 
-For user-visible Admin Dashboard, target /(admin)/dashboard shared ADMIN/STAFF per actual root redirect. Admin Overview /(admin-console)/dashboard is a separate console and must not be assumed the ADMIN landing. Actual Dashboard now uses grouped Request overview/2 Everyday metrics and9 opt-in Everyday DetailLinkCard rows while retaining original summary/API/cache/bell-inbox. Keep Tickets orange/Transfers blue accents. DormlyHeader offset={0.57} replaces invalid .57 string in two gradients only; no global visual redesign. Verify route/title/source before future migrations.
+The ADMIN/STAFF Dashboard uses `/operations/dashboard`. The historical A3 correction used grouped Request overview, two Everyday metrics and nine opt-in DetailLinkCard rows. Keep Tickets orange and Transfers blue accents. DormlyHeader offset={0.57} replaces invalid .57 string in two gradients. Verify route/title/source before future migrations.
 
 ## Dashboard correction visual withdrawn — 2026-11-23
 
-Latest user decision: trả operational Admin Dashboard về UI trước correction, gồm legacy MetricTile usage/SectionCard/DetailLinkCard/feedback. Hai source files restore exact; không tự thiết kế lại. Giữ offset={0.57} fix trong shared header và toàn bộ Requests/Home color fixes. Console Overview là màn khác, không bị sửa lượt rollback.
+Latest user decision: trả operational Admin Dashboard về UI trước correction, gồm legacy MetricTile usage/SectionCard/DetailLinkCard/feedback. Hai source files restore exact. Giữ offset={0.57} fix trong shared header và toàn bộ Requests/Home color fixes.
 
 ## Manage compact blue correction — 2026-11-26
 
@@ -518,7 +514,7 @@ Requests tính index theo loading/error children; Resident dùng child0 cho cả
 
 ## 2026-11-27 — Cards theo reference và Refresh icon-only
 
-Requests operational dùng layout theo ảnh người dùng: ticket ribbon cong bên trái + ticket-outline, content title/code/category/status/priority và footer reporter/date; transfer dùng swap icon, status gần title, reason, calendar/date footer. Giữ category Tickets cam/Transfers xanh đã chốt, semantic status/priority không đổi; text dài wrap thay vì cắt dữ liệu. Chỉ sửa cards tại Requests, không tự restyle Student tickets hoặc console tickets.
+Requests operational dùng layout theo ảnh người dùng: ticket ribbon cong bên trái + ticket-outline, content title/code/category/status/priority và footer reporter/date; transfer dùng swap icon, status gần title, reason, calendar/date footer. Giữ category Tickets cam/Transfers xanh đã chốt, semantic status/priority không đổi; text dài wrap thay vì cắt dữ liệu.
 
 My transfers của Student dùng chung bố cục thẻ chuyển phòng với Requests của Admin. Thẻ Student dùng `DomainStatusBadge` và tiếp tục hiện ghi chú duyệt. `New transfer request` dùng Primary blue cỡ Primary/Form. `Check the completed work` ở Student Home dùng Soft Saturated xanh dương cỡ Standard.
 

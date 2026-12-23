@@ -5,9 +5,6 @@ export const ticketKeys = {
     managerLists: ['manager-tickets'] as const,
     managerList: (scope: QueryScope) =>
         [...ticketKeys.managerLists, scope] as const,
-    adminLists: ['admin-tickets'] as const,
-    adminList: (scope: QueryScope) =>
-        [...ticketKeys.adminLists, scope] as const,
     adminDetails: ['admin-ticket'] as const,
     adminDetailResource: (id: string) =>
         [...ticketKeys.adminDetails, id] as const,

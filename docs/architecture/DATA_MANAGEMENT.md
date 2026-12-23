@@ -6,14 +6,14 @@ Tra định nghĩa khóa tại `src/features/<feature>/<feature>.keys.ts` và ph
 
 | Sự kiện / nguồn | Khóa và consumer chủ yếu |
 | --- | --- |
-| Ticket action, comment, reopen | Detail operator `admin-ticket`, student `student-ticket`; refresh manager/admin list, dashboard, operational insights, history, reopens, metrics và inbox theo call site. Ticket history chứa identity, reporter scope và id. |
+| Ticket action, comment, reopen | Detail operator `admin-ticket`, student `student-ticket`; refresh manager list, operational insights, history, reopens, metrics và inbox theo call site. Ticket history chứa identity, reporter scope và id. |
 | Incident command | Cache detail theo user và id. Predicate làm mới incident list/detail và unread/inbox, ticket detail, KPI và student-service incident. Có guard nhận kết quả theo tài khoản đang mount và retry giữ cùng idempotency key. |
 | Transfer review/execute | `manager-transfer` detail và `manager-transfers`, làm mới room management và student-service transfers, transfer detail, stay-current và stay-history. Student submit invalidate transfer cá nhân và list manager. |
 | Room assignment và resident mutations | `room-management`, resident directory, hồ sơ/lịch sử student, thông tin Student Room, notification recipients và danh sách liên quan. Dời hook và mọi invalidator cùng cụm. |
-| Invoice create/confirm | `admin-invoices`, `admin-invoice`, `admin-dashboard`, `student-service`. Confirm ghi response mới vào detail. Giữ vai trò Staff/Admin và student view. |
-| Noticeboard write | Invalidate list `admin-announcements`, detail `noticeboard`, `admin-dashboard` và `student-service`. Key list operator đã có userId, invalidation prefix cố ý bao phủ các biến thể. |
+| Invoice create/confirm | `admin-invoices`, `admin-invoice`, `student-service`. Confirm ghi response mới vào detail. Giữ vai trò Staff/Admin và student view. |
+| Noticeboard write | Invalidate list `admin-announcements`, detail `noticeboard` và `student-service`. Key list operator đã có userId, invalidation prefix cố ý bao phủ các biến thể. |
 | Notifications | `personal-notifications` và `personal-incident-unread` chứa userId. STOMP đánh tín hiệu tải lại, phân trang không chèn payload trùng. Mark-read cập nhật cache incident và count, trạng thái thường ghi theo account vào storage. Operator history dùng `notification-logs` với filters và `notification-log` với eventId. |
-| Quản trị user và staff profile | Thay đổi user/toggle tác động `admin-users`, resident list, activation, dashboard và notification recipient. Đổi staff profile ghi key cá nhân và làm mới danh sách liên quan. |
+| Quản trị user và staff profile | Thay đổi user/toggle tác động `admin-users`, resident list, activation và notification recipient. Đổi staff profile ghi key cá nhân và làm mới danh sách liên quan. |
 | Logout, refresh lỗi hoặc đổi tài khoản | `authSession.ts` vô hiệu hóa phiên cũ và chặn retry xuyên tài khoản. `AuthProvider` gọi `queryClient.clear()` khi mất phiên hoặc đổi userId. Inbox ngắt STOMP cũ theo vòng đời phiên. |
 
 ## Query keys sau Q01

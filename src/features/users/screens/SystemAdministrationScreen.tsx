@@ -1,4 +1,3 @@
-import { dashboardKeys } from '@/features/dashboard/dashboard.keys';
 import { residentKeys } from '@/features/residents/residents.keys';
 import { roomKeys } from '@/features/rooms/rooms.keys';
 import { userKeys } from '@/features/users/users.keys';
@@ -110,7 +109,6 @@ export default function SystemAdministration() {
                 userKeys.adminRegistryRoot,
                 residentKeys.directoryRoot,
                 roomKeys.managementRoot,
-                dashboardKeys.adminRoot,
                 userKeys.activationsRoot,
             ].map((queryKey) => cache.invalidateQueries({ queryKey }))
         );

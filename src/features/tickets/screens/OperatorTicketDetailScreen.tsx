@@ -1,4 +1,3 @@
-import { dashboardKeys } from '@/features/dashboard/dashboard.keys';
 import { notificationKeys } from '@/features/notifications/notifications.keys';
 import { reportKeys } from '@/features/reports/reports.keys';
 import { ticketKeys } from '@/features/tickets/tickets.keys';
@@ -78,10 +77,6 @@ export default function AdminTicketDetailScreen() {
         return Promise.all([
             queryClient.invalidateQueries({
                 queryKey: ticketKeys.adminDetailResource(id),
-            }),
-            queryClient.invalidateQueries({ queryKey: ticketKeys.adminLists }),
-            queryClient.invalidateQueries({
-                queryKey: dashboardKeys.adminRoot,
             }),
             queryClient.invalidateQueries({
                 queryKey: ticketKeys.managerLists,

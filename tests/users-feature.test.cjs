@@ -22,9 +22,10 @@ function load(file, mocks) {
     return exports;
 }
 
-test('the four user and administration entries retain their routes and forward to feature screens', () => {
+test('user and administration entries retain their routes and forward to feature screens', () => {
     for (const [file, name] of [
-        ['src/app/admin/(tabs)/users.tsx', 'AdminUsersScreen'],
+        ['src/app/admin/account-requests.tsx', 'AccountRequestsScreen'],
+        ['src/app/admin/activity-log.tsx', 'ActivityLogScreen'],
         ['src/app/manager-dashboard-details/account-requests.tsx', 'AccountRequestsScreen'],
         ['src/app/manager-settings-details/activity-log.tsx', 'ActivityLogScreen'],
         ['src/app/admin-details/system.tsx', 'SystemAdministrationScreen'],
@@ -36,7 +37,7 @@ test('the four user and administration entries retain their routes and forward t
     }
 });
 
-test('Admin registry preserves its own read, toggle and delete contracts', async () => {
+test('Admin registry preserves its shared read and toggle contracts', async () => {
     const calls = [];
     const account = { id: 'u', roles: ['STAFF'], isActive: true };
     const api = load('src/features/users/admin-user.api.ts', {
@@ -50,19 +51,14 @@ test('Admin registry preserves its own read, toggle and delete contracts', async
                     calls.push(['patch', url]);
                     return { data: { result: account } };
                 },
-                async delete(url) {
-                    calls.push(['delete', url]);
-                },
             },
         },
     });
     assert.deepEqual(await api.getAdminUsers(), [account]);
     assert.equal(await api.toggleAdminUserStatus('u'), account);
-    await api.deleteAdminUser('u');
     assert.deepEqual(calls, [
         ['get', '/api/users'],
         ['patch', '/api/users/toggle/u'],
-        ['delete', '/api/users/u'],
     ]);
 });
 

@@ -616,7 +616,7 @@ test('all header consumers explicitly place chrome beside the stable main viewpo
         assert.match(source, /<ScrollHeaderScope>/, file);
         assert.match(source, /<Header(?:ScrollView|FlatList)/, file);
     }
-    assert.equal(count, 36, 'the two password routes share one header shell');
+    assert.equal(count, 33, 'the remaining screens share the existing header shells');
     assert.doesNotMatch(
         fs.readFileSync('src/features/auth/components/AuthKeyboardLayout.tsx', 'utf8'),
         /DormlyHeader|HeaderChrome|ScrollHeaderScope/

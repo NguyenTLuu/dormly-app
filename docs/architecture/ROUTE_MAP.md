@@ -10,14 +10,14 @@ Các màn vẫn triển khai trong `src/features`. Đường dẫn chính có ti
 | `/login`, `/register`, `/forgot-pass` | Guest. Layout Auth giữ nguyên. |
 | `/student` | USER. Chuyển đến Home. Các tab theo thứ tự Home, Room, Notification, Profile. |
 | `/operations` | STAFF/ADMIN. Chuyển đến Dashboard. Các tab theo thứ tự Dashboard, Requests, Manage, Resident, Settings. |
-| `/admin` | ADMIN. Chuyển đến Overview. Các tab theo thứ tự Overview, Users, Tickets, Invoices, Notices. |
+| `/admin/account-requests`, `/admin/activity-log` | ADMIN. Mở từ Operations Dashboard và Settings tương ứng. |
 | `/admin/system` | Cùng quyền vào stack với Operations. ADMIN dùng màn quản trị. STAFF nhận thông báo `Admin access required.` và query quản trị bị vô hiệu hóa. |
 
 System Administration dùng group ẩn `(operator)` cho entry `/admin/system` để bảo toàn guard riêng của màn. Account Requests, Activity Log và Noticeboard Create vẫn dành ADMIN, kể cả URL cũ. [Quyền truy cập](ACCESS_CONTROL.md)
 
 ## Tương thích Dashboard
 
-`/dashboard` có một route tương thích. ADMIN mở Admin Overview theo kết quả phân giải bare URL cũ. STAFF mở Operations Dashboard. `/(admin)/dashboard` trỏ Operations; `/(admin-console)/dashboard` trỏ Admin cho tài khoản có quyền. Hai bookmark có group được xử lý tại `+not-found.tsx` khi Expo Router nhận link đó, và qua hai trang chuyển hướng trong `public/` cho static web. Hai khu Dashboard chính có URL riêng.
+`/dashboard` và `/(admin)/dashboard` chuyển STAFF/ADMIN đến `/operations/dashboard`. Bookmark có group được xử lý tại `+not-found.tsx` và qua trang chuyển hướng trong `public/(admin)/dashboard.html` cho static web.
 
 Các tab cũ chuyển hướng sang tab chính tương ứng và giữ query. Các route chi tiết cũ tiếp tục mở cùng screen trong stack tương thích. Chúng giữ path params, query và guard của layout cũ. Legacy ticket kiểm UUID và phân loại ticket/transfer như trước, sau đó trỏ màn chuẩn hoặc Requests. Complaint tiếp tục chuyển về Issue.
 
@@ -30,11 +30,6 @@ Các tab cũ chuyển hướng sang tab chính tương ứng và giữ query. C�
 | `/(admin)/requests` | `/operations/requests` | `src/app/operations/(tabs)/requests.tsx` |
 | `/(admin)/resident` | `/operations/resident` | `src/app/operations/(tabs)/resident.tsx` |
 | `/(admin)/settings` | `/operations/settings` | `src/app/operations/(tabs)/settings.tsx` |
-| `/(admin-console)/announcements` | `/admin/announcements` | `src/app/admin/(tabs)/announcements.tsx` |
-| `/(admin-console)/dashboard` | `/admin/dashboard` | `src/app/admin/(tabs)/dashboard.tsx` |
-| `/(admin-console)/invoices` | `/admin/invoices` | `src/app/admin/(tabs)/invoices.tsx` |
-| `/(admin-console)/tickets` | `/admin/tickets` | `src/app/admin/(tabs)/tickets.tsx` |
-| `/(admin-console)/users` | `/admin/users` | `src/app/admin/(tabs)/users.tsx` |
 | `/(user)/home` | `/student/home` | `src/app/student/(tabs)/home.tsx` |
 | `/(user)/notification` | `/student/notification` | `src/app/student/(tabs)/notification.tsx` |
 | `/(user)/profile` | `/student/profile` | `src/app/student/(tabs)/profile.tsx` |
@@ -82,7 +77,7 @@ Các tab cũ chuyển hướng sang tab chính tương ứng và giữ query. C�
 | `/student-services/invoices` | `/student/services/invoices` | `src/app/student/services/invoices/index.tsx` |
 | `/student-services/invoices/payment/[id]` | `/student/services/invoices/payment/[id]` | `src/app/student/services/invoices/payment/[id].tsx` |
 
-Cột URL cũ dùng group để xác định rõ tab. Link cũ bỏ group cũng còn hoạt động, gồm `/home`, `/room`, `/notification`, `/profile`, `/requests`, `/management`, `/resident`, `/settings`, `/users`, `/tickets`, `/invoices` và `/announcements`.
+Cột URL cũ dùng group để xác định rõ tab. Link cũ bỏ group cũng còn hoạt động, gồm `/home`, `/room`, `/notification`, `/profile`, `/requests`, `/management`, `/resident` và `/settings`.
 
 ## Tham số và điều hướng
 

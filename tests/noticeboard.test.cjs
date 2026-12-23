@@ -62,7 +62,7 @@ test('the existing announcement routes forward to their feature screens', () => 
         [prefix + 'AnnouncementDetailScreen']: wrap(studentDetail),
     };
     for (const [route, screen] of [
-        ['src/app/admin/(tabs)/announcements.tsx', operatorList],
+        ['src/app/operations/dashboard/noticeboard/index.tsx', operatorList],
         ['src/app/manager-dashboard-details/noticeboard/index.tsx', operatorList],
         ['src/app/manager-dashboard-details/noticeboard/[id].tsx', operatorDetail],
         ['src/app/manager-dashboard-details/noticeboard/create.tsx', create],

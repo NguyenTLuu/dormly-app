@@ -77,7 +77,7 @@ test('public routes are unique and each canonical tab and detail has the expecte
         ['/operations/settings', ['operations', '(tabs)', 'settings']],
         ['/operations/settings/change-password', ['operations', 'settings/change-password']],
         ['/operations/dashboard/report-summary', ['operations', 'dashboard/report-summary']],
-        ['/admin/dashboard', ['admin', '(tabs)', 'dashboard']],
+        ['/admin/account-requests', ['admin', 'account-requests']],
         ['/admin/activity-log', ['admin', 'activity-log']],
         ['/admin/system', ['(operator)/admin/system']],
         ['/admin-details/system', ['admin-details', 'system']],
@@ -103,14 +103,11 @@ test('legacy and canonical deep links retain encoded parameters, query data and 
 
 test('legacy and qualified dashboards retain their intended role-gated destinations', () => {
     const cases = [
-        ['/dashboard', ['ADMIN'], '/admin/dashboard'],
+        ['/dashboard', ['ADMIN'], '/operations/dashboard'],
         ['/dashboard', ['STAFF'], '/operations/dashboard'],
         ['/(admin)/dashboard', ['ADMIN'], '/operations/dashboard'],
-        ['/(admin-console)/dashboard', ['ADMIN'], '/admin/dashboard'],
-        ['/%28admin-console%29/dashboard', ['ADMIN'], '/admin/dashboard'],
-        ['/(admin-console)/dashboard', ['STAFF'], '/operations/dashboard'],
         ['/(admin)/dashboard', ['USER'], '/'],
-        ['/(admin-console)/dashboard', null, '/'],
+        ['/(admin)/dashboard', null, '/'],
     ];
     for (const [url, roles, expected] of cases) {
         const { routes, params } = match(url + '?from=bookmark');
@@ -131,8 +128,6 @@ test('legacy tab URLs redirect to the corresponding canonical tabs with query da
         ['/notification', '/student/notification'],
         ['/(admin)/requests', '/operations/requests'],
         ['/settings', '/operations/settings'],
-        ['/(admin-console)/users', '/admin/users'],
-        ['/announcements', '/admin/announcements'],
     ]) {
         const { routes, params } = match(path + '?from=legacy');
         const redirect = loadRoute('src/app/' + routes.join('/') + '.tsx', { params }).default();
@@ -140,22 +135,29 @@ test('legacy tab URLs redirect to the corresponding canonical tabs with query da
     }
 });
 
-test('static web retains both qualified dashboard bookmarks with query and hash intact', () => {
-    for (const [group, destination] of [
-        ['(admin)', '/operations/dashboard'],
-        ['(admin-console)', '/dashboard'],
+test('static web retains the qualified Operations bookmark with query and hash intact', () => {
+    const html = readFileSync('public/(admin)/dashboard.html', 'utf8');
+    const script = html.match(/<script>([\s\S]+?)<\/script>/)[1];
+    let redirected;
+    vm.runInNewContext(script, {
+        location: {
+            search: '?from=bookmark',
+            hash: '#overview',
+            replace(href) { redirected = href; },
+        },
+    });
+    assert.equal(redirected, '/operations/dashboard?from=bookmark#overview');
+});
+
+test('removed Console tabs and their legacy URLs no longer resolve to screens', () => {
+    for (const url of [
+        '/admin/dashboard', '/admin/users', '/admin/tickets', '/admin/invoices', '/admin/announcements',
+        '/(admin-console)/dashboard', '/(admin-console)/users', '/users', '/tickets', '/invoices', '/announcements',
     ]) {
-        const html = readFileSync('public/' + group + '/dashboard.html', 'utf8');
-        const script = html.match(/<script>([\s\S]+?)<\/script>/)[1];
-        let redirected;
-        vm.runInNewContext(script, {
-            location: {
-                search: '?from=bookmark',
-                hash: '#overview',
-                replace(href) { redirected = href; },
-            },
-        });
-        assert.equal(redirected, destination + '?from=bookmark#overview');
+        const { routes, params } = match(url);
+        assert.deepEqual(routes, ['+not-found'], url);
+        const fallback = loadRoute('src/app/+not-found.tsx', { roles: ['ADMIN'], params }).default;
+        assert.equal(fallback().type, 'Unmatched', url);
     }
 });
 
@@ -163,7 +165,6 @@ test('canonical tab layout preserves names, order and the student unread badge',
     for (const [area, expected] of [
         ['student', ['Home', 'Room', 'Notification', 'Profile']],
         ['operations', ['Dashboard', 'Requests', 'Manage', 'Resident', 'Settings']],
-        ['admin', ['Overview', 'Users', 'Tickets', 'Invoices', 'Notices']],
     ]) {
         const { default: Layout } = loadRoute('src/app/' + area + '/(tabs)/_layout.tsx', { mocks: {
             '@expo/vector-icons': { Ionicons: () => null },

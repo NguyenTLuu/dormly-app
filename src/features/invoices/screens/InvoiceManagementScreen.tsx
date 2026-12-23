@@ -1,5 +1,4 @@
 import { DormlyInput } from '@/theme/theme';
-import { dashboardKeys } from '@/features/dashboard/dashboard.keys';
 import { invoiceKeys } from '@/features/invoices/invoices.keys';
 import { queryScope } from '@/providers/queryScope';
 import { useAuth } from '@/providers/AuthProvider';
@@ -96,10 +95,7 @@ export default function InvoiceManagementScreen({
             setAmount('');
             setNotes('');
             setShowCreate(false);
-            await Promise.all([
-                client.invalidateQueries({ queryKey: invoiceKeys.adminLists }),
-                client.invalidateQueries({ queryKey: dashboardKeys.adminRoot }),
-            ]);
+            await client.invalidateQueries({ queryKey: invoiceKeys.adminLists });
         },
         onError: () =>
             toast.error(

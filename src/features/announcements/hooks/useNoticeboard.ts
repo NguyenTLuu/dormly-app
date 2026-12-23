@@ -1,6 +1,5 @@
 import { matchesStudentService } from '@/features/account/account.keys';
 import { announcementKeys } from '@/features/announcements/announcements.keys';
-import { dashboardKeys } from '@/features/dashboard/dashboard.keys';
 import { getAdminAnnouncements } from '@/features/announcements/announcement.api';
 import { useAuth } from '@/providers/AuthProvider';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,7 +28,6 @@ export function useRefreshNoticeboard() {
     const client = useQueryClient();
     return () => {
         void client.invalidateQueries({ queryKey: announcementKeys.operatorLists });
-        void client.invalidateQueries({ queryKey: dashboardKeys.adminRoot });
         void client.invalidateQueries({ queryKey: announcementKeys.operatorDetails });
         void client.invalidateQueries({
             predicate: (query) =>

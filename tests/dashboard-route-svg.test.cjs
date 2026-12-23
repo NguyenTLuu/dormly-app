@@ -65,7 +65,6 @@ const native = {
 test('Dashboard routes expose their feature screens and reports keep their modes', () => {
     for (const [route, module] of [
         ['src/app/operations/(tabs)/dashboard.tsx', 'OperationsDashboardScreen'],
-        ['src/app/admin/(tabs)/dashboard.tsx', 'AdminDashboardScreen'],
         ['src/app/student/(tabs)/home.tsx', 'StudentHomeScreen'],
     ]) {
         const screen = () => null;
@@ -91,7 +90,7 @@ test('Dashboard routes expose their feature screens and reports keep their modes
     }
 });
 
-test('ADMIN and STAFF actually land on the operational Dashboard, not Admin Console Overview', () => {
+test('ADMIN and STAFF land on the operational Dashboard', () => {
     for (const role of ['ADMIN', 'STAFF']) {
         const Index = load('src/app/index.tsx', {
             '@/providers/AuthProvider': {
@@ -356,4 +355,23 @@ test('Dashboard metrics show whole labels and use standard type sizes', () => {
         [['Pending transfers', 13, 18], ['12', 16, 22], ['4 approved', 12, 16]]
     );
     assert.ok(text.every((node) => node.props.numberOfLines === undefined));
+});
+
+test('MetricTile card, row and hero retain their existing default presentation', () => {
+    const MetricTile = load('src/features/reports/components/MetricTile.tsx', {
+        'react-native': native,
+        '@/theme/theme': theme,
+        '@expo/vector-icons': { Ionicons: 'Icon' },
+    });
+    for (const variant of ['card', 'row', 'hero']) {
+        const elements = nodes(MetricTile({
+            variant, label: 'Legacy metric', value: '123', caption: 'Legacy caption',
+            icon: 'people-outline', color: '#2563EB', bgColor: '#DBEAFE',
+        }));
+        assert.ok(elements.some((node) => node.type === 'Text' && node.props.children === 'Legacy metric'));
+        assert.ok(elements.some((node) => node.type === 'Text' && node.props.children === '123'));
+        if (variant !== 'hero') {
+            assert.ok(elements.some((node) => node.type === 'Text' && node.props.numberOfLines === 1));
+        }
+    }
 });

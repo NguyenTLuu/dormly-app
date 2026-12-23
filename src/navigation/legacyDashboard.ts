@@ -1,10 +1,8 @@
 import type { routeAccess } from '@/permissions/routePolicy';
 
 export function legacyDashboardDestination(
-    access: ReturnType<typeof routeAccess>,
-    group?: '(admin)' | '(admin-console)'
+    access: ReturnType<typeof routeAccess>
 ) {
-    if (group !== '(admin)' && access.admin) return '/admin/dashboard';
     if (access.operations) return '/operations/dashboard';
     return '/';
 }

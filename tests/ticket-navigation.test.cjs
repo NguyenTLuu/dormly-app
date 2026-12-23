@@ -28,7 +28,6 @@ function load(path, mocks) {
 
 test('ticket entry files retain the current Student and operator destinations', () => {
     const routes = {
-        'src/app/admin/(tabs)/tickets.tsx': '@/features/tickets/screens/AdminTicketsScreen',
         'src/app/admin-details/ticket/[id].tsx': '@/features/tickets/screens/OperatorTicketDetailScreen',
         'src/app/admin-details/ticket-metrics.tsx': '@/features/tickets/screens/TicketMetricsScreen',
         'src/app/student-request-details/issue.tsx': '@/features/tickets/components/StudentWorkRequestForm',

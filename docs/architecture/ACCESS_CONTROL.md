@@ -7,7 +7,7 @@
 | Auth | `Stack.Protected` mở khi chưa xác thực. |
 | Student | `USER` vào `/student`. Giữ guard tương ứng cho `(user)` và các stack Student cũ. |
 | Operations | `STAFF` hoặc `ADMIN` vào `/operations`. Các stack cũ giữ cùng guard. |
-| Admin Console | `ADMIN` vào `/admin` và group cũ `(admin-console)`. Account Requests, Activity Log và Noticeboard Create tiếp tục dành Admin. |
+| Quản trị từ Operations | `ADMIN` vào Account Requests, Activity Log và Noticeboard Create. |
 | System Administration | `/admin/system` và `/admin-details/system` mở cùng màn từ scope Operations. STAFF thấy thông báo hạn chế. Màn, query và mutation vẫn kiểm ADMIN. |
 | Entry | `index` ưu tiên Operations nếu có Staff/Admin, sau đó Student nếu có User. Role ngoài ma trận mở thông báo kèm logout. Giữ hành vi nhiều role và redirect bootstrap. |
 

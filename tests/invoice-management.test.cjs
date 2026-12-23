@@ -53,7 +53,7 @@ test('invoice entries export feature screens and Staff keeps its own back callba
         '@/features/invoices/screens/InvoicePaymentScreen': module(payment),
         'expo-router': { useRouter: () => ({ back: () => backs++ }) },
     });
-    assert.equal(entry('src/app/admin/(tabs)/invoices.tsx').default, management);
+    assert.equal(entry('src/app/operations/invoices/index.tsx').default().type, management);
     assert.equal(entry('src/app/admin-details/invoices/[id].tsx').default, operatorDetail);
     assert.equal(entry('src/app/student-services/invoices/index.tsx').default, studentList);
     assert.equal(entry('src/app/student-services/invoices/[id].tsx').default, studentDetail);

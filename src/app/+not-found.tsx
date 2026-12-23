@@ -7,14 +7,12 @@ export default function NotFound() {
     const { isAuthenticated, hasRole } = useAuth();
     const { 'not-found': segments, ...params } = useLocalSearchParams();
 
-    // Router groups are not public URL segments. Older qualified dashboard
-    // links reach this fallback after the two competing public routes merge.
+    // Preserve the older qualified bookmark for Operations Dashboard.
     if (Array.isArray(segments) && segments.length === 2 && segments[1] === 'dashboard') {
         const [group] = segments;
-        if (group === '(admin)' || group === '(admin-console)') {
+        if (group === '(admin)') {
             const pathname = legacyDashboardDestination(
-                routeAccess(isAuthenticated, hasRole),
-                group
+                routeAccess(isAuthenticated, hasRole)
             );
             return <Redirect href={{ pathname, params }} />;
         }

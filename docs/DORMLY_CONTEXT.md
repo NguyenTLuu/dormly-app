@@ -128,11 +128,11 @@ Phase3 shared tokens/components/adapters đã phục hồi từ lịch sử ch�
 - `src/app/`: Expo Router routes.
 - `src/app/(auth)/`: login, student registration, and password reset.
 - `src/app/(user)/`: student bottom-tab screens.
-- `src/app/(admin-console)/`: admin bottom-tab screens backed by admin APIs.
+- `src/app/admin/`: route Account Requests và Activity Log dành Admin, được mở từ Operations.
 - `src/app/(admin)/`: manager bottom-tab screens.
 - `src/app/manager-details/`: stack detail screens for students, rooms, and tickets.
 - `src/app/manager-dashboard-details/`: stack screens linked from the manager dashboard.
-- `src/features/dashboard/`: Student Home, Operations Dashboard, Admin Console Overview và các component liên quan.
+- `src/features/dashboard/`: Student Home, Operations Dashboard và các component liên quan.
 - `src/features/reports/`: màn analytics, biểu đồ và dữ liệu tổng hợp. `src/components/manager-dashboard/index.ts` giữ các re-export tương thích.
 - `src/components/manager-dashboard-actions/`: notification and account-request UI.
 - `src/components/manager-requests/`: request lists, filters, and ticket UI.
@@ -152,7 +152,7 @@ Phase3 shared tokens/components/adapters đã phục hồi từ lịch sử ch�
 - Manager Settings is implemented at `/(admin)/settings`.
 - Manager Activity Log uses `/manager-settings-details/activity-log`.
 - Dashboard notification bell opens `/manager-dashboard-details/notification-inbox` for personal messages. The Notifications dashboard action opens administration and sending history.
-- Dashboard also has a separate Noticeboard action at `/manager-dashboard-details/noticeboard`. Staff/Admin can search, filter and read public announcements; Admin-only create/delete use shared feature components. The console Notices tab reuses this list.
+- Dashboard also has a separate Noticeboard action at `/manager-dashboard-details/noticeboard`. Staff/Admin can search, filter and read public announcements. Admin-only create/delete use shared feature components.
 - Manager details are normal stack screens so back navigation preserves the previous screen.
 - Student issue, complaint, transfer, and contract details use `/student-request-details/*` stack routes.
 - Student document upload and password change use `/student-profile-details/*` stack routes.
@@ -203,7 +203,7 @@ Phase3 shared tokens/components/adapters đã phục hồi từ lịch sử ch�
 ## Current Role Routing (2026-12-10)
 
 - Only USER, STAFF, and ADMIN grant app access; role names accept the backend ROLE_ prefix and case variations.
-- USER opens `/student/home`. STAFF and ADMIN open `/operations/dashboard`. The Admin Console uses `/admin/dashboard` and remains ADMIN-only.
+- USER opens `/student/home`. STAFF and ADMIN open `/operations/dashboard`. Admin-only account requests and activity logs have separate protected routes under `/admin/`.
 - Ticket and invoice details under `/operations` are shared by STAFF and ADMIN. `/admin/system` and the legacy `/admin-details/system` show the existing restricted state to STAFF. Existing notification and noticeboard action guards continue to apply.
 - MANAGER and STUDENT no longer grant route access. Unsupported-role accounts see an explanation and a logout action.
 - Existing tab bookmarks and student, manager and admin detail URLs remain available. The route map documents both Dashboard bookmarks and other aliases. [Route map](architecture/ROUTE_MAP.md)
@@ -211,10 +211,10 @@ Phase3 shared tokens/components/adapters đã phục hồi từ lịch sử ch�
 ## Shared Staff/Admin Ticket And Invoice Integration
 
 - Requests ticket cards open the live `/admin-details/ticket/[id]` Stack screen for STAFF and ADMIN. Workflow buttons follow backend allowedActions. Versioned lifecycle, priority, SLA deadlines and assignment commands persist through Phase 3 APIs; comments keep their existing multipart contract.
-- Ticket mutations refresh detail, console lists, the shared Requests list, and dashboard counts. Ticket list loading reads all backend pages.
+- Ticket mutations refresh detail, the shared Requests list and operational queries. Ticket list loading reads all backend pages.
 - Dashboard Billing opens `/admin-details/invoices`; invoice cards open `/admin-details/invoices/[id]`. STAFF and ADMIN can list/filter invoices, generate an invoice, inspect details, and confirm receipt through /confirm-payment with payment method, reference and note.
-- Invoice creation resolves assignment labels to real resident/room names, validates a positive amount and YYYY-MM month, and shows assignment-loading failures. The console reuses the same invoice feature screen.
-- Shared detail routes permit STAFF/ADMIN; the separate admin-console remains ADMIN-only. Noticeboard reading is shared with Staff; publishing/deletion remain Admin-only. The legacy ticket route redirects to the live ticket/transfer screens.
+- Invoice creation resolves assignment labels to real resident/room names, validates a positive amount and YYYY-MM month, and shows assignment-loading failures.
+- Shared detail routes permit STAFF/ADMIN. Noticeboard reading is shared with Staff, while publishing/deletion remain Admin-only. The legacy ticket route redirects to the live ticket/transfer screens.
 
 ## Live Room Management And Assignments
 
@@ -261,14 +261,14 @@ Phase3 shared tokens/components/adapters đã phục hồi từ lịch sử ch�
 ## Remaining Staff/Admin API Integration (2026-11-01)
 
 - Ticket details support authenticated image preview and file download/open (PDF uses the device sharing/viewer sheet), confirmed attachment deletion, and up to five image/PDF files of 10 MB each per comment. Attachments on comments are displayed too. Native file copies use the application cache.
-- Staff/Admin Settings links to its own password-change Stack route. Admin also sees System administration, accessible from console Users, for role-permission linking and permission management only. Account creation and USER/STAFF/ADMIN role membership editing now live in the operational Resident tab (ADMIN only, own role changes blocked). Navigation and node-type administration remain absent; room management still reads node types for its hierarchy.
+- Staff/Admin Settings links to its own password-change Stack route. Admin also sees System Administration for role-permission linking and permission management. Account creation and USER/STAFF/ADMIN role membership editing live in the operational Resident tab (ADMIN only, own role changes blocked). Navigation and node-type administration remain absent. Room management still reads node types for its hierarchy.
 
 ### Resident account tools — 2026-11-23 (current)
 
 - `/(admin)/resident` (title Residents): ADMIN có New account trên header và Edit roles tại từng account khác chính mình. STAFF/USER không có các controls này. Accounts vẫn liệt kê dữ liệu `/api/users`, gồm cả STAFF/ADMIN; không giới hạn thành student-only.
 - Tạo dùng POST `/api/users`; backend mặc định inactive. Giữ Activate/Deactivate hiện có. Sửa membership dùng PUT `/api/users/{id}` chỉ với `{ roles }`; lựa chọn lấy tên thật từ GET `/api/roles`, hỗ trợ nhiều USER/STAFF/ADMIN và giữ nguyên role khác đã có.
 - ADMIN guards tại giao diện/callback không thay server authorization: backend hiện chỉ yêu cầu authenticated cho create/update users, chưa giới hạn ADMIN. Backend read-only, không sửa trong lượt này. Role mới có thể cần đăng nhập lại để cập nhật token.
-- System administration chỉ giữ Roles/Permissions; không xóa toàn bộ Admin Console hoặc các route khác. Báo cáo: `docs/ui-ux/reports/PHASE-4-RESIDENT-ACCOUNTS-REPORT.md`. Native UI verification: User-owned manual QA — Not performed by Codex.
+- System administration chỉ giữ Roles/Permissions. Báo cáo: `docs/ui-ux/reports/PHASE-4-RESIDENT-ACCOUNTS-REPORT.md`. Native UI verification: User-owned manual QA — Not performed by Codex.
 
 ### Resident account form refinement — 2026-11-23
 
@@ -308,7 +308,7 @@ Phase3 shared tokens/components/adapters đã phục hồi từ lịch sử ch�
 
 ## Ticket Phase 3 and payment receipt frontend (2026-11-16)
 
-- TicketWorkflowPanel is shared by student and Staff/Admin detail screens. It supports claim/start/resolve/reject, reporter confirm/rework/reopen, Admin reopen review, priority, assignment and SLA deadline adjustments. Human reasons/notes and evidence are collected rather than fabricated. Console cards open detail for mutations instead of blindly advancing status/cycling priority.
+- TicketWorkflowPanel is shared by student and Staff/Admin detail screens. It supports claim/start/resolve/reject, reporter confirm/rework/reopen, Admin reopen review, priority, assignment and SLA deadline adjustments. Workflow actions collect reasons, notes and evidence in detail screens.
 - Command requests use expectedVersion and a per-submission Idempotency-Key. Uncertain network/5xx results expose an exact-request retry that preserves the original key, payload, files and version even after background refresh. 409/403/404 refresh detail and actions without automatic resubmission. Create/comment requests keep their source controller contract without blanket version/header requirements.
 - Ticket history loads on demand with pagination and account/role-scoped query keys; reopening history includes review reasons. Student rendering excludes internal comments/history. Protected evidence deletion rejection keeps the file and refreshes the ticket.
 - Payment forms collect CASH/BANK_TRANSFER, reference (required for transfer, <=100), note (<=500), prevent duplicate submission, preserve input on validation/network errors and refresh on 409 without retry. Stored evidence is read-only for students; old paid records without evidence are explicit. New confirmation paidAt values are displayed as UTC even though backend omits the suffix; legacy rows retain prior interpretation.
@@ -400,7 +400,7 @@ QuickAction/DataRow navigation/EverydayChoice inline-only hosts opt out of Nativ
 
 ## Phase4 / A2 — Operational Requests (2026-11-23)
 
-Requests dùng chung STAFF/ADMIN đã adopt Everyday: GroupTabs, RequestSearchBar Everyday, FilterChip, AsyncState, grouped domain rows và status/priority badges riêng. Row presentation nằm src/components/manager-requests/RequestListRows.tsx. Giữ6 states/defaults,2 queries, search/filter/count order, refresh, exact detail routes và SLA-only-Tickets; shared SLA button thêm Everyday opt-in48, legacy console giữ nguyên. Counts unavailable không fake0; failed refresh giữ cached rows/global error policy cũ. Header/safe area/bottom tabs/patches/API không đổi. Fresh186→196 tests pass; TS46 và lint6 errors/6 warnings output giống baseline; targeted lint3 files pass. Native QA user-owned pending. Report docs/ui-ux/reports/PHASE-4-A2-REPORT.md; dừng trước A3.
+Requests dùng chung STAFF/ADMIN đã adopt Everyday: GroupTabs, RequestSearchBar Everyday, FilterChip, AsyncState, grouped domain rows và status/priority badges riêng. Row presentation nằm src/components/manager-requests/RequestListRows.tsx. Giữ6 states/defaults,2 queries, search/filter/count order, refresh, exact detail routes và SLA-only-Tickets; shared SLA button thêm Everyday opt-in48. Counts unavailable không fake0; failed refresh giữ cached rows/global error policy cũ. Header/safe area/bottom tabs/patches/API không đổi. Fresh186→196 tests pass; TS46 và lint6 errors/6 warnings output giống baseline; targeted lint3 files pass. Native QA user-owned pending. Report docs/ui-ux/reports/PHASE-4-A2-REPORT.md; dừng trước A3.
 
 ## Requests rollback sau A2 — 2026-11-23 (current)
 
@@ -414,17 +414,13 @@ Theo yêu cầu mới, Tickets dùng Dashboard orange#F97316/tint#FFEDD5, Transf
 
 Selected tab icon fills đậm hơn button tint: Tickets#FED7AA, Transfers#BFDBFE; inactive giữ#FFEDD5/#DBEAFE. Home blue quick-action icon đổi sang action.secondaryPressed khi pressed bằng native Pressable render children, normal/Emergency giữ nguyên. Không đổi routes/data/layout/patches.196 tests và16 targeted pass; TS46/lint6 errors+6 warnings byte-identical baseline. Report docs/ui-ux/reports/PHASE-4-ICON-SURFACES-REPORT.md; native QA user-owned pending.
 
-## Phase4 / A3 — Admin Overview (2026-11-23)
-
-Console Overview đã adopt Everyday:6 counts thành Accounts/Operations groups,2→1 columns khi hẹp/chữ lớn,4 compact quick actions giữ routes/subtitles/order. MetricTile thêm presentation everyday opt-in, default legacy unchanged. Missing/non-finite count không giả0, loading/error precedence vẫn ẩn cached metrics/actions; explicit Retry dùng refetch. Data-loaded copy không health guarantee; literal bell3 giữ nguyên/bell→Notices, chỉ touch target48. Query/API/auth/header shell/bottom tabs/patches không đổi.202 tests pass; TS46/lint6 errors+6 warnings output giống baseline. Report docs/ui-ux/reports/PHASE-4-A3-REPORT.md; native QA user-owned pending, dừng trước B1.
-
 ## A3 correction — actual operational landing (2026-11-23, current)
 
-Root src/app/index.tsx redirects BOTH ADMIN/STAFF to /(admin)/dashboard (title Admin Dashboard), not /(admin-console)/dashboard (Admin Overview). Prior A3 changed console only, which missed the user-visible target. Correction migrates actual operational Dashboard with existing2 summary metrics/9 links/inbox, Everyday DetailLinkCard opt-in and grouped surfaces. Console A3 preserved separately; do not merge contracts or change redirects to hide scope error. Header only2 numeric SVG offsets fix .57 warning, geometry/colors unchanged.206 tests pass; TS46/lint6 errors+6 warnings baseline retained. Report docs/ui-ux/reports/PHASE-4-A3-CORRECTION-REPORT.md; native QA user-owned pending.
+Root src/app/index.tsx redirects ADMIN/STAFF to /operations/dashboard (title Admin Dashboard). Historical A3 correction migrated the operational Dashboard with existing2 summary metrics/9 links/inbox and Everyday DetailLinkCard. Header numeric SVG offsets fix .57 warning.206 tests pass; TS46/lint6 errors+6 warnings baseline retained. Report docs/ui-ux/reports/PHASE-4-A3-CORRECTION-REPORT.md; native QA user-owned pending.
 
 ## Operational Dashboard rollback — 2026-11-23 (current)
 
-Người dùng rút thiết kế A3 correction. /(admin)/dashboard và DetailLinkCard đã khôi phục từng byte pre-correction snapshot; metric/cards/rows/feedback/bell legacy trở lại. Giữ SVG numeric offsets0.57, không warning string .57; không đổi Console Overview/MetricTile hoặc Requests/Home refinements.206 tests pass,10 focused pass, targeted lint pass; TS46/lint6 errors+6 warnings baseline giữ nguyên. Report docs/ui-ux/reports/PHASE-4-A3-ROLLBACK-REPORT.md. Không tiếp tục redesign Dashboard hoặc batch khác.
+Người dùng rút thiết kế A3 correction. /(admin)/dashboard và DetailLinkCard đã khôi phục từng byte pre-correction snapshot; metric/cards/rows/feedback/bell legacy trở lại. Giữ SVG numeric offsets0.57 và các refinements ở Requests/Home.206 tests pass,10 focused pass, targeted lint pass; TS46/lint6 errors+6 warnings baseline giữ nguyên. Report docs/ui-ux/reports/PHASE-4-A3-ROLLBACK-REPORT.md.
 
 
 ## 2026-11-28 — Ticket Detail: history, files và visibility switch

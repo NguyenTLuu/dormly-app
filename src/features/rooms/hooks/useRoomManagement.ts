@@ -1,5 +1,4 @@
 import { matchesStudentService } from '@/features/account/account.keys';
-import { dashboardKeys } from '@/features/dashboard/dashboard.keys';
 import { invoiceKeys } from '@/features/invoices/invoices.keys';
 import { reportKeys } from '@/features/reports/reports.keys';
 import { roomAssignmentKeys } from '@/features/room-assignments/room-assignments.keys';
@@ -32,7 +31,6 @@ export function useRefreshRoomManagement() {
                 roomAssignmentKeys.studentRoommatesRoot,
                 roomKeys.adminAssignmentsRoot,
                 invoiceKeys.assignmentOptionsRoot,
-                dashboardKeys.adminRoot,
                 roomKeys.analyticsRoot,
                 reportKeys.operationalRoot,
             ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),

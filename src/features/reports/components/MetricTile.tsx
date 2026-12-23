@@ -1,8 +1,4 @@
-import {
-    DormlyColors,
-    DormlySpacing,
-    DormlyTypography,
-} from '@/theme/theme';
+import { DormlyTypography } from '@/theme/theme';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Text, View } from 'react-native';
@@ -20,7 +16,6 @@ interface MetricTileProps {
     variant?: 'card' | 'row' | 'hero';
     emphasis?: boolean;
     showCaption?: boolean;
-    presentation?: 'legacy' | 'everyday';
 }
 
 const cardValueText = {
@@ -44,45 +39,7 @@ export default function MetricTile({
     variant = 'card',
     emphasis = false,
     showCaption = true,
-    presentation = 'legacy',
 }: MetricTileProps) {
-    if (presentation === 'everyday') {
-        return (
-            <View
-                className={className}
-                accessible
-                accessibilityLabel={`${label}: ${value}${showCaption && caption ? `. ${caption}` : ''}`}
-                style={{ minWidth: 0, gap: DormlySpacing[4] }}
-            >
-                <Text
-                    style={[
-                        DormlyTypography.supporting,
-                        { color: DormlyColors.text.secondary },
-                    ]}
-                >
-                    {label}
-                </Text>
-                <Text
-                    style={[
-                        DormlyTypography.numeric,
-                        { color: DormlyColors.text.primary },
-                    ]}
-                >
-                    {value}
-                </Text>
-                {showCaption && caption ? (
-                    <Text
-                        style={[
-                            DormlyTypography.caption,
-                            { color: DormlyColors.text.muted },
-                        ]}
-                    >
-                        {caption}
-                    </Text>
-                ) : null}
-            </View>
-        );
-    }
     if (variant === 'hero') {
         return (
             <View

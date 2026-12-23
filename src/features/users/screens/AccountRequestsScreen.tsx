@@ -1,4 +1,3 @@
-import { dashboardKeys } from '@/features/dashboard/dashboard.keys';
 import { residentKeys } from '@/features/residents/residents.keys';
 import { roomKeys } from '@/features/rooms/rooms.keys';
 import { userKeys } from '@/features/users/users.keys';
@@ -56,7 +55,6 @@ export default function AccountRequestsScreen() {
                     residentKeys.directoryRoot,
                     userKeys.adminRegistryRoot,
                     roomKeys.managementRoot,
-                    dashboardKeys.adminRoot,
                 ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
             );
         },

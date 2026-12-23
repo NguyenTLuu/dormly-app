@@ -1,6 +1,6 @@
 # Dormly Mobile
 
-Dormly is an Expo and React Native app for managing dormitory life and operations. Students can view their room and invoices, submit tickets and transfer requests, and read announcements and notifications. Staff and admins handle operational work such as resident records, room assignments, tickets, incidents, and transfers. Admins also have a separate console for account and system administration.
+Dormly is an Expo and React Native app for managing dormitory life and operations. Students can view their room and invoices, submit tickets and transfer requests, and read announcements and notifications. Staff and admins handle operational work such as resident records, room assignments, tickets, incidents, and transfers. Admins access account and system administration from Operations.
 
 The app uses TypeScript, Expo Router, NativeWind, TanStack Query and Axios. It uses Expo SecureStore for session storage.
 
@@ -36,7 +36,7 @@ Use `npm run android`, `npm run ios`, or `npm run web` to open Expo for a specif
 
 ## Navigation and roles
 
-`USER` accesses Student at `/student`. `STAFF` and `ADMIN` access Operations at `/operations`. `ADMIN` accesses the Admin Console at `/admin`. Legacy routes remain available for older links. `/admin/system` and its legacy alias `/admin-details/system` use the Operations stack. Staff can open the restricted screen, while the system administration data and actions require Admin access. The backend enforces authorization on requests.
+`USER` accesses Student at `/student`. `STAFF` and `ADMIN` access Operations at `/operations`. Account Requests and Activity Log have Admin-only routes under `/admin`. `/admin/system` and its legacy alias `/admin-details/system` use the Operations stack. Staff can open the restricted screen, while the system administration data and actions require Admin access. The backend enforces authorization on requests.
 
 ## Validation
 

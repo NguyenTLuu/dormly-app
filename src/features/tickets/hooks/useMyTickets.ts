@@ -1,4 +1,3 @@
-import { dashboardKeys } from '@/features/dashboard/dashboard.keys';
 import { notificationKeys } from '@/features/notifications/notifications.keys';
 import { reportKeys } from '@/features/reports/reports.keys';
 import { ticketKeys } from '@/features/tickets/tickets.keys';
@@ -31,12 +30,10 @@ export function useRefreshTicketQueries() {
     return () => {
         void client.invalidateQueries({ queryKey: ticketKeys.studentLists });
         void client.invalidateQueries({ queryKey: ticketKeys.studentDetails });
-        void client.invalidateQueries({ queryKey: ticketKeys.adminLists });
         void client.invalidateQueries({ queryKey: ticketKeys.adminDetails });
         void client.invalidateQueries({ queryKey: ticketKeys.managerLists });
         void client.invalidateQueries({ queryKey: ticketKeys.historyRoot });
         void client.invalidateQueries({ queryKey: ticketKeys.reopensRoot });
-        void client.invalidateQueries({ queryKey: dashboardKeys.adminRoot });
         void client.invalidateQueries({ queryKey: reportKeys.operationalRoot });
         void client.invalidateQueries({ queryKey: ticketKeys.metricsRoot });
         void client.invalidateQueries({ queryKey: ticketKeys.metricRecordsRoot });

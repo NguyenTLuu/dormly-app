@@ -1,5 +1,4 @@
 import { accountKeys } from '@/features/account/account.keys';
-import { dashboardKeys } from '@/features/dashboard/dashboard.keys';
 import { invoiceKeys } from '@/features/invoices/invoices.keys';
 import { queryScope } from '@/providers/queryScope';
 import { LabeledButton } from '@/components/ui/ActionButton';
@@ -60,7 +59,6 @@ export default function InvoiceDetailScreen() {
     const refreshLists = () =>
         Promise.all([
             client.invalidateQueries({ queryKey: invoiceKeys.adminLists }),
-            client.invalidateQueries({ queryKey: dashboardKeys.adminRoot }),
             client.invalidateQueries({ queryKey: accountKeys.studentServiceRoot }),
         ]);
     return (

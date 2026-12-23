@@ -15,7 +15,3 @@ export async function toggleAdminUserStatus(id: string): Promise<AdminUser> {
     );
     return apiResult(response.data);
 }
-
-export async function deleteAdminUser(id: string): Promise<void> {
-    await axiosClient.delete<ApiResponse<void>>(`/api/users/${id}`);
-}

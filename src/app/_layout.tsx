@@ -63,7 +63,6 @@ function RootNavigator() {
 
             <Stack.Protected guard={access.admin}>
                 <Stack.Screen name="admin" />
-                <Stack.Screen name="(admin-console)" />
             </Stack.Protected>
 
             {/* Các màn hình dùng chung sau khi đăng nhập */}

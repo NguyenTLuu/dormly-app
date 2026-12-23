@@ -95,7 +95,6 @@ export default function ManagerSettingScreen() {
                     residentKeys.directoryRoot,
                     roomKeys.managementRoot,
                     ticketKeys.managerLists,
-                    ticketKeys.adminLists,
                 ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
             );
             toast.success('Profile updated');
